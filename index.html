@@ -1411,7 +1411,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 213</p>
+      <p class="ver">Atelier Instantané · version 217</p>
     </div>
   </div>
 </div>
@@ -6782,7 +6782,7 @@ function qePaint(){
   const r = MVREC && (qeRec === 'narr' ? MVREC.narr : car() ? MVREC.car : MVREC.tit), p = qeRec === 'narr' ? pages[0] : pages[sel]; let b = null; /* version 213 : sous-titres */ /* version 212 : bloc de texte du carrousel */ try { b = r && r.p === p ? mvBox(mvMask(r)) : null; } catch(_){}
   if (!b){ cv.hidden = true; return; } cv.hidden = false;
   const pad = 36, k = stage.width / W, sx = Math.max(0, b.x - pad), sy = Math.max(0, b.y - pad), sw = Math.min(W, b.x + b.w + pad) - sx, sh = Math.min(H, b.y + b.h + pad) - sy;
-  const cw = Math.max(1, cv.clientWidth || 300), ch = Math.min(130, Math.round(cw * sh / sw)), dpr = Math.min(3, window.devicePixelRatio || 1);
+  const cw = Math.max(1, cv.clientWidth || 300), ch = Math.min(qeRec !== 'narr' && car() ? 100 : 130, Math.round(cw * sh / sw)) /* version 215 : carrousel, aperçu plus bas pour trois cases */, dpr = Math.min(3, window.devicePixelRatio || 1);
   cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   const c = cv.getContext('2d'); c.fillStyle = '#111'; c.fillRect(0, 0, cv.width, cv.height);
   const sc = Math.min(cv.width / sw, cv.height / sh), dw = sw * sc, dh = sh * sc;
@@ -6816,16 +6816,19 @@ function qeKey(e){ if (e.key === 'Escape'){ e.preventDefault(); qeClose(true); }
 function qeOpen(p){
   if (qeEl || isEnd(sel) || pages[sel] !== p) return; qeRec = 'tit';
   const tf = car() ? 'title' : 'text', acc = !car() && !!$('ovFields') && !$('ovFields').hidden, tb = car() ? 'body' : null; /* version 212 : carrousel, titre et texte */
-  const T0 = p[tf], A0 = p.ovAcc, B0 = tb ? p[tb] : undefined; /* version 210 : Annuler remet exactement l’état d’avant, même un titre jamais rempli */
-  qeUndo = () => { qePut(tf, T0 || ''); if (acc) qePut('ovAcc', A0 || ''); if (tb) qePut(tb, B0 || ''); if (T0 === undefined) delete p[tf]; if (acc && A0 === undefined) delete p.ovAcc; if (tb && B0 === undefined) delete p[tb]; };
+  const kb = car() && (sel === 0 || settings.kick) ? 'kicker' : null, KM = sel === 0 ? LIM.kicker1 : LIM.kicker; /* version 215 : carrousel, rubrique aussi ; version 216 : seulement là où elle s’affiche (page 1, ou pages intérieures si l’option est cochée) */
+  const T0 = p[tf], A0 = p.ovAcc, B0 = tb ? p[tb] : undefined, K0 = kb ? p[kb] : undefined; /* version 210 : Annuler remet exactement l’état d’avant, même un titre jamais rempli */
+  qeUndo = () => { qePut(tf, T0 || ''); if (acc) qePut('ovAcc', A0 || ''); if (tb) qePut(tb, B0 || ''); if (kb) qePut(kb, K0 || ''); if (T0 === undefined) delete p[tf]; if (acc && A0 === undefined) delete p.ovAcc; if (tb && B0 === undefined) delete p[tb]; if (kb && K0 === undefined) delete p[kb]; };
   qeEl = document.createElement('div'); qeEl.id = 'qeWrap';
-  qeEl.innerHTML = `<div id="qeBox" role="dialog" aria-label="Modifier le titre"><div class="qeHd"><button type="button" id="qeNo">Annuler</button><strong>${tb ? 'Modifier le texte' : 'Modifier le titre'}</strong><button type="button" id="qeOk">OK</button></div><canvas id="qePv" aria-label="Aperçu du titre"></canvas>${acc ? `<label class="qeF"><span>Accroche <em id="qeCA"></em></span><input id="qeAcc" type="text" maxlength="${ACC_MAX}" autocomplete="off" autocapitalize="sentences"></label>` : ''}<label class="qeF"><span>Titre <em id="qeCT"></em></span><textarea id="qeTit" rows="3" autocapitalize="sentences"></textarea></label>${tb ? `<label class="qeF"><span>Texte <em id="qeCB"></em></span><textarea id="qeBody" rows="3" autocapitalize="sentences"></textarea></label>` : ''}</div>`;
+  qeEl.innerHTML = `<div id="qeBox" role="dialog" aria-label="Modifier le titre"><div class="qeHd"><button type="button" id="qeNo">Annuler</button><strong>${tb ? 'Modifier le texte' : 'Modifier le titre'}</strong><button type="button" id="qeOk">OK</button></div><canvas id="qePv" aria-label="Aperçu du titre"></canvas>${kb ? `<label class="qeF"><span>Rubrique <em id="qeCK"></em></span><input id="qeKick" type="text" maxlength="40" autocomplete="off" autocapitalize="characters"></label>` : ''}${acc ? `<label class="qeF"><span>Accroche <em id="qeCA"></em></span><input id="qeAcc" type="text" maxlength="${ACC_MAX}" autocomplete="off" autocapitalize="sentences"></label>` : ''}<label class="qeF"><span>Titre <em id="qeCT"></em></span><textarea id="qeTit" rows="3" autocapitalize="sentences"></textarea></label>${tb ? `<label class="qeF"><span>Texte <em id="qeCB"></em></span><textarea id="qeBody" rows="2" autocapitalize="sentences" style="min-height:52px"></textarea></label>` : ''}</div>`;
   document.body.append(qeEl);
-  const ti = $('qeTit'), ai = $('qeAcc'), bi = $('qeBody');
-  ti.value = p[tf] || ''; if (ai) ai.value = p.ovAcc || ''; if (bi) bi.value = p[tb] || '';
-  const cnt = () => { $('qeCT').textContent = `${ti.value.length} car.`; if (ai) $('qeCA').textContent = `${ai.value.length} / ${ACC_MAX} car.`; if (bi) $('qeCB').textContent = `${bi.value.length} car.`; };
-  const live = () => { cnt(); qePut(tf, ti.value); if (ai) qePut('ovAcc', ai.value.slice(0, ACC_MAX)); if (bi) qePut(tb, bi.value); qePaint(); }; /* l’aperçu suit la frappe */
-  ti.addEventListener('input', live); if (ai) ai.addEventListener('input', live); if (bi) bi.addEventListener('input', live); cnt();
+  const ti = $('qeTit'), ai = $('qeAcc'), bi = $('qeBody'), ki = $('qeKick');
+  if (kb){ ti.rows = 2; ti.style.minHeight = '52px'; ki.style.textTransform = 'uppercase'; } /* trois cases : la fenêtre tient au-dessus du clavier */
+  ti.value = p[tf] || ''; if (ai) ai.value = p.ovAcc || ''; if (bi) bi.value = p[tb] || ''; if (ki) ki.value = p[kb] || '';
+  const lim = (id, n, mx) => { const e = $(id); e.textContent = mx ? `${n} / ${mx} car.` : `${n} car.`; e.classList.toggle('over', !!mx && n > mx); }; /* version 217 : mêmes limites que le volet Texte */
+  const cnt = () => { lim('qeCT', car() ? ti.value.length : ti.value.trim().length, car() ? LIM.title : maxcOf(p)); if (ai) $('qeCA').textContent = `${ai.value.length} / ${ACC_MAX} car.`; if (bi) lim('qeCB', bi.value.length, sel === 0 ? LIM.body1 : LIM.body); if (ki){ const e = $('qeCK'), n = ki.value.trim().length; e.textContent = `${n} / ${KM} car.`; e.classList.toggle('over', n > KM); } };
+  const live = () => { cnt(); qePut(tf, ti.value); if (ai) qePut('ovAcc', ai.value.slice(0, ACC_MAX)); if (bi) qePut(tb, bi.value); if (ki) qePut(kb, ki.value.toUpperCase()); qePaint(); }; /* l’aperçu suit la frappe ; la rubrique en majuscules */
+  ti.addEventListener('input', live); if (ai) ai.addEventListener('input', live); if (bi) bi.addEventListener('input', live); if (ki) ki.addEventListener('input', live); cnt();
   $('qeNo').onclick = () => qeClose(true);
   $('qeOk').onclick = () => { live(); qeUndo = null; qeClose(false); layersDirty = true; redraw(); try { counts(); } catch(_){} scheduleSave(); toast('Titre modifié.'); };
   qeT0 = performance.now(); /* version 210 : un troisième toucher par réflexe, juste après l’ouverture, ne referme pas la fenêtre */
@@ -8927,8 +8930,9 @@ async function importPhotos(e){
       pages.forEach(autoWin);
       status(`${out.length} photo${out.length > 1 ? 's' : ''} ou vidéo${out.length > 1 ? 's' : ''} importée${out.length > 1 ? 's' : ''} : ${out.length} verbatim${out.length > 1 ? 's' : ''}. Écrivez chaque citation dans Texte, page par page.`);
     } else if (multi()){
-      pages = imported.map((p, i) => Object.assign(blankCar(i), { img:p.img, url:p.url, blob:p.blob }, vOf(p), { kicker:'', title:'', body:'' }));
-      if (pages.length === 1) pages.push(Object.assign(blankCar(1), { kicker:'', title:'', body:'' }));
+      const old = pages, keep = i => old[i] ? { kicker:old[i].kicker, title:old[i].title, body:old[i].body } : {}; /* version 214 : l’ajout des photos garde les textes de chaque page (le texte écrit, sinon l’exemple de l’outil, comme repère) */
+      pages = imported.map((p, i) => Object.assign(blankCar(i), keep(i), { img:p.img, url:p.url, blob:p.blob }, vOf(p)));
+      if (pages.length === 1) pages.push(Object.assign(blankCar(1), keep(1)));
       status(`${out.length} photo${out.length > 1 ? 's' : ''} ou vidéo${out.length > 1 ? 's' : ''} importée${out.length > 1 ? 's' : ''} : le carrousel aura ${Math.max(2, out.length)} pages. Collez l’article, puis « Préparer avec mon IA ».`);
     } else if (story() && out.length > 1 && out.some(m => (m.media === 'video' || isVid(m.img)))){ /* version 152 : photos et vidéos importées d’un coup en story : montage coché tout seul, tous les fichiers gardés dans l’ordre choisi */
       const p0 = pages[0]; p0.mont = true; pages.length = 1; filmEdit = 0; let nv = 0;
