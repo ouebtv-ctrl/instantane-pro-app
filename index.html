@@ -1210,7 +1210,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané Pro · version 10.40</p>
+      <p class="ver">Atelier Instantané Pro · version 10.43</p>
     </div>
   </div>
 </div>
@@ -6692,7 +6692,7 @@ window.addEventListener('pointermove', e => { if (!mvDrag || !mvPts.has(e.pointe
    ou le titre (carrousel, WhatsApp). Un aperçu du titre suit la frappe ; OK garde, Annuler remet le texte d’avant.
    Titre vide : deux touchers n’importe où dans l’aperçu (photo déjà en place). Un seul toucher garde le déplacement au doigt. ---------- */
 let mvTap = null, qeEl = null, qeUndo = null, qeT0 = 0, qeRec = 'tit';
-function qeIds(){ return car() ? ['text'] : ['b1', 'b2', 'b3']; }
+function qeIds(){ return car() ? ($('tagWrap') && !$('tagWrap').hidden ? ['tag', 'text'] : ['text']) : ['b1', 'b2', 'b3']; } /* version 10.42 : l’étiquette aussi, sur les pages qui en ont une */
 function qeLbl(id){ if (id === 'text'){ const l = $('textLbl'); return (l && l.textContent.trim()) || 'Titre'; } try { const sp = $(id).closest('label').querySelector('.row'); return sp.firstChild.textContent.trim().replace(/\s*·\s*$/, ''); } catch(_){ return id; } }
 function qeFit(){ const v = window.visualViewport; if (!qeEl || !v) return; qeEl.style.top = v.offsetTop + 'px'; qeEl.style.height = v.height + 'px'; }
 function qePaint(){
@@ -6740,7 +6740,7 @@ function qeOpen(p){
   document.body.append(qeEl);
   const F = ids.map((id, i) => $('qeF' + i));
   F.forEach((f, i) => { f.value = p[ids[i]] || ''; });
-  const cnt = () => F.forEach((f, i) => { const mx = f.maxLength > 0 ? f.maxLength : 0; $('qeC' + i).textContent = mx ? `${f.value.length} / ${mx} car.` : `${f.value.length} car.`; });
+  const cnt = () => F.forEach((f, i) => { const tx = ids[i] === 'text', mx = f.maxLength > 0 ? f.maxLength : tx ? maxcOf(p) : 0, n = tx ? f.value.trim().length : f.value.length, e = $('qeC' + i); e.textContent = mx ? `${n} / ${mx} car.` : `${n} car.`; e.classList.toggle('over', !!mx && n > mx); }); /* version 10.43 : mêmes limites que le volet Texte */
   const live = () => { cnt(); F.forEach((f, i) => qePut(ids[i], f.value)); qePaint(); }; /* l’aperçu suit la frappe */
   F.forEach(f => f.addEventListener('input', live)); cnt();
   $('qeNo').onclick = () => qeClose(true);
@@ -8491,8 +8491,9 @@ async function importPhotos(e){
       pages.forEach(autoWin);
       status(`${out.length} photo${out.length > 1 ? 's' : ''} ou vidéo${out.length > 1 ? 's' : ''} importée${out.length > 1 ? 's' : ''} : ${out.length} verbatim${out.length > 1 ? 's' : ''}. Écrivez chaque citation dans Texte, page par page.`);
     } else if (multi()){
-      pages = imported.map((p, i) => Object.assign(blankCar(i), { img:p.img, url:p.url, blob:p.blob }, vOf(p), { tag:i === 0 ? 'Guyane' : '', text:'', hl:'' }));
-      if (pages.length === 1) pages.push(Object.assign(blankCar(1), { text:'', hl:'' }));
+      const old = pages, keep = i => old[i] ? { tag:old[i].tag, text:old[i].text, hl:old[i].hl } : {}; /* version 10.41 : l’ajout des photos garde les textes de chaque page (le texte écrit, sinon l’exemple de l’outil, comme repère) */
+      pages = imported.map((p, i) => Object.assign(blankCar(i), keep(i), { img:p.img, url:p.url, blob:p.blob }, vOf(p)));
+      if (pages.length === 1) pages.push(Object.assign(blankCar(1), keep(1)));
       status(`${out.length} photo${out.length > 1 ? 's' : ''} ou vidéo${out.length > 1 ? 's' : ''} importée${out.length > 1 ? 's' : ''} : le carrousel aura ${Math.max(2, out.length)} pages. Collez l’article, puis « Préparer avec mon IA ».`);
     } else if (story() && out.length > 1 && out.some(m => (m.media === 'video' || isVid(m.img)))){ /* version 9.85 : photos et vidéos importées d’un coup en story : montage coché tout seul, tous les fichiers gardés dans l’ordre choisi */
       const p0 = pages[0]; p0.mont = true; pages.length = 1; filmEdit = 0; let nv = 0;
