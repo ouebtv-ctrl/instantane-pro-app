@@ -106,7 +106,22 @@ body.cutting{overflow:hidden}
 #blurView .bvwrap{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
 #blurView label.f{width:100%;max-width:640px;color:#d9f1f7}
 #bvGo{display:none}
-#blurView.bvbig>*:not(.bvwrap):not(#bvGo){display:none!important}
+/* version 10.57 : floutage « l’image d’abord » */
+#blurView{gap:6px}
+#blurView #bvTop{flex-wrap:nowrap}
+#blurView .note{font-size:13px;line-height:1.3}
+#bvTime{width:100%;max-width:640px;display:grid;gap:4px}
+#bvActs{flex-wrap:nowrap!important}
+#bvActs button{white-space:nowrap}
+#bvFollow.on{box-shadow:0 0 0 3px #FFC301}
+#bvSheet{position:absolute;left:0;right:0;bottom:0;z-index:5;max-height:68%;overflow-y:auto;overscroll-behavior:contain;background:#14343f;border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.45);padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;justify-items:center}
+#bvSheet[hidden]{display:none}
+#bvSheet .bvshTop{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:640px;color:#d9f1f7;font-size:17px}
+#bvShVid{width:100%;max-width:640px;display:grid;gap:8px}
+#bvShVid[hidden]{display:none}
+#bvLoupe{position:fixed;z-index:6;width:128px;height:128px;border-radius:50%;border:4px solid #fff;box-shadow:0 8px 22px rgba(0,0,0,.5);background:#000;pointer-events:none}
+#bvLoupe[hidden]{display:none}
+#blurView.bvbig>*:not(.bvwrap):not(#bvGo):not(#bvLoupe){display:none!important}
 #blurView.bvbig #bvGo{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:640px;color:#d9f1f7;font-size:15px;font-weight:700;text-align:center;min-height:44px}
 #blurView .bvph{display:flex;justify-content:space-between;gap:8px;color:#d9f1f7;font-size:14px;font-weight:700}
 #blurView .bvph span:last-child{font-variant-numeric:tabular-nums}
@@ -824,18 +839,20 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
         <div id="tlBox" hidden><div id="tlLeg"></div><canvas id="tlCv" width="840" height="60" aria-label="Déroulé de la story dans le temps"></canvas><p id="tlWarn" hidden>Attention : un sous-titre croise le titre ou « Plus d’infos ».</p></div>
         <div id="quickEdit" hidden></div>
         <div id="blurView" hidden role="dialog" aria-modal="true" aria-label="Flouter une zone">
-          <div class="bvbar"><button id="bvUndo" class="small" type="button">↶ Annuler</button><button id="bvRedo" class="small" type="button">↷ Rétablir</button><button id="bvDel" class="small" type="button">Retirer ce flou</button><button id="bvDone" class="small primary" type="button">Terminé</button></div>
+          <div class="bvbar" id="bvTop"><button id="bvUndo" class="small" type="button" aria-label="Annuler">↶</button><button id="bvRedo" class="small" type="button" aria-label="Rétablir">↷</button><button id="bvDel" class="small" type="button">Retirer ce flou</button><button id="bvDone" class="small primary" type="button">Terminé</button></div>
           <div id="bvGo" role="status"><span id="bvGoTxt"></span><button id="bvGoX" class="small" type="button">Annuler</button></div>
           <div class="bvwrap"><canvas id="bvStage" width="1080" height="1440" aria-label="Image à flouter"></canvas></div>
           <p class="note" id="bvNote"></p>
+          <div id="bvTime" hidden><div class="bvph"><span>Chemin du flou</span><span id="bvClock"></span></div><div id="bvBar" role="slider" aria-label="Tête de lecture de la vidéo" tabindex="0"><b id="bvHead"></b></div></div>
+          <div class="bvbar" id="bvActs"><button id="bvPlay" class="small" type="button">▶ Lire</button><button id="bvFollow" class="small primary" type="button">☝ Suivre au doigt</button><button id="bvSetB" class="small" type="button" aria-expanded="false">⚙ Réglages</button></div>
+          <canvas id="bvLoupe" width="256" height="256" aria-hidden="true" hidden></canvas>
+          <div id="bvSheet" hidden><div class="bvshTop"><strong>Réglages du flou</strong><button id="bvSheetX" class="small primary" type="button">Fermer</button></div>
           <label class="f"><span class="row">Taille du flou choisi <span class="count" id="cBvSize"></span></span><input id="bvSize" type="range" min="40" max="800" step="5"></label>
           <div class="bvbar" id="bvShape" role="group" aria-label="Forme du flou choisi"><button id="bvShO" class="small" type="button">Rond</button><button id="bvShS" class="small" type="button">Carré</button><button id="bvShR" class="small" type="button">Rectangle</button></div>
           <label class="f"><span class="row">Intensité du flou <span class="count" id="cBvK"></span></span><input id="bvK" type="range" min="1" max="10" step="1"></label>
           <label class="f"><span class="row">Contour progressif <span class="count" id="cBvF"></span></span><input id="bvF" type="range" min="0" max="10" step="1"></label>
-          <div id="bvTime" hidden style="width:100%;max-width:640px;display:grid;gap:6px">
-            <div class="bvph"><span>Chemin du flou</span><span id="bvClock"></span></div>
-            <div id="bvBar" role="slider" aria-label="Tête de lecture de la vidéo" tabindex="0"><b id="bvHead"></b></div>
-            <div class="bvbar"><button id="bvFollow" class="small primary" type="button">☝ Suivre au doigt</button><button id="bvFix" class="small" type="button">Flou fixe</button><button id="bvPathClr" class="small" type="button">Effacer le chemin</button></div>
+          <div id="bvShVid" hidden>
+            <div class="bvbar"><button id="bvFix" class="small" type="button">Flou fixe</button><button id="bvPathClr" class="small" type="button">Effacer le chemin</button></div>
             <details id="bvMoment"><summary>Moment du flou (début et fin)</summary><div>
             <label class="f"><span class="row">Moment du flou choisi <span class="count" id="cBvT"></span></span><input id="bvT0" type="range" min="0" max="15" step="0.1" aria-label="Début du flou"></label>
             <input id="bvT1" type="range" min="0" max="15" step="0.1" aria-label="Fin du flou">
@@ -843,6 +860,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
             </div></details>
           </div>
           <label class="f"><span class="row">Loupe (ou deux doigts sur l’image) <span class="count" id="cBvZoom"></span></span><input id="bvZoom" type="range" min="100" max="600" step="10"></label>
+          </div>
         </div>
         <div id="cutView" hidden role="dialog" aria-modal="true" aria-label="Découper la vidéo">
           <div class="cvbar"><button id="cutX" class="small" type="button">Annuler</button><strong id="cutTitle">Découper la vidéo</strong><button id="cutOk" class="small primary" type="button">Valider</button></div>
@@ -6992,6 +7010,7 @@ function tlUI(){
    Glisser ailleurs : trace un rectangle. Le curseur règle la taille du seul flou choisi. Annuler et Rétablir sur 20 étapes. */
 const bv = { timing:false, open:false, z:1, x:0, y:0, sel:-1, obj:null, undo:[], redo:[], pts:new Map(), pinch:null, drag:null, sizing:false, off:document.createElement('canvas') };
 const BV_ZMAX = 6, BV_STEPS = 20;
+bv.play = null; bv.lp = null; bv.tap = null; /* version 10.57 : floutage « l’image d’abord » */
 const bvCv = $('bvStage'), bvCtx = bvCv.getContext('2d');
 function bvP(){ return edP(); }
 function bvY0(){ return splitEd() && half === 'bot' ? hTop() + LINE : 0; }
@@ -7013,12 +7032,26 @@ function bvPaint(){
   bvCtx.save(); bvCtx.setTransform(bv.z, 0, 0, bv.z, -bv.x * bv.z, -bv.y * bv.z); bvCtx.imageSmoothingQuality = 'high'; bvCtx.drawImage(bv.off, 0, 0);
   const B = bvBoxes(bvP()), lw = 4 / bv.z;
   B.forEach((r, k) => { bvCtx.save(); bvCtx.lineWidth = k === bv.sel ? lw * 1.6 : lw; bvCtx.strokeStyle = k === bv.sel ? '#FFC301' : 'rgba(255,255,255,.75)'; bvCtx.setLineDash(k === bv.sel ? [] : [12 / bv.z, 8 / bv.z]); bvCtx.beginPath(); if (r.o) bvCtx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2); else bvCtx.rect(r.x, r.y, r.w, r.h); bvCtx.stroke(); bvCtx.restore(); });
+  if (bv.drag && bv.drag.hold && bv.drag.vc){ const S = blurSizeOf(), v = bv.drag.vc; bvCtx.save(); bvCtx.lineWidth = lw * 1.6; bvCtx.strokeStyle = '#FFC301'; bvCtx.setLineDash([12 / bv.z, 8 / bv.z]); bvCtx.beginPath(); bvCtx.ellipse(v.x, v.y, S / 2, S * 0.625, 0, 0, Math.PI * 2); bvCtx.stroke(); bvCtx.restore(); }
   if (bv.drag && bv.drag.rect){ const r = bv.drag.rect; bvCtx.save(); bvCtx.lineWidth = lw; bvCtx.strokeStyle = '#FFC301'; bvCtx.setLineDash([12 / bv.z, 8 / bv.z]); bvCtx.strokeRect(r.x, r.y, r.w, r.h); bvCtx.restore(); }
   bvTrail(lw);
   bvCtx.restore();
   if (bv.rec){ bvCtx.save(); bvCtx.font = f(700, 44); const tx = '● Suivi en cours  ½×', tw = bvCtx.measureText(tx).width + 48; bvCtx.fillStyle = 'rgba(0,0,0,.6)'; bvCtx.fillRect((W - tw) / 2, 290, tw, 84); bvCtx.fillStyle = '#fff'; bvCtx.textAlign = 'center'; bvCtx.textBaseline = 'middle'; bvCtx.fillText(tx, W / 2, 334); bvCtx.restore(); }
-  bvPathUI();
+  bvPathUI(); bvLoupeDraw();
 }
+/* bulle loupe : ce qui est sous le doigt, deux fois plus grand, au-dessus du doigt */
+function bvLoupeDraw(){
+  const L = $('bvLoupe'); if (!L) return; const P = bv.lp; if (!P || !bv.open){ if (!L.hidden) L.hidden = true; return; }
+  const r = bvCv.getBoundingClientRect(); if (!r.width) return; const D = 128, M = 2, s = bvCv.width / r.width, src = D / M * s;
+  const qx = (P.cx - r.left) * s, qy = (P.cy - r.top) * s, c = L.getContext('2d');
+  c.fillStyle = '#000'; c.fillRect(0, 0, L.width, L.height); c.imageSmoothingQuality = 'high';
+  try { c.drawImage(bvCv, qx - src / 2, qy - src / 2, src, src, 0, 0, L.width, L.height); } catch(e){}
+  c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 3; c.beginPath(); c.moveTo(L.width / 2 - 14, L.height / 2); c.lineTo(L.width / 2 + 14, L.height / 2); c.moveTo(L.width / 2, L.height / 2 - 14); c.lineTo(L.width / 2, L.height / 2 + 14); c.stroke();
+  let x = P.cx - D / 2, y = P.cy - D - 56; x = Math.max(6, Math.min(innerWidth - D - 6, x)); if (y < 8) y = P.cy + 56;
+  L.style.left = Math.round(x) + 'px'; L.style.top = Math.round(y) + 'px'; if (L.hidden) L.hidden = false;
+}
+function bvSheet(on){ const S = $('bvSheet'); S.hidden = !on; $('bvSetB').setAttribute('aria-expanded', on); $('bvSetB').classList.toggle('on', on); }
+function bvPlayStop(){ const R = bv.play; if (!R) return; bv.play = null; cancelAnimationFrame(R.raf); const p = bvP(); if (p && p.img && isVid(p.img)){ try { p.img.pause(); } catch(e){} } bvRefresh(); }
 function bvUI(){
   { const big = !!(bv.arm || bv.rec); $('blurView').classList.toggle('bvbig', big); /* version 9.71 : image en grand pendant le suivi */
     if (big){ $('bvGoX').hidden = !!bv.rec; const t = bv.rec ? 'Gardez le doigt sur le visage. Levez-le pour arrêter.' : 'Posez le doigt sur le visage : la vidéo démarre au ralenti.'; if ($('bvGoTxt').textContent !== t) $('bvGoTxt').textContent = t; } }
@@ -7027,19 +7060,19 @@ function bvUI(){
   $('bvSize').value = Math.max(40, Math.min(800, sz)); $('cBvSize').textContent = cur ? `flou ${bv.sel + 1} sur ${n} · ${sz} px` : `prochain flou · ${sz} px`;
   $('bvZoom').value = Math.round(bv.z * 100); $('cBvZoom').textContent = `${Math.round(bv.z * 100)} %`;
   $('bvUndo').disabled = !bv.undo.length; $('bvRedo').disabled = !bv.redo.length; $('bvDel').disabled = !cur;
-  $('bvNote').textContent = bv.rec || bv.arm ? 'Gardez le doigt sur le visage : la vidéo avance au ralenti et le flou suit. Levez le doigt pour arrêter.' : !n ? 'Touchez un visage pour poser un flou rond, ou glissez pour tracer un rectangle. Deux doigts pour vous approcher.' : cur ? 'Réglez la taille de ce flou avec le curseur, ou faites-le glisser. Touchez un autre flou pour le choisir.' : 'Touchez un flou pour le choisir, ou ailleurs pour en poser un autre.';
+  $('bvNote').textContent = bv.rec || bv.arm ? 'Gardez le doigt sur le visage : la vidéo avance au ralenti et le flou suit. Levez le doigt pour arrêter.' : !n ? 'Touchez un visage pour poser un flou. Restez appuyé pour viser avec la loupe. Double appui : zoom.' : cur ? 'Faites glisser ce flou pour le déplacer. Sa taille et sa forme : ⚙ Réglages.' : 'Touchez un flou pour le choisir, ou ailleurs pour en poser un autre.';
 }
 function bvRefresh(){ bvUI(); bvKUI(); bvFUI(); bvTimeUI(); bvPaint(); }
 function openBlurView(){
   const p = bvP(); if (!p || !p.img || bv.open) return;
   if (typeof stopPlay === 'function') stopPlay();
   closeBig(); setBlurMode(false);
-  Object.assign(bv, { open:true, z:1, x:0, y:0, sel:-1, undo:[], redo:[], drag:null, pinch:null, arm:false, rec:null }); bv.pts.clear();
+  Object.assign(bv, { open:true, z:1, x:0, y:0, sel:-1, undo:[], redo:[], drag:null, pinch:null, arm:false, rec:null, play:null, lp:null, tap:null }); bv.pts.clear(); bvSheet(false);
   const bvBox = $('blurView'); if (bvBox.parentNode !== document.body) document.body.appendChild(bvBox); /* au-dessus de toute l’interface */
   bvBox.hidden = false; document.body.classList.add('big');
   bvRefresh();
 }
-function closeBlurView(){ if (!bv.open) return; bvFollowStop(); bv.arm = false; bv.open = false; $('blurView').hidden = true; document.body.classList.remove('big'); fillEditor(); redraw(); scheduleSave(); }
+function closeBlurView(){ if (!bv.open) return; bvPlayStop(); if (bv.tap){ clearTimeout(bv.tap.tm); bv.tap = null; } bv.lp = null; bvLoupeDraw(); bvFollowStop(); bv.arm = false; bv.open = false; $('blurView').hidden = true; document.body.classList.remove('big'); fillEditor(); redraw(); scheduleSave(); }
 function bvPt(e){ const r = bvCv.getBoundingClientRect(); return { x:(e.clientX - r.left) * W / r.width, y:(e.clientY - r.top) * H / r.height }; } /* point de l’écran, sans la loupe */
 function bvVis(q){ return { x:q.x / bv.z + bv.x, y:q.y / bv.z + bv.y }; } /* point du visuel */
 function bvHit(v){ const B = bvBoxes(bvP()); for (let k = B.length - 1; k >= 0; k--){ const r = B[k]; if (r.o){ const dx = (v.x - r.x - r.w / 2) / (r.w / 2), dy = (v.y - r.y - r.h / 2) / (r.h / 2); if (dx * dx + dy * dy <= 1) return k; } else if (v.x >= r.x && v.x <= r.x + r.w && v.y >= r.y && v.y <= r.y + r.h) return k; } return -1; }
@@ -7048,20 +7081,24 @@ function bvZoomAt(z, q){ const v = bvVis(q); bv.z = Math.max(1, Math.min(BV_ZMAX
 bvCv.addEventListener('pointerdown', e => {
   e.preventDefault(); bvCv.setPointerCapture(e.pointerId);
   const q = bvPt(e); bv.pts.set(e.pointerId, q);
-  if (bv.rec) return;
-  if (bv.arm && bv.pts.size === 1){ bvFollowStart(bvVis(q)); return; } /* version 9.69 : suivi au doigt */
-  if (bv.pts.size === 2){ const I = bvPinchInfo(); bv.drag = null; bv.pinch = { d:I.d, m:I.m, z:bv.z, v:bvVis(I.m) }; bvPaint(); return; }
+  if (bv.play) bvPlayStop();
+  if (bv.rec){ bv.lp = { cx:e.clientX, cy:e.clientY }; return; }
+  if (bv.arm && bv.pts.size === 1){ bv.lp = { cx:e.clientX, cy:e.clientY }; bvFollowStart(bvVis(q)); return; } /* version 9.69 : suivi au doigt */
+  if (bv.pts.size === 2){ const I = bvPinchInfo(); if (bv.drag && bv.drag.tm) clearTimeout(bv.drag.tm); bv.lp = null; bv.drag = null; bv.pinch = { d:I.d, m:I.m, z:bv.z, v:bvVis(I.m) }; bvPaint(); return; }
   if (bv.pts.size > 2 || bv.pinch) return;
   if (splitEd()){ const v = bvVis(q), nh = v.y < hTop() + LINE / 2 ? 'top' : 'bot'; if (nh !== half){ half = nh; bv.sel = -1; fillEditor(); } }
   const v = bvVis(q), k = bvHit(v);
-  bv.drag = { q0:q, v0:v, hit:k, moved:false, t:bvT(), startBlur:k >= 0 ? JSON.parse(JSON.stringify(bvP().blurs[k])) : null };
+  bv.drag = { q0:q, v0:v, hit:k, moved:false, t:bvT(), startBlur:k >= 0 ? JSON.parse(JSON.stringify(bvP().blurs[k])) : null, c0:{ x:e.clientX, y:e.clientY } };
+  if (k < 0){ const d = bv.drag; d.tm = setTimeout(() => { if (bv.drag !== d || d.moved) return; d.hold = true; d.vc = d.v0; bv.lp = { cx:d.c0.x, cy:d.c0.y }; bvPaint(); }, 280); } /* appui long : visée avec la loupe */
 });
 bvCv.addEventListener('pointermove', e => {
   if (!bv.pts.has(e.pointerId)) return; const q = bvPt(e); bv.pts.set(e.pointerId, q);
-  if (bv.rec){ bv.rec.v = bvVis(q); return; }
+  if (bv.rec){ bv.rec.v = bvVis(q); bv.lp = { cx:e.clientX, cy:e.clientY }; return; }
   if (bv.pinch && bv.pts.size >= 2){ const I = bvPinchInfo(); bv.z = Math.max(1, Math.min(BV_ZMAX, bv.pinch.z * I.d / bv.pinch.d)); bv.x = bv.pinch.v.x - I.m.x / bv.z; bv.y = bv.pinch.v.y - I.m.y / bv.z; bvClampView(); bvRefresh(); return; }
   const d = bv.drag; if (!d) return;
+  if (d.hold){ d.vc = bvVis(q); bv.lp = { cx:e.clientX, cy:e.clientY }; bvPaint(); return; }
   if (!d.moved && Math.hypot(q.x - d.q0.x, q.y - d.q0.y) < 14) return;
+  if (d.tm){ clearTimeout(d.tm); d.tm = 0; } bv.lp = { cx:e.clientX, cy:e.clientY };
   if (!d.moved){ d.moved = true; if (d.hit >= 0 && d.hit === bv.sel) bvSnap(); }
   const v = bvVis(q);
   if (d.hit >= 0 && d.hit === bv.sel){ /* déplacer le flou choisi */
@@ -7072,19 +7109,26 @@ bvCv.addEventListener('pointermove', e => {
   d.rect = { x:Math.min(d.v0.x, v.x), y:Math.min(d.v0.y, v.y), w:Math.abs(v.x - d.v0.x), h:Math.abs(v.y - d.v0.y) }; bvPaint();
 });
 function bvEnd(e){
-  bv.pts.delete(e.pointerId);
+  bv.pts.delete(e.pointerId); if (!bv.pts.size && bv.lp){ bv.lp = null; bvLoupeDraw(); }
   if (bv.rec){ if (!bv.pts.size) bvFollowStop(); return; }
   if (bv.pinch){ if (bv.pts.size < 2){ bv.pinch = null; bv.drag = null; } return; }
-  const d = bv.drag; bv.drag = null; if (!d) return;
+  const d = bv.drag; bv.drag = null; if (!d) return; if (d.tm) clearTimeout(d.tm);
   const p = bvP();
+  if (d.hold){ const S = blurSizeOf(), w = S, h = Math.round(S * 1.25); bvSnap(); p.blurs = (p.blurs || []).concat([withK(Object.assign(bvToImg(p, d.vc.x - w / 2, d.vc.y - h / 2, w, h), { o:1 }))]); bv.sel = p.blurs.length - 1; bvRefresh(); return; }
   if (d.moved){
     if (d.rect){ if (d.rect.w > 12 && d.rect.h > 12){ bvSnap(); p.blurs = (p.blurs || []).concat([withK(bvToImg(p, d.rect.x, d.rect.y, d.rect.w, d.rect.h))]); bv.sel = p.blurs.length - 1; } }
     bvRefresh(); return;
   }
-  if (d.hit >= 0){ bv.sel = d.hit; bvRefresh(); return; } /* toucher un flou : le choisir */
-  const S = blurSizeOf(), w = S, h = Math.round(S * 1.25);
-  bvSnap(); p.blurs = (p.blurs || []).concat([withK(Object.assign(bvToImg(p, d.v0.x - w / 2, d.v0.y - h / 2, w, h), { o:1 }))]); bv.sel = p.blurs.length - 1;
-  bvRefresh();
+  /* double appui : zoom à cet endroit, ou retour à l’image entière ; un seul appui garde son effet, un instant plus tard */
+  const T = bv.tap, now = performance.now();
+  if (T && now - T.t < 320 && Math.hypot(d.c0.x - T.c.x, d.c0.y - T.c.y) < 40){ clearTimeout(T.tm); bv.tap = null; if (bv.z > 1.05){ bv.z = 1; bv.x = 0; bv.y = 0; } else bvZoomAt(2.5, d.q0); bvRefresh(); return; }
+  if (T){ clearTimeout(T.tm); T.go(); }
+  const go = () => { if (bv.tap && bv.tap.go === go) bv.tap = null; if (!bv.open) return; const p2 = bvP();
+    if (d.hit >= 0){ bv.sel = d.hit; bvRefresh(); return; } /* toucher un flou : le choisir */
+    const S = blurSizeOf(), w = S, h = Math.round(S * 1.25);
+    bvSnap(); p2.blurs = (p2.blurs || []).concat([withK(Object.assign(bvToImg(p2, d.v0.x - w / 2, d.v0.y - h / 2, w, h), { o:1 }))]); bv.sel = p2.blurs.length - 1;
+    bvRefresh(); };
+  bv.tap = { t:now, c:d.c0, go, tm:setTimeout(go, 320) };
 }
 bvCv.addEventListener('pointerup', bvEnd); bvCv.addEventListener('pointercancel', bvEnd);
 bvCv.addEventListener('wheel', e => { e.preventDefault(); const q = bvPt(e); if (e.ctrlKey) bvZoomAt(bv.z * Math.exp(-e.deltaY * 0.01), q); else { bv.x += e.deltaX / bv.z; bv.y += e.deltaY / bv.z; bvClampView(); } bvRefresh(); }, { passive:false });
@@ -7141,7 +7185,7 @@ $('btnBlur').onclick = openBlurView;
 /* version 8.7 : sur une vidéo, chaque flou peut n’apparaître qu’entre deux moments */
 function bvTimeUI(){
   const p = bvP(), box = $('bvTime'), vid = !!(p && isVid(p.img)), b = vid && bv.sel >= 0 && p.blurs ? p.blurs[bv.sel] : null;
-  box.hidden = !vid; if (!vid) return;
+  box.hidden = !vid; $('bvShVid').hidden = !vid; $('bvPlay').hidden = !vid; $('bvFollow').hidden = !vid; if (!vid) return;
   const D = Math.max(0.5, p.vDur || 0); $('bvT0').max = D; $('bvT1').max = D;
   $('bvT0').disabled = $('bvT1').disabled = $('bvTAll').disabled = !b;
   const t0 = b && b.t0 != null ? b.t0 : 0, t1 = b && b.t1 != null ? b.t1 : D;
@@ -7192,6 +7236,7 @@ function bvPathUI(){
   const fo = $('bvFollow'); fo.disabled = !b && !bv.arm; fo.classList.toggle('on', !!(bv.arm || bv.rec));
   const lb = bv.rec ? '● Suivi en cours' : bv.arm ? '☝ Posez le doigt sur le visage' : '☝ Suivre au doigt'; if (fo.textContent !== lb) fo.textContent = lb;
   $('bvFix').disabled = $('bvPathClr').disabled = !has || !!bv.rec;
+  const pb = $('bvPlay'), pl = bv.play ? '❚❚ Pause' : '▶ Lire'; if (pb.textContent !== pl) pb.textContent = pl; pb.disabled = !!(bv.rec || bv.arm);
 }
 /* lissage léger, puis allègement : on garde les points utiles (écart de plus de 0,1 % de l’image) */
 function pathClean(P){
@@ -7238,13 +7283,20 @@ function bvFollowStop(){
   bvRefresh(); scheduleSave();
 }
 $('bvGoX').onclick = () => { if (bv.rec) return; bv.arm = false; bvRefresh(); };
-$('bvFollow').onclick = () => { if (bv.rec) return; if (bv.arm){ bv.arm = false; bvRefresh(); return; } if (!bvSelB()){ toast('Touchez d’abord le flou à faire suivre.'); return; } bv.arm = true; bvRefresh(); };
+$('bvPlay').onclick = () => { if (bv.rec || bv.arm) return; if (bv.play){ bvPlayStop(); return; } const p = bvP(); if (!p || !isVid(p.img)) return; const D = p.vDur || 0, vid = p.img;
+  bvSheet(false); bv.play = { raf:0 };
+  try { if (bvT() >= D - 0.1) vid.currentTime = p.vStart || 0; vid.playbackRate = 1; const pr = vid.play(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){}
+  const tick = () => { if (!bv.play) return; if (vid.ended || bvT() >= D - 0.03){ bvPlayStop(); return; } bvPaint(); bv.play.raf = requestAnimationFrame(tick); };
+  bvRefresh(); bv.play.raf = requestAnimationFrame(tick); }; /* version 10.57 : floutage « l’image d’abord » */
+$('bvSetB').onclick = () => { bvSheet($('bvSheet').hidden); };
+$('bvSheetX').onclick = () => bvSheet(false);
+$('bvFollow').onclick = () => { if (bv.rec) return; bvPlayStop(); bvSheet(false); if (bv.arm){ bv.arm = false; bvRefresh(); return; } if (!bvSelB()){ toast('Touchez d’abord le flou à faire suivre.'); return; } bv.arm = true; bvRefresh(); };
 $('bvFix').onclick = () => { const b = bvSelB(); if (!b || !b.pth || bv.rec) return; bvSnap(); const q = blurPos(b, bvT()); b.x = q.x; b.y = q.y; delete b.pth; bvRefresh(); };
 $('bvPathClr').onclick = () => { const b = bvSelB(); if (!b || !b.pth || bv.rec) return; bvSnap(); const q = b.pth[0], t = q[0]; b.x = q[1] - b.w / 2; b.y = q[2] - b.h / 2; delete b.pth; bvSeek(t); bvRefresh(); };
 (() => { /* barre du temps : toucher ou glisser pour placer la tête de lecture */
   const bar = $('bvBar'); let on = false;
   const go = e => { const p = bvP(); if (!p || !isVid(p.img) || bv.rec) return; const r = bar.getBoundingClientRect(), D = Math.max(0.5, p.vDur || 0), t = Math.max(0, Math.min(D - 0.05, (e.clientX - r.left) / r.width * D)); $('bvHead').style.left = (t / D * 100) + '%'; $('bvClock').textContent = `${bvClock(t)} / ${bvClock(D)}`; if (!p.img.seeking) bvSeek(t); else bar._t = t; };
-  bar.addEventListener('pointerdown', e => { e.preventDefault(); if (bv.rec) return; on = true; try { bar.setPointerCapture(e.pointerId); } catch(_){} go(e); });
+  bar.addEventListener('pointerdown', e => { e.preventDefault(); if (bv.rec) return; bvPlayStop(); on = true; try { bar.setPointerCapture(e.pointerId); } catch(_){} go(e); });
   bar.addEventListener('pointermove', e => { if (on) go(e); });
   const end = () => { if (!on) return; on = false; if (bar._t != null){ const t = bar._t; bar._t = null; bvSeek(t); } };
   bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
