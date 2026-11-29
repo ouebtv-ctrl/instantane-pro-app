@@ -5841,7 +5841,7 @@ function filmStripUI(){
       b.append(c);
     }
     const n = document.createElement('span'); n.textContent = i + 1; b.append(n);
-    if (montOn() && p.img && isVid(p.img) && mType(p) !== 'itv'){ const ci = document.createElement('i'); ci.className = 'fsCut'; ci.setAttribute('aria-hidden', 'true'); ci.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>'; b.append(ci); b.setAttribute('aria-label', 'Plan ' + (i + 1) + ', vidéo à découper'); } /* version 223 */
+    /* version 229 : plus de ciseau sur les vignettes (il n’avait pas d’effet) ; « Découper le plan » est sous les vignettes */
     b.onclick = () => { filmStop(); filmEdit = i; filmStripUI(); fillEditor(); redraw(); };
     box.append(b);
   });
