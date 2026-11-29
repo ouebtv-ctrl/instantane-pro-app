@@ -72,6 +72,9 @@ body.typing #shMain #tlBox{display:none!important}
 #blurView[hidden]{display:none}
 #cutView{position:fixed;inset:0;z-index:92;background:#0f2a33;color:#d9f1f7;display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #cutView[hidden]{display:none}
+/* version 10.56 : sur iPhone, plusieurs appuis rapides (« 1 image ▶ », « ◀ 1 image ») ne déclenchent plus le zoom de la page ; chaque appui compte */
+html,body,button,#cutView,#cutView *{touch-action:manipulation}
+#cutBar,#cutWave,#cutJog{touch-action:none!important}
 #cutView .cvbar{display:flex;gap:8px;align-items:center;justify-content:space-between;width:100%;max-width:640px}
 #cutView .cvrow{display:flex;gap:8px;width:100%;max-width:640px}
 #cutView .cvrow>button{flex:1 1 0;justify-content:center;min-height:44px}
