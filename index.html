@@ -4512,7 +4512,7 @@ function synAlpha(p, t){
   return k;
 }
 /* story vidéo : titre visible 6 s, fondu de 0,8 s ; version 54 : fondu de sortie de 3 s, courbe douce */
-const TITLE_HOLD = 4, TITLE_FADE = 0.8; /* version 198 : titre 4 s puis fondu de 0,8 s, comme sur les réseaux */
+const TITLE_HOLD = 4, TITLE_FADE = 0.5; /* version 222 : titre 4 s en entier puis fondu de 0,5 s (0,8 s auparavant), partout */ /* version 198 : titre 4 s puis fondu de 0,8 s, comme sur les réseaux */
 function titleAlpha(p, t){
   if (fbNoTit(p)) return 0;
   if (!tall() || !p) return 1;
@@ -4659,7 +4659,7 @@ function handPass(ctx, x, y){
   ctx.restore();
 }
 /* sous-titres narratifs : entre la fin du titre et l’arrivée de « Plus d’infos », un toutes les 4 à 6 s, en fondu */
-const NARR_FADE = 0.8, NARR_BREATH = 0.2; /* version 204 : 0,2 s (0,3 s auparavant) */ /* version 202 : fondu adouci de 0,8 s (0,4 s auparavant) ; 0,3 s d’image seule autour des transitions */
+const NARR_FADE = 0.5 /* version 221 : fondu de 0,5 s, 4 s affiché en entier */, NARR_BREATH = 0.2; /* version 204 : 0,2 s (0,3 s auparavant) */ /* version 202 : fondu adouci de 0,8 s (0,4 s auparavant) ; 0,3 s d’image seule autour des transitions */
 function narrEase(k){ k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
 /* version 28 : fenêtre stricte, entre la disparition du titre et l’arrivée de « Plus d’infos » (ou de la signature) ;
    aucun sous-titre ne déborde, ceux qui ne tiennent pas ne s’affichent pas */
@@ -4672,7 +4672,7 @@ function narrWin(D){
 }
 function narrRoom(L){ return L < 2 ? 0 : Math.max(1, Math.floor((L + NARR_GAPMIN) / (NARR_MIN + NARR_GAPMIN))); } /* nombre de sous-titres qui tiennent au plus serré */
 /* rythme des sous-titres narratifs : chacun 6 s à l’écran (fondus compris), puis 2,5 s d’image seule ; le nombre suit la durée (version 202, 4,5 s et 3,5 s auparavant) */
-const NARR_SHOW = 6, NARR_GAP = 2.5;
+const NARR_SHOW = 5 /* version 221 : 5 s en tout (0,5 + 4 + 0,5), 6 s auparavant */, NARR_GAP = 2.5;
 function narrPlan(n, a, b){
   n = Math.min(n, narrRoom(b - a)); if (n <= 0) return [];
   if (b - a - 1 >= n * NARR_MIN + (n - 1) * NARR_GAPMIN) a += 1; /* une seconde d’image seule après le titre quand la place le permet */
@@ -5268,7 +5268,7 @@ function montTimes(){
   for (let i = 0; i < n; i++){ const d = mDurOf(i); st.push({ start:t, dur:d }); t += d - f0; }
   const c = crCfg(), crStart = c.on ? t : null, total = c.on ? t + c.dur : t + f0;
   const it0 = n > 1 && mType(pages[0]) === 'itv'; /* version 83 : montage ouvert par une interview, titre affiché comme en story vidéo (6 s puis fondu), synthé ensuite */
-  let tEnd = it0 ? Math.min(st[1].start, TITLE_HOLD + TITLE_FADE) : n > 1 ? st[1].start : st[0].dur, tFade = it0 ? Math.min(TITLE_FADE, tEnd / 2) : Math.min(1.6, tEnd / 2), last = st[n - 1];
+  let tEnd = n > 1 ? Math.min(st[1].start, TITLE_HOLD + TITLE_FADE) : Math.min(st[0].dur, TITLE_HOLD + TITLE_FADE), tFade = Math.min(TITLE_FADE, tEnd / 2) /* version 222 : titre 4,5 s comme ailleurs, plus sur toute la première photo */, last = st[n - 1];
   const nv = nvOn() && n > 1; if (nv){ tEnd = nvTEnd(); tFade = TITLE_FADE; } /* version 189 : Narration visuelle, titre 6 s puis fondu de 3 s, sans sous-titre pendant ce temps */
   const me = c.on ? crStart : (sigOn() && sigFits(total) ? total - sigCfg().dur : total);
   let mA = (n > 1 ? last.start + f0 : tEnd) + 0.3, mB = Math.max(mA + 1, me); const moreOn = moreOnNow(), syn = [];
@@ -5285,11 +5285,18 @@ function montTimes(){
 }
 /* version 79 : sous-titres narratifs dans le montage, seulement sur les vignettes d’illustration (fondus entre illustrations compris),
    jamais pendant une interview ni avec le titre, ni sur la signature ou la page de fin ; version 202 : au-dessus de « Plus d’infos » permis */
+const MONT_NS = 5, MONT_GAP = 1.5; /* version 221 : sous-titre de 5 s (0,5 + 4 + 0,5), 1,5 s d’image seule au moins entre deux */
 function montNarrSlots(){
   const T = montTimes(), f0 = montF(), n = pages.length, end = T.me, out = []; /* version 202 : les sous-titres peuvent passer au-dessus de « Plus d’infos » */
-  for (let k = 0; k < n; k++){ if (mType(pages[k]) === 'itv' || (n >= 2 && k === n - 1)) continue; /* version 218 : le dernier plan est réservé à « Plus d’infos » et à la fin, sans sous-titre */ /* version 202 : chaque vignette d’illustration a sa fenêtre, après la transition d’arrivée et avant celle de départ */
+  for (let k = 0; k < n; k++){ if (mType(pages[k]) === 'itv' || (n >= 2 && k === n - 1) || (n >= 2 && k === 0)) continue; /* version 222 : le premier plan reste réservé au titre */ /* version 218 : le dernier plan est réservé à « Plus d’infos » et à la fin, sans sous-titre */ /* version 202 : chaque vignette d’illustration a sa fenêtre, après la transition d’arrivée et avant celle de départ */
     const x = T.st[k], a = Math.max(x.start + (k > 0 ? f0 : 0) + NARR_BREATH, T.tEnd + NARR_MARGIN), b = Math.min(x.start + x.dur - (k < n - 1 ? f0 : 0) - NARR_BREATH, end - NARR_MARGIN);
-    if (b - a >= NARR_MIN) out.push([a, b]); }
+    if (!narrPP()){ if (b - a >= NARR_MIN) out.push([a, b]); continue; }
+    /* version 221 : autant de sous-titres de 5 s que le plan en contient (photo ou vidéo), 1,5 s d’image seule au moins entre deux,
+       répartis régulièrement ; un seul : au milieu du plan. Photo de 8 s : de 1,5 s à 6,5 s ; 2 sous-titres à partir de 14,5 s, 3 à partir de 21 s */
+    const L = b - a; let m = Math.floor((L + MONT_GAP + 1e-6) / (MONT_NS + MONT_GAP));
+    if (!m){ if (L >= NARR_MIN - 1e-6) out.push([a, b]); continue; }
+    const left = L - m * MONT_NS; let g = left / (m + 1), e = g; if (m > 1 && g < MONT_GAP){ g = MONT_GAP; e = (left - (m - 1) * g) / 2; }
+    for (let q = 0; q < m; q++){ const s0 = a + e + q * (MONT_NS + g); out.push([s0, s0 + MONT_NS]); } }
   return out;
 }
 /* version 202 : par défaut, un sous-titre par photo d’illustration, dans l’ordre, affiché toute la photo (hors transitions) ;
@@ -5452,7 +5459,7 @@ function kbCrop(p){ const c = cropOf(p); if (!kbDefCrop(p)) return c; const F = 
 function kbRect(p, c, u, mv, A){
   const F = kbPoint(p), fx = Math.max(0, Math.min(1, (F.x * c.iw - c.sx) / c.sw)), fy = Math.max(0, Math.min(1, (F.y * c.ih - c.sy) / c.sh));
   const fw = F.bw * c.iw / c.sw, fh = F.bh * c.ih / c.sh, big = Math.max(fw, fh);
-  if (F.kind !== 'main' && big > 0.05) A = Math.min(A, Math.max(0.04, 0.8 / big - 1)); /* le visage ou le sujet tient toujours dans l’image */
+  if (F.kind !== 'main' && big > 0.05 && big < 0.95) A = Math.min(A, Math.max(0.12, 0.8 / big - 1)); /* version 220 : le mouvement reste visible (12 % au moins) même avec plusieurs visages ; un groupe déjà plus large que l’image ne le freine plus (4 % auparavant) */
   const ww = c.sw / (1 + A), wh = c.sh / (1 + A), e = kbEase(u);
   const lx = c.sx, hx = c.sx + c.sw - ww, ly = c.sy, hy = c.sy + c.sh - wh;
   const ox = Math.max(lx, Math.min(hx, c.sx + fx * c.sw - ww / 2)), oy = Math.max(ly, Math.min(hy, c.sy + fy * c.sh - wh / 2));
