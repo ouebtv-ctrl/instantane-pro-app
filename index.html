@@ -10356,7 +10356,9 @@ ${src.slice(0, 30000)}`;
     const rc = sr.right - pr.left + (pr.right - sr.right) / 2, y1 = Math.round(midY - 72), y2 = Math.round(midY + 20); /* version 9.74 : rangée 1 Conforme et Lire, rangée 2 Frise et Flouter */
     const L = Math.round(lc - 26) + 'px', Rx = Math.round(rc - 26) + 'px', pos = (e, x, y) => { e.style.left = x; e.style.top = Math.round(y) + 'px'; };
     if (!bar.hidden && (!cutB.hidden || !dlB.hidden)){ /* version 10.51 et 10.52 : Lire et Découper (ou Télécharger), Conforme et Flouter, Repères et Frise */
-      const a = midY - 118; pos($('pvPlay'), L, a); pos(cutB.hidden ? dlB : cutB, Rx, a); pos(fi, L, a + 92); pos(blurB, Rx, a + 92); pos(guide, L, a + 184); pos(tlB, Rx, a + 184);
+      let a = midY - 148; /* version 10.54 : les six boutons remontent pour que « Repères » et « Frise » restent lisibles au-dessus de la frise */
+      { const tx = $('tlBox'); if (tx && sh.classList.contains('frise') && tx.offsetParent){ const tt = tx.getBoundingClientRect().top - pr.top; if (a + 184 + 76 > tt - 4) a = tt - 4 - 184 - 76; } a = Math.max(6, a); }
+      pos($('pvPlay'), L, a); pos(cutB.hidden ? dlB : cutB, Rx, a); pos(fi, L, a + 92); pos(blurB, Rx, a + 92); pos(guide, L, a + 184); pos(tlB, Rx, a + 184);
     } else {
     fi.style.left = Math.round(lc - 26) + 'px'; fi.style.top = y1 + 'px';
     guide.style.left = Math.round(lc - 26) + 'px'; guide.style.top = y2 + 'px';
