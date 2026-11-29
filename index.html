@@ -3953,7 +3953,14 @@ function narrFit(a, b){ return Math.max(0, Math.floor((b - Math.min(a + 1, b) + 
 /* version 10.37 : story (vidéo ou film photo) : aucun sous-titre pendant « Plus d’infos » ; tous les sous-titres ont la même durée (6 s), jamais écourtés ;
    s’il n’y a pas la place, l’image seule entre deux sous-titres se resserre (2,5 s puis 1,5 s au moins), puis les derniers sont retirés.
    Une story trop courte pour 6 s garde un seul sous-titre s’il reste 4,5 s au moins. */
-function narrWinS(D){ const w = narrWin(D); if (moreOnNow() && D > MORE_SHORT) w[1] = Math.min(w[1], D - MORE_FROM_END - NARR_MARGIN); return w; }
+/* version 10.46 : un sous-titre peut passer pendant « Plus d’infos » (placé plus bas, sans chevauchement), s’il a commencé au moins 1 s avant son arrivée ;
+   jamais sur la page de fin ni sur la signature */
+function narrWinS(D){ const w = narrWin(D), p = pages[0]; if (p && isVid(p.img) && !tailOn(p)){ const c = crCfg(); if (c.on && D >= c.dur + 2) w[1] = Math.min(w[1], D - c.dur - NARR_MARGIN); } return w; }
+function narrPlanS(n, D){
+  const [a, b] = narrWinS(D), ms = moreOnNow() && D > MORE_SHORT ? D - MORE_FROM_END : Infinity; let pl = [];
+  for (let m = n; m >= 1; m--){ pl = narrPlanFix(m, a, b); if (!pl.length || pl[pl.length - 1][0] <= ms - 1 + 1e-6) break; }
+  return pl.length && pl[pl.length - 1][0] > ms - 1 + 1e-6 ? [] : pl;
+}
 function narrShowFix(L){ return L >= NARR_SHOW ? NARR_SHOW : L >= NARR_MIN ? L : 0; }
 function narrPlanFix(n, a, b){
   const show = narrShowFix(b - a); if (!show || n <= 0) return [];
@@ -3965,9 +3972,9 @@ function narrPlanFix(n, a, b){
 function narrTimes(p, D){
   if (nvOn()){ const I = narrCfg(p).items; return nvTimes().map((x, k) => x ? { it:I[k], a:x.from, b:x.to } : null).filter(Boolean); } /* version 10.25 : Narration visuelle, répartition d’office */
   if (montOn() && pages.length >= 2){ const it = narrItems(p); return montNarrPlan(it.length).map(([x, y], k) => ({ it:it[k], a:x, b:y })); }
-  const items = narrItems(p), n = items.length, [a, b] = narrWinS(D);
+  const items = narrItems(p), n = items.length;
   if (!n) return [];
-  return narrPlanFix(n, a, b).map(([x, y], k) => ({ it:items[k], a:x, b:y })); /* version 10.37 */
+  return narrPlanS(n, D).map(([x, y], k) => ({ it:items[k], a:x, b:y })); /* version 10.46 */
 }
 function narrBottom(p, h){ const c = narrCfg(p), G = GEO.story; if (c.y === 'mid') return Math.round(H / 2 + h / 2); if (c.y != null) return c.y; return G.base + Math.round(p.dy || 0); }
 function narrLayout(ctx, it, k){
@@ -4027,7 +4034,7 @@ function storyLenD(){ const p = pages[0]; if (!p) return 0; if (montOn() && page
 function soloAv(){ const p = pages[0]; return story() && pages.length === 1 && !!p && !!p.img && !isVid(p.img) && !p.split && !p.mont; }
 function soloOn(){ return soloAv() && !!pages[0].solo; }
 function soloDur(){ const p = pages[0]; return Math.max(5, Math.min(30, +(p && p.soloD) || 10)); }
-function narrWanted(){ if (nvOn()) return Math.min(8, Math.max(1, (pages.length - 1) * NV_KMAX)); if (!story()) return 0; if (montOn() && pages.length >= 2) return Math.min(8, montNarrRoom()); const D = storyLenD(); if (!D) return 0; const [a, b] = narrWinS(D), room = narrPlanFix(8, a, b).length; if (!room) return 0; return Math.max(1, Math.min(8, room, narrFit(a, b))); } /* version 10.37 */ /* vidéo courte : un seul sous-titre */
+function narrWanted(){ if (nvOn()) return Math.min(8, Math.max(1, (pages.length - 1) * NV_KMAX)); if (!story()) return 0; if (montOn() && pages.length >= 2) return Math.min(8, montNarrRoom()); const D = storyLenD(); if (!D) return 0; const [a, b] = narrWinS(D), room = narrPlanS(8, D).length; /* version 10.46 */ if (!room) return 0; return Math.max(1, Math.min(8, room, narrFit(a, b))); } /* version 10.37 */ /* vidéo courte : un seul sous-titre */
 function narrPeekOn(p){ if (!story() || narrPeek < 0 || !narrCfg(p).on || verbOn(p)) return null; const it = narrCfg(p).items[narrPeek]; return it && (it.t || '').trim() ? it : null; }
 /* version 8.9 : verbatim (citation) en story ; version 8.10 : un seul modèle, validé par Eric (guillemet carré jaune, citation blanche sur dégradé noir, nom et fonction en bandes) ;
    bord gauche fixe à 90 px, limite droite 950 px (réglage validé par Eric sur Instagram), bas du bloc à 1640 px par défaut ;
@@ -5005,7 +5012,7 @@ function montTimes(){
    jamais pendant une interview ni avec le titre, ni sur la signature ou la page de fin ; version 10.33 : au-dessus de « Plus d’infos » permis */
 function montNarrSlots(){
   const T = montTimes(), f0 = montF(), n = pages.length, end = T.me, out = []; /* version 10.33 : les sous-titres peuvent passer au-dessus de « Plus d’infos » */
-  for (let k = 0; k < n; k++){ if (mType(pages[k]) === 'itv') continue; /* version 10.33 : chaque vignette d’illustration a sa fenêtre, après la transition d’arrivée et avant celle de départ */
+  for (let k = 0; k < n; k++){ if (mType(pages[k]) === 'itv' || (n >= 2 && k === n - 1)) continue; /* version 10.46 : le dernier plan est réservé à « Plus d’infos » et à la fin, sans sous-titre */ /* version 10.33 : chaque vignette d’illustration a sa fenêtre, après la transition d’arrivée et avant celle de départ */
     const x = T.st[k], a = Math.max(x.start + (k > 0 ? f0 : 0) + NARR_BREATH, T.tEnd + NARR_MARGIN), b = Math.min(x.start + x.dur - (k < n - 1 ? f0 : 0) - NARR_BREATH, end - NARR_MARGIN);
     if (b - a >= NARR_MIN) out.push([a, b]); }
   return out;
@@ -6902,7 +6909,8 @@ function tlData(){
   if (vid && synOn(p)){ const a = synAtOf(p); L.push({ k:'synth', n:'Synthé', s:[[a, Math.min(D, a + synCfg(p).dur)]] }); }
   if (vid && sigOn() && sigFits(D) && !tailOn(p)) L.push({ k:'sig', n:'Signature', s:[[D - SIG_DUR, D]] });
   /* contrôle : un sous-titre ne doit jamais croiser le titre, « Plus d’infos » ni la signature */
-  const sous = (L.find(l => l.k === 'sous') || { s:[] }).s, others = L.filter(l => l.k === 'plus' || l.k === 'sig' || l.k === 'titre').flatMap(l => l.s);
+  const moreHit = narrBottom(p, 200) > GEO.story.base + Math.round(p.dy || 0) + 84; /* version 10.46 : « Plus d’infos » compte seulement si le sous-titre descend jusqu’à lui */
+  const sous = (L.find(l => l.k === 'sous') || { s:[] }).s, others = L.filter(l => (l.k === 'plus' && moreHit) || l.k === 'sig' || l.k === 'titre').flatMap(l => l.s);
   const clash = sous.some(([a, b]) => others.some(([c, d]) => a < d - 0.05 && c < b - 0.05));
   return { D, L, clash };
 }
