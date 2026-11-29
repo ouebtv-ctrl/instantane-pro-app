@@ -3672,6 +3672,7 @@ function blurPos(r, t){
 }
 function blurRect(ctx, p, c, r){
   if (r.t0 != null && SPLIT_T >= 0 && (SPLIT_T < r.t0 || SPLIT_T > r.t1)) return; /* version 35 : flou limité dans le temps (vidéo) */
+  if (r.pth && r.pth.length > 1){ const tt = blurClipT(p); if (tt >= 0 && (tt < r.pth[0][0] - 0.05 || tt > r.pth[r.pth.length - 1][0] + 0.05)) return; } /* version 228 : un flou suivi au doigt n’agit que sur le passage suivi ; avant et après, la vidéo reste nette */
   if (r.pth && r.pth.length) r = blurPos(r, blurClipT(p));
   const x = (r.x * c.iw - c.sx) / c.sw * W, y = (r.y * c.ih - c.sy) / c.sh * H;
   const w = r.w * c.iw / c.sw * W, h = r.h * c.ih / c.sh * H;
@@ -7039,7 +7040,7 @@ function bvY0(){ return splitEd() && half === 'bot' ? hTop() + LINE : 0; }
 function bvBoxes(p){ /* flous de l’image, en pixels du visuel */
   const y0 = bvY0();
   const t = bvT(); /* version 137 : position du flou au moment affiché */
-  return withH(() => { const c = cropFor(p); return (p.blurs || []).map(b0 => { const b = blurPos(b0, t); return { x:(b.x * c.iw - c.sx) / c.sw * W, y:(b.y * c.ih - c.sy) / c.sh * H + y0, w:b.w * c.iw / c.sw * W, h:b.h * c.ih / c.sh * H, o:b.o }; }); });
+  return withH(() => { const c = cropFor(p); return (p.blurs || []).map(b0 => { const b = blurPos(b0, t), P = b0.pth, off = !!(P && P.length > 1 && (t < P[0][0] - 0.05 || t > P[P.length - 1][0] + 0.05)); return { x:(b.x * c.iw - c.sx) / c.sw * W, y:(b.y * c.ih - c.sy) / c.sh * H + y0, w:b.w * c.iw / c.sw * W, h:b.h * c.ih / c.sh * H, o:b.o, off }; }); });
 }
 function bvToImg(p, x, y, w, h){ const y0 = bvY0(); return withH(() => { const c = cropFor(p); return { x:(c.sx + x / W * c.sw) / c.iw, y:(c.sy + (y - y0) / H * c.sh) / c.ih, w:w / W * c.sw / c.iw, h:h / H * c.sh / c.ih }; }); }
 function bvSnap(){ const p = bvP(); bv.undo.push({ o:p, b:JSON.stringify(p.blurs || []), s:bv.sel }); if (bv.undo.length > BV_STEPS) bv.undo.shift(); bv.redo = []; }
@@ -7053,7 +7054,7 @@ function bvPaint(){
   bvCv.width = W; bvCv.height = H; bvClampView(); bvFit();
   bvCtx.save(); bvCtx.setTransform(bv.z, 0, 0, bv.z, -bv.x * bv.z, -bv.y * bv.z); bvCtx.imageSmoothingQuality = 'high'; bvCtx.drawImage(bv.off, 0, 0);
   const B = bvBoxes(bvP()), lw = 4 / bv.z;
-  B.forEach((r, k) => { bvCtx.save(); bvCtx.lineWidth = k === bv.sel ? lw * 1.6 : lw; bvCtx.strokeStyle = k === bv.sel ? '#FFC301' : 'rgba(255,255,255,.75)'; bvCtx.setLineDash(k === bv.sel ? [] : [12 / bv.z, 8 / bv.z]); bvCtx.beginPath(); if (r.o) bvCtx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2); else bvCtx.rect(r.x, r.y, r.w, r.h); bvCtx.stroke(); bvCtx.restore(); });
+  B.forEach((r, k) => { bvCtx.save(); bvCtx.lineWidth = k === bv.sel ? lw * 1.6 : lw; bvCtx.strokeStyle = k === bv.sel ? '#FFC301' : 'rgba(255,255,255,.75)'; bvCtx.setLineDash(k === bv.sel ? [] : [12 / bv.z, 8 / bv.z]); if (r.off){ bvCtx.globalAlpha = .85; bvCtx.lineWidth = lw * 1.2; bvCtx.setLineDash([7 / bv.z, 9 / bv.z]); } /* hors du passage suivi : simple repère pointillé, sans flou */ bvCtx.beginPath(); if (r.o) bvCtx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2); else bvCtx.rect(r.x, r.y, r.w, r.h); bvCtx.stroke(); bvCtx.restore(); });
   if (bv.drag && bv.drag.hold && bv.drag.vc){ const S = blurSizeOf(), v = bv.drag.vc; bvCtx.save(); bvCtx.lineWidth = lw * 1.6; bvCtx.strokeStyle = '#FFC301'; bvCtx.setLineDash([12 / bv.z, 8 / bv.z]); bvCtx.beginPath(); bvCtx.ellipse(v.x, v.y, S / 2, S * 0.625, 0, 0, Math.PI * 2); bvCtx.stroke(); bvCtx.restore(); }
   if (bv.drag && bv.drag.rect){ const r = bv.drag.rect; bvCtx.save(); bvCtx.lineWidth = lw; bvCtx.strokeStyle = '#FFC301'; bvCtx.setLineDash([12 / bv.z, 8 / bv.z]); bvCtx.strokeRect(r.x, r.y, r.w, r.h); bvCtx.restore(); }
   bvTrail(lw);
@@ -7082,7 +7083,7 @@ function bvUI(){
   $('bvSize').value = Math.max(40, Math.min(800, sz)); $('cBvSize').textContent = cur ? `flou ${bv.sel + 1} sur ${n} · ${sz} px` : `prochain flou · ${sz} px`;
   $('bvZoom').value = Math.round(bv.z * 100); $('cBvZoom').textContent = `${Math.round(bv.z * 100)} %`;
   $('bvUndo').disabled = !bv.undo.length; $('bvRedo').disabled = !bv.redo.length; $('bvDel').disabled = !cur;
-  $('bvNote').textContent = bv.rec || bv.arm ? 'Gardez le doigt sur le visage : la vidéo avance au ralenti et le flou suit. Levez le doigt pour arrêter.' : !n ? 'Touchez un visage pour poser un flou. Restez appuyé pour viser avec la loupe. Double appui : zoom.' : cur ? 'Faites glisser ce flou pour le déplacer. Sa taille et sa forme : ⚙ Réglages.' : 'Touchez un flou pour le choisir, ou ailleurs pour en poser un autre.';
+  $('bvNote').textContent = bv.rec || bv.arm ? 'Gardez le doigt sur le visage : la vidéo avance au ralenti et le flou suit. Levez le doigt pour arrêter.' : !n ? 'Touchez un visage pour poser un flou. Restez appuyé pour viser avec la loupe. Double appui : zoom.' : cur ? (cur.off ? 'Ce flou n’agit pas à ce moment de la vidéo. « Suivre au doigt » à partir d’ici pour le prolonger.' : 'Faites glisser ce flou pour le déplacer. Sa taille et sa forme : ⚙ Réglages.') : 'Touchez un flou pour le choisir, ou ailleurs pour en poser un autre.';
 }
 function bvRefresh(){ bvUI(); bvKUI(); bvFUI(); bvTimeUI(); bvPaint(); }
 function openBlurView(){
@@ -7214,7 +7215,7 @@ function bvTimeUI(){
   $('bvT0').value = t0; $('bvT1').value = t1;
   $('cBvT').textContent = !b ? 'choisissez un flou' : b.t0 == null ? 'toute la vidéo' : `de ${fmtS(t0)} à ${fmtS(t1)}`;
 }
-function bvSeek(t){ const p = bvP(); if (!p || !isVid(p.img)) return; try { p.img.addEventListener('seeked', () => bvPaint(), { once:true }); p.img.currentTime = (p.vStart || 0) + t; } catch(e){} }
+function bvSeek(t){ const p = bvP(); if (!p || !isVid(p.img)) return; try { p.img.addEventListener('seeked', () => { bvUI(); bvPaint(); }, { once:true }); p.img.currentTime = (p.vStart || 0) + t; } catch(e){} }
 function bvSetTime(which, v){
   const p = bvP(); if (bv.sel < 0 || !p.blurs || !p.blurs[bv.sel]) return; const b = p.blurs[bv.sel], D = Math.max(0.5, p.vDur || 0);
   if (!bv.timing){ bv.timing = true; bvSnap(); }
@@ -7240,6 +7241,7 @@ function bvImgPt(p, v){ const y0 = bvY0(); return withH(() => { const c = cropFo
 function bvVisPt(p, cx, cy){ const y0 = bvY0(); return withH(() => { const c = cropFor(p); return { x:(cx * c.iw - c.sx) / c.sw * W, y:(cy * c.ih - c.sy) / c.sh * H + y0 }; }); }
 function bvTrail(lw){
   const p = bvP(), b = bvSelB(); if (!b || !b.pth || b.pth.length < 2) return;
+  { const t = bvT(); if (t < b.pth[0][0] - 0.05 || t > b.pth[b.pth.length - 1][0] + 0.05) return; } /* le trajet ne s’affiche que pendant le passage suivi */
   bvCtx.save(); bvCtx.lineWidth = lw * 1.5; bvCtx.strokeStyle = '#FFC301'; bvCtx.setLineDash([16 / bv.z, 12 / bv.z]); bvCtx.lineJoin = 'round'; bvCtx.beginPath();
   b.pth.forEach((q, i) => { const v = bvVisPt(p, q[1], q[2]); if (i) bvCtx.lineTo(v.x, v.y); else bvCtx.moveTo(v.x, v.y); });
   bvCtx.stroke(); bvCtx.setLineDash([]); bvCtx.fillStyle = '#FFC301';
