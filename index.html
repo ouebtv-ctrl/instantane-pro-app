@@ -12838,6 +12838,11 @@ body.homeOn{overflow:hidden}
       files = await Promise.all(EXF.map(async (u, i) => { const b = await rs[i].blob(), n = u.split('/').pop(); return new File([b], n, { type:n.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg', lastModified:Date.now() }); }));
       bloc = await rs[EXF.length].text();
     } catch(e){ exSay('Exemple indisponible : vérifiez le réseau', 3500); return; }
+    /* version 232 : un voile aux couleurs de l’accueil cache l’éditeur vide jusqu’à ce que l’exemple soit prêt */
+    const hs = getComputedStyle($h('home')), veil = document.createElement('div'); veil.id = 'exVeil'; veil.setAttribute('role', 'status');
+    veil.style.cssText = `position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:${hs.backgroundColor || '#FBF8F2'};color:${hs.color || '#17395A'};font:600 16px Poppins,'Helvetica Neue',Arial,sans-serif;transition:opacity .25s`;
+    veil.innerHTML = '<svg viewBox="0 0 24 24" width="46" height="46" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.6l5 3.4-5 3.4z" style="fill:currentColor;stroke:none"/></svg><span>Préparation de l’exemple…</span>';
+    document.body.appendChild(veil);
     await fresh('story'); await sleep(400);
     try {
       const inp = $h('photos'), dt = new DataTransfer(); files.forEach(f => dt.items.add(f)); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles:true }));
@@ -12849,6 +12854,7 @@ body.homeOn{overflow:hidden}
       { const op = $h('oPlace'); if (op && !op.checked) op.click(); await sleep(150); const sp = $h('sPlaceSel'); if (sp){ const o2 = [...sp.options].find(x => /Laurent/.test(x.text)); if (o2 && sp.value !== o2.value){ sp.value = o2.value; sp.dispatchEvent(new Event('change', { bubbles:true })); } } await sleep(300); } /* le lieu de l’exemple */
       const sh = $h('sh'); if (sh && sh.dataset.state && sh.dataset.state !== 'closed' && innerWidth < 900){ const x = $h('shGripX'); if (x) x.click(); }
     } catch(e){}
+    await sleep(350); veil.style.opacity = '0'; setTimeout(() => veil.remove(), 300);
     exSay(exL); exB.disabled = false;
   };
   exB.addEventListener('click', () => { let w = false; try { w = !!(window.__aiHasWork && window.__aiHasWork()); } catch(e){} if (!w){ exLoad(); return; } pend = 'exemple'; pkText(true); PK.hidden = false; });
