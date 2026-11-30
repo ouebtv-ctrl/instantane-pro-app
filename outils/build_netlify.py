@@ -119,6 +119,11 @@ def build(src_dir, out_dir):
     if os.path.isdir(os.path.join(out_dir, 'accueil')):
         shutil.rmtree(os.path.join(out_dir, 'accueil'))
     shutil.copytree(os.path.join(src_dir, 'accueil'), os.path.join(out_dir, 'accueil'))
+    # exemple tout prêt de l'accueil (29 novembre 2026)
+    if os.path.isdir(os.path.join(out_dir, 'exemple')):
+        shutil.rmtree(os.path.join(out_dir, 'exemple'))
+    if os.path.isdir(os.path.join(src_dir, 'exemple')):
+        shutil.copytree(os.path.join(src_dir, 'exemple'), os.path.join(out_dir, 'exemple'))
 
     manifest = {
         'name': 'Instantané Pro', 'short_name': 'Instantané Pro', 'lang': 'fr',

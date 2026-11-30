@@ -1,0 +1,87 @@
+#ATELIER IA 1
+[COMMUN]
+lieu : St-Laurent-du-Maroni
+date : 08/11/2026
+thematique : Guyane
+
+[TITRE 1]
+bande1 : 9ᵉ Marche du Cœur
+bande2 : plus de 800 participants
+bande3 : à Saint-Laurent-du-Maroni
+
+[TITRE 2]
+bande1 : Marche du Cœur
+bande2 : plus de 800 marcheurs
+bande3 : contre près de 450 en 2025
+
+[TITRE 3]
+bande1 : 9ᵉ Marche du Cœur
+bande2 : un village santé
+bande3 : à l’arrivée
+
+[SOUS-TITRE 1]
+texte : Dimanche 8 novembre, plus de 800 personnes ont participé à la 9ᵉ Marche du Cœur.
+couleur : plus de 800 personnes
+
+[SOUS-TITRE 2]
+texte : Le parcours principal mesure 9,75 kilomètres.
+couleur : 9,75 kilomètres
+
+[SOUS-TITRE 3]
+texte : Deux points de ravitaillement jalonnent le parcours.
+couleur : Deux points de ravitaillement
+
+[SOUS-TITRE 4]
+texte : L’édition 2025 avait rassemblé près de 450 marcheurs.
+couleur : près de 450 marcheurs
+
+[CARROUSEL 1]
+texte : Marche du Cœur : plus de 800 participants à Saint-Laurent-du-Maroni
+couleur : plus de 800 participants
+
+[CARROUSEL 2]
+texte : L’édition 2025 avait rassemblé près de 450 marcheurs.
+couleur : près de 450 marcheurs
+
+[CARROUSEL 3]
+texte : Nouveauté de cette 9ᵉ édition : un parcours confort de 2 kilomètres pour les personnes à mobilité réduite.
+couleur : parcours confort de 2 kilomètres
+
+[CARROUSEL 4]
+texte : À l’arrivée, un village santé propose tension artérielle, glycémie et bilan cardiaque.
+couleur : village santé
+
+[VERBATIM 1]
+citation : C’est une très grande mobilisation.
+couleur : très grande mobilisation
+nom : Élie SALEG
+fonction : Directeur adjoint de la Direction de la jeunesse et de la cohésion sociale
+
+[VERBATIM 2]
+citation : J’ai apprécié l’ambiance, l’accueil et le parcours dans sa totalité. C’est quelque chose de très bien, franchement.
+couleur : l’ambiance / l’accueil / et le parcours
+nom : Audrisno LANTIMAN
+fonction : Participant, 24 ans, première Marche du Cœur
+
+[VERBATIM 3]
+citation : Juste quelques petites crampes pendant le parcours, mais ça a été.
+couleur : quelques petites crampes
+nom : Audriklana LANTIMAN
+fonction : Participante, 24 ans
+
+[VERBATIM 4]
+citation : Il faut quand même prendre le temps pour soi et trouver du temps pour faire une activité sportive.
+couleur : prendre le temps pour soi
+nom : Styvia SOMMEIL
+fonction : Première adjointe au maire de Saint-Laurent-du-Maroni
+
+[SYNTHE]
+nom : Eric LÉON
+fonction : Journaliste, Guyane la 1ère
+
+[WHATSAPP]
+titre : 9ᵉ Marche du Cœur : plus de 800 participants à Saint-Laurent-du-Maroni, contre près de 450 l’an dernier
+couleur : plus de 800 participants
+
+[GENERIQUE]
+journaliste : Eric Léon

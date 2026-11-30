@@ -11645,6 +11645,10 @@ body.homeOn{overflow:hidden}
 #home .pick button small{margin-left:auto;font-size:14px;font-weight:500;color:var(--ink2)}
 #shTop .mark,header.top h1 .mark{cursor:pointer}
 #home .at{position:relative}
+/* version 10.60 : « Essayer avec un exemple » : une story toute prête (9ᵉ Marche du Cœur, Saint-Laurent-du-Maroni) */
+#home .hEx{display:flex;align-items:center;justify-content:center;gap:8px;width:min(100%,350px);min-height:46px;margin-top:12px;border-radius:999px;border:1.5px solid var(--main);background:transparent;color:var(--main);font:600 15px Poppins,"Helvetica Neue",Arial,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#home .hEx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}#home .hEx svg path{fill:currentColor;stroke:none}
+#home .hEx:active{transform:translateY(1px)}#home .hEx:disabled{opacity:.7}
 #home .at svg.ring{position:absolute;left:-4px;top:-4px;margin:0;pointer-events:none;overflow:visible;fill:none}
 #home .at .ring rect{fill:none;stroke:var(--ac);stroke-width:2.5;stroke-linecap:round} /* version 9.97 : ouverture automatique de Story */
 </style>
@@ -11672,6 +11676,7 @@ body.homeOn{overflow:hidden}
       <button class="at" type="button" data-go="oneshot"><svg viewBox="0 0 24 24"><path d="M4 8.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3M15.5 4h3A1.5 1.5 0 0 1 20 5.5v3M20 15.5v3a1.5 1.5 0 0 1-1.5 1.5h-3M8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3"/><circle cx="12" cy="12" r="3.4"/></svg><b>One-shot</b><small>3:4</small></button>
       <button class="at y" type="button" data-go="whatsapp"><svg viewBox="0 0 24 24"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-8l-5 3.5v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"/></svg><b>WhatsApp</b><small>3:4</small></button>
     </div>
+    <button class="hEx" id="hEx" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.6l5 3.4-5 3.4z"/></svg><span>Essayer avec un exemple</span></button>
   </div>
   </div>
 </div>
@@ -11715,8 +11720,38 @@ body.homeOn{overflow:hidden}
     try { if (window.__aiHasWork && window.__aiHasWork() && $h('btnSaveDraft') && $h('btnSaveDraft').onclick) await $h('btnSaveDraft').onclick(); } catch(e){}
     const n = $h('btnNew'); if (n && n.onclick){ n.onclick(); n.onclick(); } };
   H.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.go; let w = false; try { w = !!(window.__aiHasWork && window.__aiHasWork()); } catch(e){} if (m === 'studio' || !w){ goMode(m); return; } pend = m; $h('hPick').hidden = false; }));
-  $h('hPick').querySelector('[data-keep]').addEventListener('click', () => { const m = pend; pend = null; if (m) goMode(m); });
-  $h('hPick').querySelector('[data-fresh]').addEventListener('click', () => { const m = pend; pend = null; if (m) fresh(m); });
+  /* version 10.60 : « Essayer avec un exemple » : une story toute prête (9ᵉ Marche du Cœur, Saint-Laurent-du-Maroni) */
+  const EXF = ['exemple/marche-1.mp4', 'exemple/marche-2.jpg', 'exemple/marche-3.jpg'], exB = $h('hEx'), exL = 'Essayer avec un exemple';
+  const PK = $h('hPick'), pkT = $h('hPickT'), pkP = PK.querySelector('p'), pkK = PK.querySelector('[data-keep]'), pkF = PK.querySelector('[data-fresh]');
+  const pk0 = [pkT.textContent, pkP.textContent, pkK.textContent, pkF.textContent];
+  const pkText = ex => { const t = ex ? ['Un travail est en cours', 'Pour ouvrir l’exemple, le travail en cours est d’abord rangé dans vos brouillons. Vous le retrouverez dans Publier.', 'Garder mon travail', 'Ouvrir l’exemple'] : pk0; pkT.textContent = t[0]; pkP.textContent = t[1]; pkK.textContent = t[2]; pkF.textContent = t[3]; };
+  const exSay = (t, back) => { const s = exB.querySelector('span'); s.textContent = t; if (back) setTimeout(() => { s.textContent = exL; exB.disabled = false; }, back); };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const exLoad = async () => {
+    exB.disabled = true; exSay('Préparation de l’exemple…');
+    let files, bloc;
+    try {
+      const rs = await Promise.all(EXF.concat('exemple/bloc.txt').map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r; })));
+      files = await Promise.all(EXF.map(async (u, i) => { const b = await rs[i].blob(), n = u.split('/').pop(); return new File([b], n, { type:n.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg', lastModified:Date.now() }); }));
+      bloc = await rs[EXF.length].text();
+    } catch(e){ exSay('Exemple indisponible : vérifiez le réseau', 3500); return; }
+    await fresh('story'); await sleep(400);
+    try {
+      const inp = $h('photos'), dt = new DataTransfer(); files.forEach(f => dt.items.add(f)); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles:true }));
+      for (let i = 0; i < 60 && document.querySelectorAll('#filmStrip button').length < EXF.length; i++) await sleep(200);
+      await sleep(500);
+      const ta = $h('iaText'); ta.value = bloc; ta.dispatchEvent(new Event('input', { bubbles:true }));
+      const ck = $h('iaCheck'); if (ck) ck.click(); await sleep(700);
+      const fl = $h('iaFill'); if (fl && !fl.disabled) fl.click(); await sleep(900);
+      { const op = $h('oPlace'); if (op && !op.checked) op.click(); await sleep(150); const sp = $h('sPlaceSel'); if (sp){ const o2 = [...sp.options].find(x => /Laurent/.test(x.text)); if (o2 && sp.value !== o2.value){ sp.value = o2.value; sp.dispatchEvent(new Event('change', { bubbles:true })); } } await sleep(300); } /* le lieu de l’exemple */
+      const sh = $h('sh'); if (sh && sh.dataset.state && sh.dataset.state !== 'closed' && innerWidth < 900){ const x = $h('shGripX'); if (x) x.click(); }
+    } catch(e){}
+    exSay(exL); exB.disabled = false;
+  };
+  exB.addEventListener('click', () => { let w = false; try { w = !!(window.__aiHasWork && window.__aiHasWork()); } catch(e){} if (!w){ exLoad(); return; } pend = 'exemple'; pkText(true); PK.hidden = false; });
+  pkK.addEventListener('click', () => { const m = pend; pend = null; if (m === 'exemple'){ PK.hidden = true; pkText(false); return; } if (m) goMode(m); });
+  pkF.addEventListener('click', () => { const m = pend; pend = null; pkText(false); if (m === 'exemple'){ PK.hidden = true; exLoad(); return; } if (m) fresh(m); });
+  PK.addEventListener('click', e => { if (e.target === PK || e.target.closest('[data-x]')) pkText(false); });
   $h('hInfo').addEventListener('click', () => { const v = document.querySelector('.ver'); $h('hVer').textContent = v ? v.textContent.replace('Atelier Instantané Pro', 'Instantané Pro') : ''; $h('hAbout').hidden = false; });
   $h('hSet').addEventListener('click', () => { hide(); const g = $h('shGear'); if (g) g.click(); });
   H.querySelectorAll('.sheetH').forEach(sh => sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('[data-x]')) sh.hidden = true; }));
