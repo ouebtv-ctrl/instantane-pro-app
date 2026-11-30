@@ -1445,7 +1445,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 217</p>
+      <p class="ver">Atelier Instantané · version 236</p>
     </div>
   </div>
 </div>
@@ -12887,7 +12887,7 @@ body.homeOn{overflow:hidden}
     autoT = setTimeout(() => { autoT = 0; if (ring){ ring.remove(); ring = null; } if (H.hidden) return; autoStop(); goMode('story'); }, AUTO_MS);
   };
   let st = 'on'; try { st = sessionStorage.getItem('ai.home') || 'on'; } catch(e){}
-  if (st !== 'off'){ show(); setTimeout(autoStart, 0); } requestAnimationFrame(() => document.documentElement.classList.remove('aiBoot')); /* version 225 : l’accueil est prêt, le voile de lancement se retire */ /* rechargement de la page pendant la séance (iPhone) : on reste dans l’éditeur */
+  if (st !== 'off'){ show(); } /* version 236 : l’accueil reste affiché jusqu’au choix de l’utilisateur, Story ne s’ouvre plus seule après 8 secondes, pour laisser voir l’exemple */ requestAnimationFrame(() => document.documentElement.classList.remove('aiBoot')); /* version 225 : l’accueil est prêt, le voile de lancement se retire */ /* rechargement de la page pendant la séance (iPhone) : on reste dans l’éditeur */
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
