@@ -1,5 +1,5 @@
-/* Instantané Pro : fonctionnement sans réseau, version 22e3cb26fd6f */
-const V = 'instantane-22e3cb26fd6f';
+/* Instantané Pro : fonctionnement sans réseau, version e39b5137ef8e */
+const V = 'instantane-e39b5137ef8e';
 const LOCAL = ["./", "index.html", "manifest.webmanifest", "icone-180.png", "icone-192.png", "icone-512.png", "accueil/h-feu.webp", "accueil/h-gend.webp", "accueil/h-pirogue.webp", "accueil/h-ville.webp", "accueil/journaliste.webp"];
 const EXT = ["https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"];
 const FONTS = ["https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600;1,800&display=swap", "https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Kaushan+Script&display=swap"];
