@@ -12824,7 +12824,7 @@ body.homeOn{overflow:hidden}
     const n = $h('btnNew'); if (n && n.onclick){ n.onclick(); n.onclick(); } };
   H.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.go; let w = false; try { w = !!(window.__aiHasWork && window.__aiHasWork()); } catch(e){} if (m === 'studio' || !w){ goMode(m); return; } pend = m; $h('hPick').hidden = false; }));
   /* version 230 : « Essayer avec un exemple » : une story toute prête (9ᵉ Marche du Cœur, Saint-Laurent-du-Maroni) */
-  const EXF = ['exemple/marche-1.mp4', 'exemple/marche-2.jpg', 'exemple/marche-3.jpg'], exB = $h('hEx'), exL = 'Essayer avec un exemple';
+  const EXF = ['exemple/marche-1.mp4', 'exemple/marche-2.jpg', 'exemple/marche-3.mp4'], /* version 231 : deux vrais plans filmés et une photo */ exB = $h('hEx'), exL = 'Essayer avec un exemple';
   const PK = $h('hPick'), pkT = $h('hPickT'), pkP = PK.querySelector('p'), pkK = PK.querySelector('[data-keep]'), pkF = PK.querySelector('[data-fresh]');
   const pk0 = [pkT.textContent, pkP.textContent, pkK.textContent, pkF.textContent];
   const pkText = ex => { const t = ex ? ['Un travail est en cours', 'Pour ouvrir l’exemple, le travail en cours est d’abord rangé dans vos brouillons. Vous le retrouverez dans Publier.', 'Garder mon travail', 'Ouvrir l’exemple'] : pk0; pkT.textContent = t[0]; pkP.textContent = t[1]; pkK.textContent = t[2]; pkF.textContent = t[3]; };
