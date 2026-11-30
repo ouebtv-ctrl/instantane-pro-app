@@ -129,6 +129,7 @@ def build(src_dir, out_dir):
                   {'src': 'icone-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
     open(os.path.join(out_dir, 'manifest.webmanifest'), 'w', encoding='utf-8').write(json.dumps(manifest, ensure_ascii=False, indent=2))
     icons(out_dir)
+    sys.path.insert(0, HERE); import hors_ligne; hors_ligne.ajouter(out_dir, 'Instantané Pro')  # 8. fonctionnement sans réseau (29 novembre 2026)
     print('Version Netlify prête :', out_dir)
 
 
