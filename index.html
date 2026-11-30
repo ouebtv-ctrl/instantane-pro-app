@@ -4958,7 +4958,7 @@ function montInfo(){
     const noName = pages.map((p, i) => mType(p) === 'itv' && !String(p.msn || '').trim() && !String(p.msf || '').trim() ? i + 1 : 0).filter(Boolean);
     if (noName.length) warn.push(`Interview${noName.length > 1 ? 's' : ''} sans synthé : vignette${noName.length > 1 ? 's' : ''} ${noName.join(', ')} (nom et fonction à remplir).`);
   }
-  const ni = pages.filter(p => mType(p) === 'itv').length, tot = montLen() + (crCfg().on ? crCfg().dur - montF() : 0);
+  const ni = pages.filter(p => mType(p) === 'itv').length, tot = montLen() + montCrExtra();
   if (n >= 2 && tot > 180) warn.unshift(`Le montage dure ${fmtS(tot)}, soit plus de 3 minutes : l’export sera long. Raccourcissez des extraits si besoin.`);
   $('filmInfo').textContent = n < 2 ? 'Montage : ajoutez des photos ou des vidéos (15 vignettes au plus). Chaque vidéo garde un extrait de 60 s au plus.'
     : `${n} vignettes${ni ? `, dont ${ni} interview${ni > 1 ? 's' : ''}` : ''} : montage de ${fmtS(tot)}, avec le son.\nExport estimé sur l’iPhone : environ ${fmtS(montEst())}${montXk() ? ', d’après vos derniers exports' : ''}.` + (warn.length ? '\n' + warn.join('\n') : '');
@@ -4990,12 +4990,16 @@ function filmSlides(){
     return withCredits(S0); }
   finally { FILM = false; LAYER = 'all'; NOLOGO = false; }
 }
+/* version 10.64 : un montage qui finit sur une vidéo assez longue affiche la page de fin sur ses dernières secondes, la vidéo continue (plus d’image figée) */
+function crOver(){ try { if (!story() || !montOn() || pages.length < 2 || nvOn()) return false; const c = crCfg(); if (!c.on) return false; const k = pages.length - 1; return isVid(pages[k].img) && mDurOf(k) >= c.dur + 4; } catch(e){ return false; } }
+function montCrExtra(){ const c = crCfg(); return c.on && !crOver() ? c.dur - montF() : 0; }
 function withCredits(slides, noCr){
   const { d, f } = filmCfg(), c = noCr ? { on:false } : crCfg();
   slides.forEach(sl => { sl.dur = sl.dur || d; });
   slides.len = slides.reduce((a, sl) => a + sl.dur, 0) - (slides.length - 1) * f; /* durée des photos seules : repère de « Plus d’infos » */
   let t = 0; slides.forEach((sl, k) => { sl.start = t; t += sl.dur - f; }); slides.total = t + f;
   if (c.on && slides.length){ /* version 10.25 : générique sur la dernière photo (voile sombre), puis la signature ; même durée totale qu’avant */
+    if (slides.mont && crOver()){ slides.cr = { a:slides.total - c.dur, txt:c.txt, dur:c.dur }; return slides; }
     const L = slides[slides.length - 1], a = slides.total - f;
     L.dur += c.dur - f; slides.total += c.dur - f; slides.cr = { a, txt:c.txt, dur:c.dur }; /* version 10.26 : page de fin unique (noms, puis logo) */
   }
@@ -5026,7 +5030,7 @@ function montSynCanvas(p){
 function montTimes(){
   const f0 = montF(), n = pages.length, st = []; let t = 0;
   for (let i = 0; i < n; i++){ const d = mDurOf(i); st.push({ start:t, dur:d }); t += d - f0; }
-  const c = crCfg(), crStart = c.on ? t : null, total = c.on ? t + c.dur : t + f0;
+  const c = crCfg(), ov = c.on && crOver(), crStart = c.on ? (ov ? t + f0 - c.dur : t) : null, total = c.on ? (ov ? t + f0 : t + c.dur) : t + f0;
   const it0 = n > 1 && mType(pages[0]) === 'itv'; /* version 9.37 : montage ouvert par une interview, titre affiché comme en story vidéo (6 s puis fondu), synthé ensuite */
   let tEnd = n > 1 ? Math.min(st[1].start, TITLE_HOLD + TITLE_FADE) : Math.min(st[0].dur, TITLE_HOLD + TITLE_FADE), tFade = Math.min(TITLE_FADE, tEnd / 2) /* version 10.50 : titre 4,5 s comme ailleurs, plus sur toute la première photo */, last = st[n - 1];
   const nv = nvOn() && n > 1; if (nv){ tEnd = nvTEnd(); tFade = TITLE_FADE; } /* version 10.24 : Narration visuelle, titre 6 s puis fondu de 0,8 s, sans sous-titre pendant ce temps */
@@ -5701,7 +5705,7 @@ function nvNoteTxt(){
     out.push(`Le carrousel garde ses textes et leur ordre (pages remplies par l’Import IA avec [CARROUSEL], ou écrites à la main) et reçoit les photos de la Story dans l’ordre choisi ici, sans correspondance obligatoire entre une page et sa photo. Sa couverture, ses pages et sa mise en page ne changent pas. La Story n’est pas modifiée.`);
     return out.join('\n');
   }
-  const P = nvPlan(), T = nvTimes(), tot = montLen() + (crCfg().on ? crCfg().dur - montF() : 0);
+  const P = nvPlan(), T = nvTimes(), tot = montLen() + montCrExtra();
   out.push(`${n} vignette${n > 1 ? 's' : ''}, ${P.N} sous-titre${P.N > 1 ? 's' : ''} : film de ${fmtS(tot)}. Titre seul sur la première photo (de 0 à ${fmtS(nvTEnd())}), puis photos de ${fmtS(P.D)} chacune.`);
   if (!P.N) out.push('Aucun sous-titre : écrivez-les dans le volet Texte, ou importez un bloc avec [SOUS-TITRE]. Ils seront répartis d’office sur le film, dans leur ordre.');
   else {
@@ -10345,13 +10349,14 @@ ${src.slice(0, 30000)}`;
     sh.style.setProperty('--vt', vt + 'px'); sh.style.setProperty('--vh', vh + 'px'); sh.style.setProperty('--dh', dh + 'px');
     const side = !wide() && state !== 'closed' && !typing; sh.classList.toggle('side', side); if (!side) sh.classList.remove('fitFull'); sideSync(); /* version 9.72 */
     if (typing){
-      stage.style.width = main.clientWidth + 'px'; stage.style.height = main.clientHeight + 'px';
+      stage.style.maxWidth = 'none'; stage.style.width = main.clientWidth + 'px'; stage.style.height = main.clientHeight + 'px';
       stage.style.objectFit = 'cover'; stage.style.objectPosition = '50% 100%';
     } else {
       stage.style.objectFit = ''; stage.style.objectPosition = '';
       let other = 0; [...pw.children].forEach(c => { if (c !== stage && c.offsetParent !== null && !/^(fixed|absolute)$/.test(getComputedStyle(c).position)) other += c.offsetHeight + 6; });
       const availH = Math.max(80, main.clientHeight - 14 - other), availW = Math.max(80, main.clientWidth - 24 - (side ? 2 * SIDE_W : 0)), r = stage.width / stage.height;
       const h = Math.min(availH, availW / r);
+      stage.style.maxWidth = 'none'; /* version 10.65 : la largeur maximale de 420 px des formats hauts déformait l’aperçu dans une fenêtre haute (bureau, application Claude) : la taille calculée ici garde toujours les proportions */
       stage.style.width = Math.round(h * r) + 'px'; stage.style.height = Math.round(h) + 'px';
     }
     const sr = stage.getBoundingClientRect(), mr = main.getBoundingClientRect();
