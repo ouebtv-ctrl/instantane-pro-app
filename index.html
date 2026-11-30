@@ -11448,13 +11448,14 @@ ${articleText() || tit}`;
     sh.style.setProperty('--vt', vt + 'px'); sh.style.setProperty('--vh', vh + 'px'); sh.style.setProperty('--dh', dh + 'px');
     const side = !wide() && state !== 'closed' && !typing; sh.classList.toggle('side', side); if (!side) sh.classList.remove('fitFull'); sideSync(); /* version 140 */
     if (typing){
-      stage.style.width = main.clientWidth + 'px'; stage.style.height = main.clientHeight + 'px';
+      stage.style.maxWidth = 'none'; stage.style.width = main.clientWidth + 'px'; stage.style.height = main.clientHeight + 'px';
       stage.style.objectFit = 'cover'; stage.style.objectPosition = '50% 100%';
     } else {
       stage.style.objectFit = ''; stage.style.objectPosition = '';
       let other = 0; [...pw.children].forEach(c => { if (c !== stage && c.offsetParent !== null && !/^(fixed|absolute)$/.test(getComputedStyle(c).position)) other += c.offsetHeight + 6; });
       const availH = Math.max(80, main.clientHeight - 14 - other), availW = Math.max(80, main.clientWidth - 24 - (side ? 2 * SIDE_W : 0)), r = stage.width / stage.height;
       const h = Math.min(availH, availW / r);
+      stage.style.maxWidth = 'none'; /* version 235 : la largeur maximale de 420 px des formats hauts déformait l’aperçu dans une fenêtre haute (bureau, application Claude) : la taille calculée ici garde toujours les proportions */
       stage.style.width = Math.round(h * r) + 'px'; stage.style.height = Math.round(h) + 'px';
     }
     const sr = stage.getBoundingClientRect(), mr = main.getBoundingClientRect();
