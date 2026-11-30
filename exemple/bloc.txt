@@ -76,8 +76,8 @@ nom : Styvia SOMMEIL
 fonction : Première adjointe au maire de Saint-Laurent-du-Maroni
 
 [SYNTHE]
-nom : Eric LÉON
-fonction : Journaliste, Guyane la 1ère
+nom : Marylène LAM-TOU-KAÏ
+fonction : Participante, 74 ans
 
 [WHATSAPP]
 titre : 9ᵉ Marche du Cœur : plus de 800 participants à Saint-Laurent-du-Maroni, contre près de 450 l’an dernier
