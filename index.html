@@ -1244,7 +1244,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané Pro · version 10.66</p>
+      <p class="ver">Atelier Instantané Pro · version 10.67</p>
     </div>
   </div>
 </div>
@@ -5884,7 +5884,10 @@ function cutPlay(){
   C.play = true; $('cutPlay').textContent = '❚❚ Pause';
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
   v.muted = C.p.vSound === false; try { v.volume = 1; } catch(e){}
-  seekTo(v, C.pts[C.a] / 1e6).then(() => {
+  /* version 10.67 : la lecture part de la tête de lecture quand elle est dans le segment (comme dans un logiciel de montage) ;
+     placée au début, à la fin ou hors du segment, elle part du début du segment */
+  const st = (C.i > C.a && C.i < C.b - 1) ? C.i : C.a;
+  seekTo(v, C.pts[st] / 1e6).then(() => {
     if (!C.play || CUT !== C) return; cutLive(true); const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); });
     const tick = () => { if (!C.play || CUT !== C) return; cutDraw(v); C.vIdx = -1; C.i = cutIdx(v.currentTime * 1e6); cutUI(); cutLiveFit(); cutBadge('Lecture…');
       if (v.currentTime >= end - 0.004 || v.ended){ cutStopPlay(); cutGo(C.b); return; } C.raf = requestAnimationFrame(tick); };
