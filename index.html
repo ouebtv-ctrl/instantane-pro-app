@@ -1280,7 +1280,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané Pro · version 10.73</p>
+      <p class="ver">Atelier Instantané Pro · version 10.74</p>
     </div>
   </div>
 </div>
@@ -4512,13 +4512,29 @@ const VB_STAMP_UP34 = 55, VB_DRAW_IO = 0.5, VB_DRAW_HOLD = 7, VB_DRAW_PER = 20;
 let STAMP = null, VB_COVER = false; /* calque de base sans lieu ni date : ils sont dessinés à chaque image, en tiroir */
 /* version 9.44 : cadre « Réseaux sociaux » : lieu et date à 28 px du bord gauche du cadre et descendus de 20 px, alignés sur le haut du logo, en photo comme en vidéo */
 function stampPos(){ const Z = tall() ? rsZone() : null; return Z ? { x:Z.x + 28, y:20 } : { x:113, y:0 }; }
+/* version 10.74 : lieu, date et événement en cartouches voilées (choix d’Eric, « proposition 2 voilée, version A ») :
+   1re ligne sur une bande noire voilée, texte blanc ; lignes suivantes sur des bandes blanches voilées, texte noir ;
+   barre jaune du •1 collée à gauche ; mêmes tailles de lettres et même place qu’avant ; plus lisible sur un fond clair */
+const STB_PADX = 14, STB_H1 = 48, STB_H2 = 40, STB_GAP = 4, STB_BAR = 10;
+function stBands(ctx, x, y1, lines, k){
+  k = k || 1; const r = v => Math.round(v * k); if (!lines.length) return;
+  ctx.save(); ctx.shadowColor = 'transparent'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  const top = y1 - r(34); let y = top;
+  lines.forEach((l, i) => {
+    const h = r(i ? STB_H2 : STB_H1); ctx.font = f(l.w8, r(l.sz)); const w = ctx.measureText(l.t).width + r(STB_PADX) * 2, cap = capH(ctx, r(l.sz)), by = y + Math.round((h + cap) / 2);
+    ctx.fillStyle = i ? 'rgba(255,255,255,0.78)' : 'rgba(0,0,0,0.58)'; rBand(ctx, x - r(STB_PADX), y, w, h);
+    ctx.fillStyle = i ? '#000' : '#fff'; ctx.fillText(l.t, x, by);
+    if (l.bold){ ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1.4 * k; ctx.lineJoin = 'round'; ctx.strokeText(l.t, x, by); }
+    y += h + r(STB_GAP);
+  });
+  ctx.fillStyle = DOT; ctx.fillRect(x - r(STB_PADX) - STB_BAR, top, STB_BAR, y - r(STB_GAP) - top);
+  ctx.restore();
+}
 function vbStamp(ctx, dx, T){
   ctx.save(); if (dx) ctx.translate(Math.round(dx), 0);
-  const SP = stampPos();
-  ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 1; ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-  const place = settings.showPlace ? placeText() : '', date = settings.showDate ? dateShort() : '';
-  if (place){ ctx.font = f(700, 34); ctx.fillText(place, SP.x, 147 + T + SP.y); }
-  if (date){ ctx.font = f(400, 28); ctx.fillText(date, SP.x, (place ? 188 : 147) + T + SP.y); }
+  const SP = stampPos(), place = settings.showPlace ? placeText() : '', date = settings.showDate ? dateShort() : '', L = [];
+  if (place) L.push({ t:place, w8:700, sz:34 }); if (date) L.push({ t:date, w8:400, sz:28 });
+  stBands(ctx, SP.x, 147 + T + SP.y, L);
   ctx.restore();
 }
 function vbStampW(){ const place = settings.showPlace ? placeText() : '', date = settings.showDate ? dateShort() : ''; let w = 0; if (place){ mx.font = f(700, 34); w = mx.measureText(place).width; } if (date){ mx.font = f(400, 28); w = Math.max(w, mx.measureText(date).width); } return w; }
@@ -4574,15 +4590,8 @@ const EV_A = 6, EV_B = 6, EV_GAP = 0.1, EV_BAR = 10, EV_BAR_GAP = 16, EV_LH = 35
 let evCache = null;
 function evLayer(T){
   const c = evCfg(), key = [T, W, H, c.k, c.lines.join('\n')].join('|'); if (evCache && evCache.key === key) return evCache.cv;
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'), SP = stampPos(), k = c.k, r = v => Math.round(v * k);
-  x.shadowColor = 'rgba(0,0,0,0.45)'; x.shadowBlur = 8; x.shadowOffsetY = 1; x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-  let y = 147 + T + SP.y; const ys = [];
-  c.lines.forEach((l, i) => {
-    ys.push(y);
-    if (i === 0){ x.font = f(700, r(34)); x.fillText(l, SP.x, y); x.save(); x.shadowColor = 'transparent'; x.strokeStyle = '#fff'; x.lineWidth = EV_STROKE * k; x.lineJoin = 'round'; x.strokeText(l, SP.x, y); x.restore(); y += r(EV_LH); }
-    else { x.font = f(400, r(28)); x.fillText(l, SP.x, y); y += r(EV_LH2); }
-  });
-  if (ys.length){ x.fillStyle = DOT; const top = ys[0] - r(26), bot = ys[ys.length - 1] + (ys.length > 1 ? r(6) : r(7)); x.fillRect(SP.x - EV_BAR_GAP - EV_BAR, top, EV_BAR, bot - top); }
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const SP = stampPos();
+  stBands(cv.getContext('2d'), SP.x, 147 + T + SP.y, c.lines.map((t, i) => ({ t, w8:i ? 400 : 700, sz:i ? 28 : 34, bold:!i })), c.k); /* version 10.74 : cartouches voilées */
   evCache = { key, cv }; return cv;
 }
 function evPh(t, E){

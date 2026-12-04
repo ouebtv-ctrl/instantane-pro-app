@@ -95,7 +95,14 @@ def build(src_dir, out_dir):
     # 1, 2, 3, 5 : le code de la version web, à la fin du script principal
     js = open(os.path.join(HERE, 'netlify-ia-perso.js'), encoding='utf-8').read()
     fin = "addEventListener('resize', () => setTimeout(() => { try { addUI(); } catch(e){} }, 30));\n}\n"
-    s = rep(s, fin + '})();\n</script>', fin + js + '})();\n</script>')
+    # version 239 du perso : du code est ajouté après ce bloc ; on insère donc à la fin du script principal qui le suit
+    i = s.find(fin)
+    if i < 0 or s.count(fin) != 1:
+        sys.exit('ÉCHEC : fin du script principal introuvable. La version Claude a changé à cet endroit.')
+    j = s.find('})();\n</script>', i)
+    if j < 0:
+        sys.exit('ÉCHEC : fin du script principal introuvable après le bloc attendu.')
+    s = s[:j] + js + s[j:]
 
     if 'window.claude' in s:
         sys.exit('ÉCHEC : il reste un appel à window.claude.')
