@@ -379,6 +379,16 @@ body.sh>.app{display:none!important}
 #shTop .sp{flex:1}
 #qtChip{height:38px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;gap:4px;box-shadow:none;flex:0 1 auto;min-width:0;white-space:nowrap}
 #qtChip[hidden]{display:none!important}
+/* version 10.76 : barre du haut : plus de chevauchement. L’outil mesure la barre : si tout ne tient pas, « Événement » se réduit à son point (evT1),
+   puis les espaces se resserrent (evT2) ; sur un écran assez large, rien ne change */
+#shTop #evChip,#shTop #qtChip,#shTop #shGear{flex-shrink:0}
+#shTop.evT1 #evChip span{display:none}
+#shTop.evT1 #evChip{padding:0 12px}
+#shTop.evT1 #qtChip{padding:0 9px;font-size:14px}
+#shTop.evT2{gap:3px}
+#shTop.evT2 #qtChip{padding:0 7px;font-size:13px}
+#shTop.evT2 #shGear{width:38px;height:38px}
+#shTop.evT2 #rubDot{display:none!important}
 #qtBox{z-index:80}
 #qtBox .qtCard{width:min(560px,100%);background:var(--panel);color:var(--ink);border-radius:16px;padding:16px;display:grid;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 #qtBox .qtHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -395,6 +405,12 @@ body.sh>.app{display:none!important}
 .qtProp .qtB small.warn{color:var(--amber)}
 .qtProp .qtW{font-size:13px;color:var(--warn);font-weight:700}
 #qtBox .qtEnd{justify-content:flex-end}
+#qtSubs{display:grid;gap:6px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--field)}
+#qtSubs .qtSubChk{font-weight:700}
+#qtSubs .qtSub{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+#qtSubs .qtSub small{font-size:13px;color:var(--muted);white-space:nowrap}
+#qtSubs .qtSub small.warn{color:var(--amber)}
+#qtSubs .qtW{margin:0;font-size:13px;color:var(--warn);font-weight:700}
 @media (max-width:380px){#evChip,#qtChip{padding:0 10px}}
 #evChip{height:38px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:rgba(255,255,255,.85);font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:none;flex:0 1 auto;min-width:0;white-space:nowrap}
 #evChip i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.5);flex:0 0 auto}
@@ -719,6 +735,15 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
 /* ===== version 9.97 : barre de lecture symétrique, bandeau des plans, visuel vide, ouverture automatique ===== */
 #pvBar .pvTs{display:none}
 #sh:not(.side) #pvBar:not([hidden]){display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:14px;width:100%;max-width:520px;margin:0 auto}
+/* version 10.77 : rangée de lecture avec le haut-parleur et la frise, tous deux à gauche (le coin droit reste au bouton d’agrandissement) ; lecture toujours centrée */
+#sh:not(.side) #pvBar.hasIc:not([hidden]){grid-template-columns:36px 36px 1fr auto 1fr 82px;column-gap:10px;max-width:560px}
+@media (max-width:420px){#sh:not(.side) #pvBar.hasIc:not([hidden]){grid-template-columns:36px 36px 1fr auto 1fr;column-gap:6px}#sh:not(.side) #pvBar.hasIc #pvPlay{white-space:nowrap}}
+#sh:not(.side) #pvBar.hasIc #shSnd{grid-column:1;grid-row:1}
+#sh:not(.side) #pvBar.hasIc #shTl{grid-column:2;grid-row:1}
+#sh:not(.side) #pvBar.hasIc #pvT0{grid-column:3;grid-row:1}
+#sh:not(.side) #pvBar.hasIc #pvPlay{grid-column:4;grid-row:1}
+#sh:not(.side) #pvBar.hasIc #pvT1{grid-column:5;grid-row:1}
+#sh:not(.side) #pvBar.hasIc #shSnd,#sh:not(.side) #pvBar.hasIc #shTl{background:rgba(0,0,0,.28)}
 #sh:not(.side) #pvBar .pvTs{display:block;margin:0;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 #sh:not(.side) #pvBar #pvT0{text-align:right}
 #sh:not(.side) #pvBar #pvT1{text-align:left}
@@ -1280,7 +1305,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané Pro · version 10.74</p>
+      <p class="ver">Atelier Instantané Pro · version 10.77</p>
     </div>
   </div>
 </div>
@@ -4646,7 +4671,7 @@ if ($('evOn')){
 const QT_LIM = 27, QT_MAX = 40;
 let qtProps = [], qtSel = -1;
 function qtNorm(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
-function qtClean(t){ return String(t || '').replace(/—/g, ', ').replace(/–/g, '-').replace(/([A-Za-zÀ-ÿ])'([A-Za-zÀ-ÿ])/g, '$1’$2').replace(/^["«“”\s]+|["»“”\s]+$/g, '').replace(/\s+/g, ' ').replace(/[.]$/, '').trim(); }
+function qtClean(t, keep){ const v = String(t || '').replace(/\u2014/g, ', ').replace(/\u2013/g, '-').replace(/([A-Za-zÀ-ÿ])'([A-Za-zÀ-ÿ])/g, '$1’$2').replace(/^["«“”\s]+|["»“”\s]+$/g, '').replace(/\s+/g, ' ').trim(); return keep ? v : v.replace(/[.]$/, '').trim(); } /* version 10.75 : les sous-titres gardent leur point final */
 function qtBad(t){
   const n = ' ' + qtNorm(t).replace(/[^a-z0-9]+/g, ' ') + ' ';
   if (/ (saint|st) laurent /.test(n)) return 'Saint-Laurent-du-Maroni';
@@ -4654,16 +4679,22 @@ function qtBad(t){
   return p && n.includes(' ' + p + ' ') ? pl : '';
 }
 function qtParse(raw){
-  const out = []; let cur = null; const start = () => { cur = { b:['', '', ''] }; out.push(cur); };
+  const out = []; let cur = null, sub = 0; const start = () => { cur = { b:['', '', ''] }; out.push(cur); sub = 0; };
+  out.subs = []; /* version 10.75 : sous-titres narratifs communs aux propositions (« Sous-titre 1 : … ») */
   String(raw || '').replace(/\r/g, '').split('\n').forEach(l0 => {
     const l = l0.replace(/\*\*|__/g, '').replace(/^\s*(?:[-*•>]\s+)?/, '').replace(/^`+|`+$/g, '').trim();
     if (!l || /^#\s*atelier/i.test(l)) return;
+    const n = qtNorm(l);
+    let m = n.match(/^\[?\s*sous[\s-]*titres?\s*(\d*)\s*\]?\s*:?\s*$/); if (m){ sub = m[1] ? +m[1] : -1; return; } /* « Sous-titres » ou « [SOUS-TITRE 2] » */
+    m = n.match(/^sous[\s-]*titre\s*(\d+)\s*:/); if (m){ const v = qtClean(l.slice(l.indexOf(':') + 1), true); if (v) out.subs[+m[1] - 1] = v; return; }
+    if (sub > 0 && /^texte\s*:/.test(n)){ const v = qtClean(l.slice(l.indexOf(':') + 1), true); if (v) out.subs[sub - 1] = v; return; }
     if (/^\[?\s*(titre|proposition|option)\s*\d*\s*\]?\s*:?\s*$/i.test(l) || /^\d+\s*[.)]\s*$/.test(l)){ start(); return; }
-    const m = qtNorm(l).match(/^bande\s*([123])\s*:/); if (!m) return;
+    m = n.match(/^bande\s*([123])\s*:/); if (!m) return;
     const i = +m[1] - 1, v = qtClean(l.slice(l.indexOf(':') + 1));
     if (!cur || cur.b[i]) start(); cur.b[i] = v;
   });
-  return out.filter(o => o.b.some(Boolean)).slice(0, 6);
+  const props = out.filter(o => o.b.some(Boolean)).slice(0, 6); props.subs = out.subs.filter(Boolean).slice(0, 8);
+  return props;
 }
 function qtAvail(){ return story() || mode === 'oneshot' || vb(); }
 function qtRender(){
@@ -4680,8 +4711,23 @@ function qtRender(){
     L.append(c);
   });
   if (qtProps.length === 1 && qtSel < 0){ const o = qtProps[0]; if (!o.b.map(qtBad).find(Boolean) && !o.b.some(t => t.length > QT_MAX)) qtSel = 0, [...L.children][0].classList.add('on'); }
+  qtSubsUI(); /* version 10.75 */
   $('qtMsg').textContent = !$('qtIn').value.trim() ? '' : qtProps.length ? (qtSel < 0 ? `${qtProps.length} proposition${qtProps.length > 1 ? 's' : ''} reconnue${qtProps.length > 1 ? 's' : ''} : touchez celle que vous gardez.` : `Titre ${qtSel + 1} choisi : touchez « Valider ».`) : 'Aucune bande reconnue. Le texte doit contenir des lignes « Bande 1 : … », « Bande 2 : … », « Bande 3 : … ».';
   $('qtOk').disabled = qtSel < 0;
+}
+/* version 10.75 : sous-titres narratifs (Story seulement) : 100 caractères au plus, 85 conseillés ; lieu interdit ; posés et répartis comme par l’Import IA */
+const QT_SMAX = 100, QT_SAIM = 85;
+let qtSubsOn = true;
+function qtSubsKo(){ const S = qtProps.subs || []; const bad = S.map(qtBad).find(Boolean); if (bad) return `Interdit : « ${bad} » est déjà affiché en haut du visuel. Demandez d’autres sous-titres.`; const k = S.findIndex(t => t.length > QT_SMAX); return k >= 0 ? `Sous-titre ${k + 1} : ${S[k].length} caractères, ${QT_SMAX} au plus.` : ''; }
+function qtSubsUI(){
+  const box = $('qtSubs'); if (!box) return; box.textContent = ''; const S = qtProps.subs || [];
+  if (!S.length){ box.hidden = true; return; } box.hidden = false;
+  const ko = qtSubsKo(), st = story();
+  const lab = document.createElement('label'); lab.className = 'check qtSubChk';
+  const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = qtSubsOn && !ko && st; cb.disabled = !!ko || !st; cb.onchange = () => { qtSubsOn = cb.checked; };
+  lab.append(cb, ` Poser aussi les ${S.length} sous-titre${S.length > 1 ? 's' : ''}`); box.append(lab);
+  S.forEach((t, i) => { const r = document.createElement('div'); r.className = 'qtSub'; const x = document.createElement('span'); x.textContent = `${i + 1}. ${t}`; const n = document.createElement('small'); n.textContent = `${t.length} / ${QT_SAIM}`; if (t.length > QT_SAIM) n.className = 'warn'; r.append(x, n); box.append(r); });
+  if (ko || !st){ const w = document.createElement('p'); w.className = 'qtW'; w.textContent = ko || 'Les sous-titres ne servent qu’en Story : seul le titre sera posé.'; box.append(w); }
 }
 function qtOpen(){
   if (!qtAvail()){ toast('« Titre ⚡ » sert en Story, en One-shot et pour la couverture des Verbatims.'); return; }
@@ -4691,10 +4737,10 @@ function qtOpen(){
 function qtClose(){ $('qtBox').hidden = true; document.body.classList.remove('qtOpen'); }
 { const box = document.createElement('div'); box.id = 'qtBox'; box.className = 'overlay'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'qtH');
   box.innerHTML = '<div class="qtCard"><div class="qtHead"><strong id="qtH">Titre rapide ⚡</strong><button id="qtX" class="small" type="button" aria-label="Fermer">✕</button></div>'
-    + '<p class="note">Collez la réponse de votre IA : de 1 à 3 propositions de titre en 3 bandes. Touchez celle que vous gardez, puis « Valider ».</p>'
+    + '<p class="note">Collez la réponse de votre IA : de 1 à 3 propositions de titre en 3 bandes, et éventuellement des sous-titres. Touchez le titre que vous gardez, puis « Valider ».</p>'
     + '<div class="actions"><button id="qtPaste" class="primary" type="button">Coller</button><button id="qtClear" class="small" type="button">Effacer</button></div>'
     + '<textarea id="qtIn" rows="4" placeholder="Titre 1&#10;Bande 1 : …&#10;Bande 2 : …&#10;Bande 3 : …"></textarea>'
-    + '<div id="qtList"></div><p class="note" id="qtMsg" aria-live="polite"></p>'
+    + '<div id="qtList"></div><div id="qtSubs" hidden></div><p class="note" id="qtMsg" aria-live="polite"></p>'
     + '<div class="actions qtEnd"><button id="qtCancel" class="small" type="button">Fermer</button><button id="qtOk" class="primary" type="button">Valider</button></div></div>';
   document.body.append(box);
   box.addEventListener('click', e => { if (e.target === box) qtClose(); });
@@ -4709,8 +4755,13 @@ function qtClose(){ $('qtBox').hidden = true; document.body.classList.remove('qt
     const o = qtProps[qtSel], p = pages[0]; if (!o || !p) return;
     if (o.b.map(qtBad).find(Boolean)) return;
     stopPlay(); ['b1', 'b2', 'b3'].forEach((k, i) => { p[k] = o.b[i]; });
-    if (sel !== 0){ sel = 0; } fillEditor(); counts(); redraw(); runChecks(); scheduleSave(); try { renderMinis(); } catch(e){}
-    qtClose(); toast('Titre posé dans les 3 bandes. Pour retoucher un mot : Texte, puis Titre.');
+    const S = qtProps.subs || []; let note = '', subsDone = false;
+    if (S.length && qtSubsOn && story() && !qtSubsKo()){ /* version 10.75 : comme l’Import IA */
+      p.narr = Object.assign(narrCfg(p), { on:true, items:S.map(t => ({ t, hl:'' })) }); narrPeek = -1; subsDone = true;
+      const Dur = storyLenD(); if (Dur){ const fit = narrTimes(p, Dur).length; if (fit < S.length) note = ` La durée de la story ne laisse passer que ${fit} sous-titre${fit > 1 ? 's' : ''} sur ${S.length}.`; }
+    }
+    if (sel !== 0){ sel = 0; } fillEditor(); counts(); try { narrUI(); } catch(e){} redraw(); runChecks(); scheduleSave(); try { renderMinis(); } catch(e){}
+    qtClose(); toast((subsDone ? `Titre et ${S.length} sous-titre${S.length > 1 ? 's' : ''} posés. Pour retoucher : Texte.` : 'Titre posé dans les 3 bandes. Pour retoucher un mot : Texte, puis Titre.') + note);
   };
   window.qtOpen = qtOpen;
 }
@@ -10456,6 +10507,11 @@ ${src.slice(0, 30000)}`;
     ec.onclick = () => { if (tool !== 'reglages' || state === 'closed') open('reglages'); setTimeout(() => { try { window.evOpenSec && window.evOpenSec(); } catch(e){} }, 80); }; }
   { const qc = document.createElement('button'); qc.type = 'button'; qc.id = 'qtChip'; qc.setAttribute('aria-label', 'Titre rapide : coller le titre proposé par votre IA'); qc.textContent = 'Titre ⚡'; /* version 10.72 : titre rapide */
     $('evChip').after(qc); qc.onclick = () => { try { window.qtOpen && window.qtOpen(); } catch(e){} }; }
+  { const bar = $('shTop'); let busy = false; /* version 10.76 : la barre se règle selon la place disponible */
+    const fit = () => { if (busy) return; busy = true; try { bar.classList.remove('evT1', 'evT2'); const over = () => bar.scrollWidth > bar.clientWidth + 1;
+      if (over()){ bar.classList.add('evT1'); if (over()) bar.classList.add('evT2'); } } finally { busy = false; } };
+    addEventListener('resize', () => setTimeout(fit, 30)); new MutationObserver(() => setTimeout(fit, 0)).observe(bar, { subtree:true, childList:true, attributes:true, attributeFilter:['hidden', 'style'] });
+    setTimeout(fit, 300); setTimeout(fit, 1500); }
   $('shModes').append(document.querySelector('.modes'));
   /* aperçu */
   const pw = document.querySelector('.preview-wrap'); $('shMain').append(pw);
@@ -10595,6 +10651,15 @@ ${src.slice(0, 30000)}`;
   var snd = document.createElement('button'); snd.id = 'shSnd'; snd.type = 'button'; { const sp = sh.querySelector('#shTop .sp'); if (sp) sp.before(snd); }
   snd.onclick = () => $('pvSound').click();
   snd.after(frise);
+  { /* version 10.77 : le haut-parleur et la frise descendent dans la rangée de lecture, sous l’aperçu (🔊 et ▤ à gauche),
+       pour laisser la place à « Événement » et « Titre ⚡ » en haut ; tiroir ouvert (commandes sur les côtés) ou sans rangée de lecture : ils restent en haut */
+    const pvB = $('pvBar'), spT = sh.querySelector('#shTop .sp');
+    const place = () => { const down = pvB && !pvB.hidden && !sh.classList.contains('side');
+      if (down && snd.parentNode !== pvB){ pvB.prepend(snd); snd.after(frise); pvB.classList.add('hasIc'); }
+      else if (!down && snd.parentNode === pvB){ if (spT) { spT.before(snd); snd.after(frise); } pvB.classList.remove('hasIc'); } };
+    new MutationObserver(() => setTimeout(place, 0)).observe(sh, { attributes:true, attributeFilter:['class'] });
+    if (pvB) new MutationObserver(() => setTimeout(place, 0)).observe(pvB, { attributes:true, attributeFilter:['hidden'] });
+    setTimeout(place, 200); }
   ['pointerdown', 'mousedown'].forEach(ev => frise.addEventListener(ev, e => e.preventDefault())); /* la saisie en cours garde le clavier */
   frise.onclick = () => { if (sh.classList.contains('side') || document.body.classList.contains('typing')) sh.classList.toggle('frise'); else sh.classList.toggle('friseOff'); sideSync(); layout(); setTimeout(() => { const a = document.activeElement; if (document.body.classList.contains('typing') && a) fieldIntoView(a, 'nearest'); }, 60); };
   let fitT = 0;
