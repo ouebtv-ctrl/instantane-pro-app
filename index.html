@@ -381,6 +381,16 @@ body.sh>.app{display:none!important}
 #shTop .sp{flex:1}
 #qtChip{height:38px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;gap:4px;box-shadow:none;flex:0 1 auto;min-width:0;white-space:nowrap}
 #qtChip[hidden]{display:none!important}
+/* version 244 : barre du haut : plus de chevauchement. L’outil mesure la barre : si tout ne tient pas, « Événement » se réduit à son point (evT1),
+   puis les espaces se resserrent (evT2) ; sur un écran assez large, rien ne change */
+#shTop #evChip,#shTop #qtChip,#shTop #shGear{flex-shrink:0}
+#shTop.evT1 #evChip span{display:none}
+#shTop.evT1 #evChip{padding:0 12px}
+#shTop.evT1 #qtChip{padding:0 9px;font-size:14px}
+#shTop.evT2{gap:3px}
+#shTop.evT2 #qtChip{padding:0 7px;font-size:13px}
+#shTop.evT2 #shGear{width:38px;height:38px}
+#shTop.evT2 #rubDot{display:none!important}
 #qtBox{z-index:80}
 #qtBox .qtCard{width:min(560px,100%);background:var(--panel);color:var(--ink);border-radius:16px;padding:16px;display:grid;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 #qtBox .qtHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -399,6 +409,12 @@ body.sh>.app{display:none!important}
 .qtProp .qtB small.warn{color:var(--amber)}
 .qtProp .qtW{font-size:13px;color:var(--warn);font-weight:700}
 #qtBox .qtEnd{justify-content:flex-end}
+#qtSubs{display:grid;gap:6px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--field)}
+#qtSubs .qtSubChk{font-weight:700}
+#qtSubs .qtSub{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+#qtSubs .qtSub small{font-size:13px;color:var(--muted);white-space:nowrap}
+#qtSubs .qtSub small.warn{color:var(--amber)}
+#qtSubs .qtW{margin:0;font-size:13px;color:var(--warn);font-weight:700}
 @media (max-width:380px){#evChip,#qtChip{padding:0 10px}}
 #evChip{height:38px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:rgba(255,255,255,.85);font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:none;flex:0 1 auto;min-width:0;white-space:nowrap}
 #evChip i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.5);flex:0 0 auto}
@@ -1483,7 +1499,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 241</p>
+      <p class="ver">Atelier Instantané · version 245</p>
     </div>
   </div>
 </div>
@@ -11125,16 +11141,20 @@ function evCfg(){
 }
 function evMix(hex, k){ const n = parseInt(String(hex).slice(1), 16) || 0, r = n >> 16, g = (n >> 8) & 255, b = n & 255, m = v => Math.round(v + (255 - v) * k); return `rgb(${m(r)},${m(g)},${m(b)})`; }
 let evCache = null;
+/* version 242 : l’événement en bandes arrondies voilées (choix d’Eric, « Perso 1 ») : 1re ligne sur une bande de la couleur de la thématique, texte blanc ;
+   lignes suivantes sur des bandes blanches, texte foncé ; même style que les cartouches du lieu et de la date du Perso ; suit la thématique choisie */
+function evRgba(hex, a){ const n = parseInt(String(hex).slice(1), 16) || 0; return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 function evLayer(){
   const c = evCfg(), acc = ACC(), C = flCorner(), key = [W, H, acc, C.x, C.mid, c.k, c.lines.join('\n')].join('|'); if (evCache && evCache.key === key) return evCache.cv;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'), k = c.k, r = v => Math.round(v * k);
-  const tx = C.x + EV_BAR + EV_BGAP, two = fn => { x.save(); x.shadowColor = 'rgba(0,0,0,0.55)'; x.shadowBlur = 12; x.shadowOffsetY = 2; fn(); x.restore(); x.save(); x.shadowColor = 'rgba(0,0,0,0.4)'; x.shadowBlur = 2; x.shadowOffsetY = 1; fn(); x.restore(); };
   x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-  let y = Math.round(C.mid - 7); const ys = [];
-  c.lines.forEach((l, i) => { ys.push(y); const yy = y;
-    if (i === 0){ two(() => { x.font = f(800, r(36)); x.fillStyle = '#fff'; x.fillText(l, tx, yy); }); y += r(EV_LH); }
-    else { two(() => { x.font = f(700, r(28)); x.fillStyle = evMix(acc, 0.5); x.fillText(l, tx, yy); }); y += r(EV_LH2); } });
-  if (ys.length){ const top = ys[0] - r(27), bot = ys[ys.length - 1] + (ys.length > 1 ? r(6) : r(8)); two(() => { x.fillStyle = acc; x.fillRect(C.x, top, EV_BAR, bot - top); }); }
+  let y = Math.round(C.mid - 7) - r(36);
+  c.lines.forEach((l, i) => {
+    const h = r(i ? 42 : 52); x.font = i ? f(700, r(28)) : f(800, r(36)); const w = x.measureText(l).width + r(32);
+    x.fillStyle = i ? 'rgba(255,255,255,0.85)' : evRgba(acc, 0.85); x.beginPath(); if (x.roundRect) x.roundRect(C.x, y, w, h, r(10)); else x.rect(C.x, y, w, h); x.fill();
+    x.fillStyle = i ? '#1f2a37' : '#fff'; x.fillText(l, C.x + r(16), y + Math.round(h / 2 + (i ? 10 : 13) * k));
+    y += h + r(5);
+  });
   evCache = { key, cv }; return cv;
 }
 function evK(t, E){
@@ -11196,7 +11216,7 @@ if ($('evOn')){
 const QT_TMAX = 100, QT_TAIM = 70;
 let qtProps = [], qtSel = -1;
 function qtNorm(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
-function qtClean(t){ return String(t || '').replace(/—/g, ', ').replace(/–/g, '-').replace(/([A-Za-zÀ-ÿ])'([A-Za-zÀ-ÿ])/g, '$1’$2').replace(/^["«“”\s]+|["»“”\s]+$/g, '').replace(/\s+/g, ' ').trim(); }
+function qtClean(t, keep){ const v = String(t || '').replace(/\u2014/g, ', ').replace(/\u2013/g, '-').replace(/([A-Za-zÀ-ÿ])'([A-Za-zÀ-ÿ])/g, '$1’$2').replace(/^["«“”\s]+|["»“”\s]+$/g, '').replace(/\s+/g, ' ').trim(); return v; } /* version 243 : écrit sans tiret cadratin dans le code ; le point final est gardé */
 function qtBad(t){
   const n = ' ' + qtNorm(t).replace(/[^a-z0-9]+/g, ' ') + ' ';
   if (/ (saint|st) laurent /.test(n)) return 'Saint-Laurent-du-Maroni';
@@ -11204,16 +11224,22 @@ function qtBad(t){
   return p && n.includes(' ' + p + ' ') ? pl : '';
 }
 function qtParse(raw){
-  const out = []; let cur = null; const start = () => { cur = { acc:'', tit:'' }; out.push(cur); };
+  const out = []; let cur = null, sub = 0; const start = () => { cur = { acc:'', tit:'' }; out.push(cur); sub = 0; };
+  out.subs = []; /* version 243 : sous-titres narratifs communs aux propositions (« Sous-titre 1 : … ») */
   String(raw || '').replace(/\r/g, '').split('\n').forEach(l0 => {
     const l = l0.replace(/\*\*|__/g, '').replace(/^\s*(?:[-*•>]\s+)?/, '').replace(/^`+|`+$/g, '').trim();
     if (!l || /^#\s*atelier/i.test(l)) return;
+    const n = qtNorm(l);
+    let m = n.match(/^\[?\s*sous[\s-]*titres?\s*(\d*)\s*\]?\s*:?\s*$/); if (m){ sub = m[1] ? +m[1] : -1; return; }
+    m = n.match(/^sous[\s-]*titre\s*(\d+)\s*:/); if (m){ const v = qtClean(l.slice(l.indexOf(':') + 1)); if (v) out.subs[+m[1] - 1] = v; return; }
+    if (sub > 0 && /^texte\s*:/.test(n)){ const v = qtClean(l.slice(l.indexOf(':') + 1)); if (v) out.subs[sub - 1] = v; return; }
     if (/^\[?\s*(titre|proposition|option)\s*\d*\s*\]?\s*:?\s*$/i.test(l) || /^\[titre\s*\d+\]$/i.test(l) || /^\d+\s*[.)]\s*$/.test(l)){ start(); return; }
-    const m = qtNorm(l).match(/^(accroche|titre)\s*:/); if (!m) return;
+    m = n.match(/^(accroche|titre)\s*:/); if (!m) return;
     const k = m[1] === 'accroche' ? 'acc' : 'tit', v = qtClean(l.slice(l.indexOf(':') + 1));
     if (!cur || cur[k]) start(); cur[k] = v;
   });
-  return out.filter(o => o.tit).slice(0, 6);
+  const props = out.filter(o => o.tit).slice(0, 6); props.subs = out.subs.filter(Boolean).slice(0, 8);
+  return props;
 }
 function qtAvail(){ return story() || mode === 'oneshot' || vb(); }
 function qtKo(o){ const bad = qtBad(o.acc) || qtBad(o.tit); if (bad) return `Interdit : « ${bad} » est déjà affiché en haut du visuel. Demandez une autre proposition.`;
@@ -11233,8 +11259,23 @@ function qtRender(){
     L.append(c);
   });
   if (qtProps.length === 1 && qtSel < 0 && !qtKo(qtProps[0])){ qtSel = 0; L.firstChild.classList.add('on'); }
+  qtSubsUI(); /* version 243 */
   $('qtMsg').textContent = !$('qtIn').value.trim() ? '' : qtProps.length ? (qtSel < 0 ? `${qtProps.length} proposition${qtProps.length > 1 ? 's' : ''} reconnue${qtProps.length > 1 ? 's' : ''} : touchez celle que vous gardez.` : `Titre ${qtSel + 1} choisi : touchez « Valider ».`) : 'Aucun titre reconnu. Le texte doit contenir des lignes « Accroche : … » et « Titre : … ».';
   $('qtOk').disabled = qtSel < 0;
+}
+/* version 243 : sous-titres narratifs (Story seulement) : 70 caractères conseillés en Overlay, 100 au plus ; lieu interdit ; posés et répartis comme par l’Import IA */
+const QT_SMAX = 100, QT_SAIM = 70;
+let qtSubsOn = true;
+function qtSubsKo(){ const S = qtProps.subs || []; const bad = S.map(qtBad).find(Boolean); if (bad) return `Interdit : « ${bad} » est déjà affiché en haut du visuel. Demandez d’autres sous-titres.`; const k = S.findIndex(t => [...t].length > QT_SMAX); return k >= 0 ? `Sous-titre ${k + 1} : ${[...S[k]].length} caractères, ${QT_SMAX} au plus.` : ''; }
+function qtSubsUI(){
+  const box = $('qtSubs'); if (!box) return; box.textContent = ''; const S = qtProps.subs || [];
+  if (!S.length){ box.hidden = true; return; } box.hidden = false;
+  const ko = qtSubsKo(), st = story();
+  const lab = document.createElement('label'); lab.className = 'check qtSubChk';
+  const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = qtSubsOn && !ko && st; cb.disabled = !!ko || !st; cb.onchange = () => { qtSubsOn = cb.checked; };
+  lab.append(cb, ` Poser aussi les ${S.length} sous-titre${S.length > 1 ? 's' : ''}`); box.append(lab);
+  S.forEach((t, i) => { const r = document.createElement('div'); r.className = 'qtSub'; const x = document.createElement('span'); x.textContent = `${i + 1}. ${t}`; const n = document.createElement('small'); n.textContent = `${[...t].length} / ${QT_SAIM}`; if ([...t].length > QT_SAIM) n.className = 'warn'; r.append(x, n); box.append(r); });
+  if (ko || !st){ const w = document.createElement('p'); w.className = 'qtW'; w.textContent = ko || 'Les sous-titres ne servent qu’en Story : seuls l’accroche et le titre seront posés.'; box.append(w); }
 }
 function qtOpen(){
   if (!qtAvail()){ toast('« Titre ⚡ » sert en Story, en One-shot et pour la couverture des Verbatims.'); return; }
@@ -11244,10 +11285,10 @@ function qtOpen(){
 function qtClose(){ $('qtBox').hidden = true; document.body.classList.remove('qtOpen'); }
 { const box = document.createElement('div'); box.id = 'qtBox'; box.className = 'overlay'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'qtH');
   box.innerHTML = '<div class="qtCard"><div class="qtHead"><strong id="qtH">Titre rapide ⚡</strong><button id="qtX" class="small" type="button" aria-label="Fermer">✕</button></div>'
-    + '<p class="note">Collez la réponse de votre IA : de 1 à 3 propositions avec accroche et titre. Touchez celle que vous gardez, puis « Valider ».</p>'
+    + '<p class="note">Collez la réponse de votre IA : de 1 à 3 propositions avec accroche et titre, et éventuellement des sous-titres. Touchez le titre que vous gardez, puis « Valider ».</p>'
     + '<div class="actions"><button id="qtPaste" class="primary" type="button">Coller</button><button id="qtClear" class="small" type="button">Effacer</button></div>'
     + '<textarea id="qtIn" rows="4" placeholder="Titre 1&#10;Accroche : …&#10;Titre : …"></textarea>'
-    + '<div id="qtList"></div><p class="note" id="qtMsg" aria-live="polite"></p>'
+    + '<div id="qtList"></div><div id="qtSubs" hidden></div><p class="note" id="qtMsg" aria-live="polite"></p>'
     + '<div class="actions qtEnd"><button id="qtCancel" class="small" type="button">Fermer</button><button id="qtOk" class="primary" type="button">Valider</button></div></div>';
   document.body.append(box);
   box.addEventListener('click', e => { if (e.target === box) qtClose(); });
@@ -11262,8 +11303,14 @@ function qtClose(){ $('qtBox').hidden = true; document.body.classList.remove('qt
     const o = qtProps[qtSel], p = pages[0]; if (!o || !p || qtKo(o)) return;
     stopPlay(); p.text = o.tit; p.hl = ''; /* les mots en couleur de l’ancien titre ne correspondent plus */
     if (o.acc && (story() || mode === 'oneshot')){ p.ovAcc = o.acc; p.ovAccOff = false; }
+    const S = qtProps.subs || []; let note = '', subsDone = false;
+    if (S.length && qtSubsOn && story() && !qtSubsKo()){ /* version 243 : comme l’Import IA */
+      p.narr = S.map(t => ({ text:t, hl:'', at:null })); narrPv = -1; subsDone = true;
+      const Dur = storyD(); if (Dur){ try { const fit = nvOn() ? narrTimes(p, Dur).filter(Boolean).length : narrTimes(p, Dur).length; if (fit < S.length) note = ` La durée de la story ne laisse passer que ${fit} sous-titre${fit > 1 ? 's' : ''} sur ${S.length}.`; } catch(e){} }
+    }
     if (sel !== 0) sel = 0; layersDirty = true; fillEditor(); counts(); redraw(); runChecks(); scheduleSave(); try { renderMinis(); } catch(e){}
-    qtClose(); toast(o.acc && !vb() ? 'Accroche et titre posés. Pour retoucher un mot : Texte, puis Titre.' : 'Titre posé. Pour retoucher un mot : Texte, puis Titre.');
+    try { narrUI(true); } catch(e){}
+    qtClose(); toast((subsDone ? `${o.acc && !vb() ? 'Accroche, titre' : 'Titre'} et ${S.length} sous-titre${S.length > 1 ? 's' : ''} posés. Pour retoucher : Texte.` : o.acc && !vb() ? 'Accroche et titre posés. Pour retoucher un mot : Texte, puis Titre.' : 'Titre posé. Pour retoucher un mot : Texte, puis Titre.') + note);
   };
   window.qtOpen = qtOpen;
 }
@@ -11549,6 +11596,11 @@ ${articleText() || tit}`;
     ec.onclick = () => { if (tool !== 'texte' || state === 'closed') open('texte'); setTimeout(() => { try { window.evOpenSec && window.evOpenSec(); } catch(e){} }, 80); }; }
   { const qc = document.createElement('button'); qc.type = 'button'; qc.id = 'qtChip'; qc.setAttribute('aria-label', 'Titre rapide : coller l’accroche et le titre proposés par votre IA'); qc.textContent = 'Titre ⚡'; /* version 240 : titre rapide */
     $('evChip').after(qc); qc.onclick = () => { try { window.qtOpen && window.qtOpen(); } catch(e){} }; }
+  { const bar = $('shTop'); let busy = false; /* version 244 : la barre se règle selon la place disponible */
+    const fit = () => { if (busy) return; busy = true; try { bar.classList.remove('evT1', 'evT2'); const over = () => bar.scrollWidth > bar.clientWidth + 1;
+      if (over()){ bar.classList.add('evT1'); if (over()) bar.classList.add('evT2'); } } finally { busy = false; } };
+    addEventListener('resize', () => setTimeout(fit, 30)); new MutationObserver(() => setTimeout(fit, 0)).observe(bar, { subtree:true, childList:true, attributes:true, attributeFilter:['hidden', 'style'] });
+    setTimeout(fit, 300); setTimeout(fit, 1500); }
   $('shModes').append(document.querySelector('.modes'));
   /* aperçu */
   const pw = document.querySelector('.preview-wrap'); $('shMain').append(pw);
@@ -11689,6 +11741,15 @@ ${articleText() || tit}`;
   var snd = document.createElement('button'); snd.id = 'shSnd'; snd.type = 'button'; { const sp = sh.querySelector('#shTop .sp'); if (sp) sp.before(snd); }
   snd.onclick = () => $('pvSound').click();
   snd.after(frise);
+  { /* version 245 : le haut-parleur et la frise descendent dans la rangée de lecture, sous l’aperçu (🔊 et ▤ à gauche),
+       pour laisser la place à « Événement » et « Titre ⚡ » en haut ; tiroir ouvert (commandes sur les côtés) ou sans rangée de lecture : ils restent en haut */
+    const pvB = $('pvBar'), spT = sh.querySelector('#shTop .sp');
+    const place = () => { const down = pvB && !pvB.hidden && !sh.classList.contains('side');
+      if (down && snd.parentNode !== pvB){ pvB.prepend(snd); snd.after(frise); pvB.classList.add('hasIc'); }
+      else if (!down && snd.parentNode === pvB){ if (spT) { spT.before(snd); snd.after(frise); } pvB.classList.remove('hasIc'); } };
+    new MutationObserver(() => setTimeout(place, 0)).observe(sh, { attributes:true, attributeFilter:['class'] });
+    if (pvB) new MutationObserver(() => setTimeout(place, 0)).observe(pvB, { attributes:true, attributeFilter:['hidden'] });
+    setTimeout(place, 200); }
   ['pointerdown', 'mousedown'].forEach(ev => frise.addEventListener(ev, e => e.preventDefault())); /* la saisie en cours garde le clavier */
   frise.onclick = () => { if (sh.classList.contains('side') || document.body.classList.contains('typing')) sh.classList.toggle('frise'); else sh.classList.toggle('friseOff'); sideSync(); layout(); setTimeout(() => { const a = document.activeElement; if (document.body.classList.contains('typing') && a) fieldIntoView(a, 'nearest'); }, 60); };
   let fitT = 0;
@@ -12936,6 +12997,15 @@ body.homeOn{overflow:hidden}
 /* ===== version 161 : barre de lecture symétrique, bandeau des plans, visuel vide, ouverture automatique ===== */
 #pvBar .pvTs{display:none}
 #sh:not(.side) #pvBar:not([hidden]){display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:14px;width:100%;max-width:520px;margin:0 auto}
+/* version 245 : rangée de lecture avec le haut-parleur et la frise, tous deux à gauche (le coin droit reste au bouton d’agrandissement) ; lecture toujours centrée */
+#sh:not(.side) #pvBar.hasIc:not([hidden]){grid-template-columns:36px 36px 1fr auto 1fr 82px;column-gap:10px;max-width:560px}
+@media (max-width:420px){#sh:not(.side) #pvBar.hasIc:not([hidden]){grid-template-columns:36px 36px 1fr auto 1fr;column-gap:6px}#sh:not(.side) #pvBar.hasIc #pvPlay{white-space:nowrap}}
+#sh:not(.side) #pvBar.hasIc #shSnd{grid-column:1;grid-row:1}
+#sh:not(.side) #pvBar.hasIc #shTl{grid-column:2;grid-row:1}
+#sh:not(.side) #pvBar.hasIc #pvT0{grid-column:3;grid-row:1}
+#sh:not(.side) #pvBar.hasIc #pvPlay{grid-column:4;grid-row:1}
+#sh:not(.side) #pvBar.hasIc #pvT1{grid-column:5;grid-row:1}
+#sh:not(.side) #pvBar.hasIc #shSnd,#sh:not(.side) #pvBar.hasIc #shTl{background:rgba(0,0,0,.28)}
 #sh:not(.side) #pvBar .pvTs{display:block;margin:0;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 #sh:not(.side) #pvBar #pvT0{text-align:right}
 #sh:not(.side) #pvBar #pvT1{text-align:left}
