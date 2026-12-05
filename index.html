@@ -1499,7 +1499,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 245</p>
+      <p class="ver">Atelier Instantané · version 246</p>
     </div>
   </div>
 </div>
@@ -11223,21 +11223,50 @@ function qtBad(t){
   const pl = placeShown(); const p = qtNorm(pl).replace(/[^a-z0-9]+/g, ' ').trim();
   return p && n.includes(' ' + p + ' ') ? pl : '';
 }
+/* version 10.78 : lecture tolérante de la réponse de l’IA (tableaux, titres Markdown, numéros, « Bande 1 (20 car.) : », « Bande 1 – … », format Perso ou Pro) */
+function qtPrep(l0){
+  let l = String(l0 || '');
+  if (/^\s*\|/.test(l)){ const c = l.split('|').map(s => s.trim()).filter(Boolean); if (!c.length || c.every(s => /^:?-{2,}:?$/.test(s))) return ''; l = c.length > 1 ? c[0] + ' : ' + c.slice(1).join(' ') : c[0]; }
+  l = l.replace(/\*\*|__/g, '').replace(/^\s*#{1,6}\s*/, '').replace(/^\s*(?:[-*•>]\s+|\d+\s*[.)]\s+(?=\S))?/, '').replace(/^`+|`+$/g, '').trim();
+  l = l.replace(/^((?:bande|ligne|bandeau)\s*[123])\s*(?:\([^)]*\))?\s*(?:[:：|\t–—=.]|-(?=\s))?\s*/i, (m, a) => a + ' : ');
+  l = l.replace(/^(accroche|titre|sous[\s-]*titre\s*\d+)\s*(?:\([^)]*\))?\s*(?:[:：|\t–—=]|-(?=\s))\s*/i, (m, a) => a + ' : ');
+  return l;
+}
+/* découpe un titre en 3 bandes équilibrées (27 caractères visés) */
+function qtSplit3(t){
+  t = qtClean(t); const sl = t.split(/\s+[\/|]\s+/); if (sl.length >= 2 && sl.length <= 3) return [sl[0], sl[1] || '', sl[2] || ''].map(s => qtClean(s));
+  const w = t.split(/\s+/).filter(Boolean), n = w.length; if (n < 2) return [t, '', ''];
+  if (n === 2) return [w[0], w[1], ''];
+  let best = null;
+  for (let i = 1; i < n - 1; i++) for (let j = i + 1; j < n; j++){
+    const b = [w.slice(0, i).join(' '), w.slice(i, j).join(' '), w.slice(j).join(' ')], L = b.map(s => s.length);
+    const sc = Math.max(...L) * 100 + (Math.max(...L) - Math.min(...L)) + (/^(de|du|des|la|le|les|l’|d’|à|au|aux|et|en|un|une)$/i.test(w[i - 1]) || /^(de|du|des|la|le|les|à|au|aux|et|en|un|une)$/i.test(w[j - 1]) ? 50 : 0);
+    if (!best || sc < best.sc) best = { sc, b };
+  }
+  return best.b;
+}
 function qtParse(raw){
-  const out = []; let cur = null, sub = 0; const start = () => { cur = { acc:'', tit:'' }; out.push(cur); sub = 0; };
+  const out = []; let cur = null, sub = 0; const start = () => { cur = { acc:'', tit:'', b:['', '', ''] }; out.push(cur); sub = 0; };
   out.subs = []; /* version 243 : sous-titres narratifs communs aux propositions (« Sous-titre 1 : … ») */
   String(raw || '').replace(/\r/g, '').split('\n').forEach(l0 => {
-    const l = l0.replace(/\*\*|__/g, '').replace(/^\s*(?:[-*•>]\s+)?/, '').replace(/^`+|`+$/g, '').trim();
-    if (!l || /^#\s*atelier/i.test(l)) return;
+    if (/^\s*#\s*atelier/i.test(l0)) return;
+    const l = qtPrep(l0);
+    if (!l) return;
     const n = qtNorm(l);
     let m = n.match(/^\[?\s*sous[\s-]*titres?\s*(\d*)\s*\]?\s*:?\s*$/); if (m){ sub = m[1] ? +m[1] : -1; return; }
     m = n.match(/^sous[\s-]*titre\s*(\d+)\s*:/); if (m){ const v = qtClean(l.slice(l.indexOf(':') + 1)); if (v) out.subs[+m[1] - 1] = v; return; }
     if (sub > 0 && /^texte\s*:/.test(n)){ const v = qtClean(l.slice(l.indexOf(':') + 1)); if (v) out.subs[sub - 1] = v; return; }
     if (/^\[?\s*(titre|proposition|option)\s*\d*\s*\]?\s*:?\s*$/i.test(l) || /^\[titre\s*\d+\]$/i.test(l) || /^\d+\s*[.)]\s*$/.test(l)){ start(); return; }
+    m = n.match(/^(?:bande|ligne|bandeau)\s*([123])\s*:/); if (m){ const i = +m[1] - 1, v = qtClean(l.slice(l.indexOf(':') + 1)); if (v){ if (!cur || cur.b[i] || cur.tit) start(); cur.b[i] = v; } return; } /* format Pro collé dans le Perso */
     m = n.match(/^(accroche|titre)\s*:/); if (!m) return;
-    const k = m[1] === 'accroche' ? 'acc' : 'tit', v = qtClean(l.slice(l.indexOf(':') + 1));
+    const k = m[1] === 'accroche' ? 'acc' : 'tit', v = qtClean(l.slice(l.indexOf(':') + 1)); if (!v) return;
     if (!cur || cur[k]) start(); cur[k] = v;
   });
+  out.forEach(o => { if (!o.tit && o.b.some(Boolean)) o.tit = o.b.filter(Boolean).join(' '); if (o.tit) o.tit = o.tit.replace(/\s+[\/|]\s+/g, ' '); });
+  if (!out.some(o => o.tit)){ /* dernier recours : une première ligne courte, sans point final, est lue comme un titre */
+    const f = String(raw || '').split('\n').map(qtPrep).find(x => x && !/^(sous[\s-]*titres?|proposition|option|description|texte)\b/i.test(qtNorm(x)));
+    if (f && f.length <= 100 && !/[.!?]$/.test(f) && !/:\s*$/.test(f)) out.push({ acc:'', tit: qtClean(f.replace(/^[^:]{0,20}:\s*/, '')), b:['', '', ''] });
+  }
   const props = out.filter(o => o.tit).slice(0, 6); props.subs = out.subs.filter(Boolean).slice(0, 8);
   return props;
 }
@@ -11260,7 +11289,7 @@ function qtRender(){
   });
   if (qtProps.length === 1 && qtSel < 0 && !qtKo(qtProps[0])){ qtSel = 0; L.firstChild.classList.add('on'); }
   qtSubsUI(); /* version 243 */
-  $('qtMsg').textContent = !$('qtIn').value.trim() ? '' : qtProps.length ? (qtSel < 0 ? `${qtProps.length} proposition${qtProps.length > 1 ? 's' : ''} reconnue${qtProps.length > 1 ? 's' : ''} : touchez celle que vous gardez.` : `Titre ${qtSel + 1} choisi : touchez « Valider ».`) : 'Aucun titre reconnu. Le texte doit contenir des lignes « Accroche : … » et « Titre : … ».';
+  $('qtMsg').textContent = !$('qtIn').value.trim() ? '' : qtProps.length ? (qtSel < 0 ? `${qtProps.length} proposition${qtProps.length > 1 ? 's' : ''} reconnue${qtProps.length > 1 ? 's' : ''} : touchez celle que vous gardez.` : `Titre ${qtSel + 1} choisi : touchez « Valider ».`) : 'Aucun titre trouvé dans ce texte (il ressemble à une description). Collez la réponse « TITRE RAPIDE » de l’assistant, avec ses lignes « Accroche : … » et « Titre : … », ou une simple ligne de titre.';
   $('qtOk').disabled = qtSel < 0;
 }
 /* version 243 : sous-titres narratifs (Story seulement) : 70 caractères conseillés en Overlay, 100 au plus ; lieu interdit ; posés et répartis comme par l’Import IA */
