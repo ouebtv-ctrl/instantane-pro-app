@@ -1007,7 +1007,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           <div id="crFields" style="display:grid;gap:10px">
             <label class="f"><span class="row">Durée du générique <span class="count" id="cCrD"></span></span><input id="crDur" type="range" min="2" max="5" step="0.5"></label>
             <div><span class="segLbl">Qui a fait le sujet ?</span><div class="seg seg2" id="crMode"><button type="button" data-v="seul">Seul sur le terrain</button><button type="button" data-v="equipe">À plusieurs</button></div></div>
-            <div id="crSeul" style="display:grid;gap:8px"><label class="f"><span class="row">Journaliste <span class="count" id="cCrJ"></span></span><input id="crJ" type="text" maxlength="40" placeholder="Prénom Nom"></label></div>
+            <div id="crSeul" style="display:grid;gap:8px"><label class="f"><span class="row">Journaliste <span class="count" id="cCrJ"></span></span><input id="crJ" type="text" maxlength="40" placeholder="Prénom Nom"></label><label class="f"><span class="row">Deuxième personne <span class="count">facultatif</span></span><input id="crJ2" type="text" maxlength="40" placeholder="Prénom Nom de la personne qui a participé"></label></div>
             <div id="crEq" style="display:grid;gap:10px" hidden>
               <div><span class="segLbl">Premier intitulé</span><div class="seg seg2" id="crR"><button type="button" data-v="Images">Images</button><button type="button" data-v="Reportage">Reportage</button></div></div>
               <label class="f">Noms, une ligne par personne<textarea id="crNames" rows="3" placeholder="Prénom Nom"></textarea></label>
@@ -1305,7 +1305,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané Pro · version 10.78</p>
+      <p class="ver">Atelier Instantané Pro · version 10.79</p>
     </div>
   </div>
 </div>
@@ -3924,7 +3924,7 @@ function endBgUI(){ const B = $('endBg'); if (!B) return; const opts = [['-1', '
   const key = opts.map(o => o.join(':')).join('|'); if (B._k !== key){ B._k = key; B.textContent = ''; opts.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; B.append(o); }); }
   const k = settings.endBg; B.value = Number.isInteger(k) && pages[k] && pages[k].img ? String(k) : '-1'; }
 function carBlocks(){ const s = crSet(), nl = t => String(t || '').split(/\n/).map(x => x.trim()).filter(Boolean), out = [];
-  if (nl(s.j).length) out.push(['Journaliste', nl(s.j).slice(0, 1)]); if (nl(s.ph).length) out.push(['Photos', nl(s.ph).slice(0, 6)]); return out; }
+  { const J = crJs(s); if (J.length) out.push([J.length > 1 ? 'Journalistes' : 'Journaliste', J]); } if (nl(s.ph).length) out.push(['Photos', nl(s.ph).slice(0, 6)]); return out; }
 function endUI(){ const s = crSet(), J = $('endJ'), P = $('endPh'); if (!J) return; if (document.activeElement !== J) J.value = s.j; if (document.activeElement !== P) P.value = s.ph || ''; endBgUI(); }
 function renderEnd(ctx){
   endBg(ctx); proEnd(ctx, 8, carBlocks()); /* les noms en haut, le •1 et Guyane la 1ère en dessous */
@@ -5070,10 +5070,11 @@ function filmLen(n){ const { d, f } = filmCfg(); return n * d - (n - 1) * f + (c
    puis Édition numérique (laisser vide pour ne pas l’afficher). Une seule page en fin de vidéo : image assombrie comme la signature du perso
    (voile dégradé, 58 % au centre, 32 % sur les bords), les noms en haut (intitulés en jaune, noms en blanc) qui arrivent d’abord,
    puis le •1 et Guyane la 1ère en dessous, avec leur animation ; les noms restent jusqu’à la fin. */
-function crSet(){ const s = Object.assign({ mode:'seul', j:'Eric Léon', r:'Images', names:'', ed:'Eric Léon', ph:'' }, settings.cr2 || {}); s.mode = s.mode === 'equipe' ? 'equipe' : 'seul'; s.r = s.r === 'Reportage' ? 'Reportage' : 'Images'; return s; }
+function crSet(){ const s = Object.assign({ mode:'seul', j:'Eric Léon', j2:'', r:'Images', names:'', ed:'Eric Léon', ph:'' }, settings.cr2 || {}); s.mode = s.mode === 'equipe' ? 'equipe' : 'seul'; s.r = s.r === 'Reportage' ? 'Reportage' : 'Images'; return s; }
+function crJs(s){ const nl = t => String(t || '').split(/\n/).map(x => x.trim()).filter(Boolean); return nl(s.j).slice(0, 1).concat(nl(s.j2).slice(0, 1)); } /* version 10.79 : journaliste et deuxième personne */
 function crBlocks(){
   const s = crSet(), nl = t => String(t || '').split(/\n/).map(x => x.trim()).filter(Boolean);
-  if (s.mode === 'seul') return nl(s.j).length ? [['Journaliste', nl(s.j).slice(0, 1)]] : [];
+  if (s.mode === 'seul'){ const J = crJs(s); return J.length ? [[J.length > 1 ? 'Journalistes' : 'Journaliste', J]] : []; } /* version 10.79 : deux noms possibles */
   const out = []; if (nl(s.names).length) out.push([s.r, nl(s.names).slice(0, 6)]); if (nl(s.ed).length) out.push(['Édition numérique', nl(s.ed).slice(0, 1)]); return out;
 }
 function crLines(){ return crBlocks().map(([r, L]) => [r, L.join(' / ')]); }
@@ -5166,8 +5167,8 @@ function crUI(){
   $('crMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === s.mode));
   $('crR').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === s.r));
   $('crSeul').hidden = s.mode !== 'seul'; $('crEq').hidden = s.mode !== 'equipe';
-  [['crJ', s.j], ['crNames', s.names], ['crEd', s.ed]].forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v; });
-  $('cCrJ').textContent = s.j.trim() ? '' : 'nom vide : pas de générique';
+  [['crJ', s.j], ['crJ2', s.j2], ['crNames', s.names], ['crEd', s.ed]].forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v; });
+  $('cCrJ').textContent = s.j.trim() || s.j2.trim() ? '' : 'nom vide : pas de générique';
   const pv = $('crPrev'), lp = story() ? pages[pages.length - 1] : pages[Math.max(0, Math.min(pages.length - 1, total() - 1))];
   const key = JSON.stringify([crBlocks(), H, sigOn(), sigLines(), pages.length, lp && lp.url]); if (pv._k !== key){ pv._k = key; if (pv.height !== H) pv.height = H; const g = pv.getContext('2d');
     g.fillStyle = '#3a3f46'; g.fillRect(0, 0, W, H); try { if (lp && lp.img && !isVid(lp.img)) drawPhoto(g, lp); } catch(e){} proEnd(g, 8); }
@@ -5183,6 +5184,7 @@ $('crDur').addEventListener('input', crSave);
 $('crMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) crSave2({ mode:b.dataset.v }); });
 $('crR').addEventListener('click', e => { const b = e.target.closest('button'); if (b) crSave2({ r:b.dataset.v }); });
 $('crJ').addEventListener('input', e => crSave2({ j:e.target.value }));
+$('crJ2').addEventListener('input', e => crSave2({ j2:e.target.value }));
 $('crNames').addEventListener('input', e => crSave2({ names:e.target.value }));
 $('crEd').addEventListener('input', e => crSave2({ ed:e.target.value }));
 function filmVideoPage(){ if (vb() || montOn()) return 0; const n = story() ? pages.length : total(); for (let i = 0; i < n; i++) if (!isEnd(i) && pages[i] && isVid(pages[i].img)) return i + 1; return 0; }
