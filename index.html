@@ -1305,7 +1305,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané Pro · version 10.77</p>
+      <p class="ver">Atelier Instantané Pro · version 10.78</p>
     </div>
   </div>
 </div>
@@ -4678,21 +4678,50 @@ function qtBad(t){
   const pl = settings.showPlace ? placeText() : ''; const p = qtNorm(pl).replace(/[^a-z0-9]+/g, ' ').trim();
   return p && n.includes(' ' + p + ' ') ? pl : '';
 }
+/* version 10.78 : lecture tolérante de la réponse de l’IA (tableaux, titres Markdown, numéros, « Bande 1 (20 car.) : », « Bande 1 – … », format Perso ou Pro) */
+function qtPrep(l0){
+  let l = String(l0 || '');
+  if (/^\s*\|/.test(l)){ const c = l.split('|').map(s => s.trim()).filter(Boolean); if (!c.length || c.every(s => /^:?-{2,}:?$/.test(s))) return ''; l = c.length > 1 ? c[0] + ' : ' + c.slice(1).join(' ') : c[0]; }
+  l = l.replace(/\*\*|__/g, '').replace(/^\s*#{1,6}\s*/, '').replace(/^\s*(?:[-*•>]\s+|\d+\s*[.)]\s+(?=\S))?/, '').replace(/^`+|`+$/g, '').trim();
+  l = l.replace(/^((?:bande|ligne|bandeau)\s*[123])\s*(?:\([^)]*\))?\s*(?:[:：|\t–—=.]|-(?=\s))?\s*/i, (m, a) => a + ' : ');
+  l = l.replace(/^(accroche|titre|sous[\s-]*titre\s*\d+)\s*(?:\([^)]*\))?\s*(?:[:：|\t–—=]|-(?=\s))\s*/i, (m, a) => a + ' : ');
+  return l;
+}
+/* découpe un titre en 3 bandes équilibrées (27 caractères visés) */
+function qtSplit3(t){
+  t = qtClean(t); const sl = t.split(/\s+[\/|]\s+/); if (sl.length >= 2 && sl.length <= 3) return [sl[0], sl[1] || '', sl[2] || ''].map(s => qtClean(s));
+  const w = t.split(/\s+/).filter(Boolean), n = w.length; if (n < 2) return [t, '', ''];
+  if (n === 2) return [w[0], w[1], ''];
+  let best = null;
+  for (let i = 1; i < n - 1; i++) for (let j = i + 1; j < n; j++){
+    const b = [w.slice(0, i).join(' '), w.slice(i, j).join(' '), w.slice(j).join(' ')], L = b.map(s => s.length);
+    const sc = Math.max(...L) * 100 + (Math.max(...L) - Math.min(...L)) + (/^(de|du|des|la|le|les|l’|d’|à|au|aux|et|en|un|une)$/i.test(w[i - 1]) || /^(de|du|des|la|le|les|à|au|aux|et|en|un|une)$/i.test(w[j - 1]) ? 50 : 0);
+    if (!best || sc < best.sc) best = { sc, b };
+  }
+  return best.b;
+}
 function qtParse(raw){
-  const out = []; let cur = null, sub = 0; const start = () => { cur = { b:['', '', ''] }; out.push(cur); sub = 0; };
+  const out = []; let cur = null, sub = 0; const start = () => { cur = { b:['', '', ''], tit:'' }; out.push(cur); sub = 0; };
   out.subs = []; /* version 10.75 : sous-titres narratifs communs aux propositions (« Sous-titre 1 : … ») */
   String(raw || '').replace(/\r/g, '').split('\n').forEach(l0 => {
-    const l = l0.replace(/\*\*|__/g, '').replace(/^\s*(?:[-*•>]\s+)?/, '').replace(/^`+|`+$/g, '').trim();
-    if (!l || /^#\s*atelier/i.test(l)) return;
+    if (/^\s*#\s*atelier/i.test(l0)) return;
+    const l = qtPrep(l0);
+    if (!l) return;
     const n = qtNorm(l);
     let m = n.match(/^\[?\s*sous[\s-]*titres?\s*(\d*)\s*\]?\s*:?\s*$/); if (m){ sub = m[1] ? +m[1] : -1; return; } /* « Sous-titres » ou « [SOUS-TITRE 2] » */
     m = n.match(/^sous[\s-]*titre\s*(\d+)\s*:/); if (m){ const v = qtClean(l.slice(l.indexOf(':') + 1), true); if (v) out.subs[+m[1] - 1] = v; return; }
     if (sub > 0 && /^texte\s*:/.test(n)){ const v = qtClean(l.slice(l.indexOf(':') + 1), true); if (v) out.subs[sub - 1] = v; return; }
     if (/^\[?\s*(titre|proposition|option)\s*\d*\s*\]?\s*:?\s*$/i.test(l) || /^\d+\s*[.)]\s*$/.test(l)){ start(); return; }
-    m = n.match(/^bande\s*([123])\s*:/); if (!m) return;
-    const i = +m[1] - 1, v = qtClean(l.slice(l.indexOf(':') + 1));
+    m = n.match(/^titre\s*:/); if (m){ const v = qtClean(l.slice(l.indexOf(':') + 1)); if (v){ if (!cur || cur.tit || cur.b.some(Boolean)) start(); cur.tit = v; } return; } /* format Perso collé dans le Pro */
+    m = n.match(/^(?:bande|ligne|bandeau)\s*([123])\s*:/); if (!m) return;
+    const i = +m[1] - 1, v = qtClean(l.slice(l.indexOf(':') + 1)); if (!v) return;
     if (!cur || cur.b[i]) start(); cur.b[i] = v;
   });
+  out.forEach(o => { if (!o.b.some(Boolean) && o.tit){ o.b = qtSplit3(o.tit); o.auto = true; } });
+  if (!out.some(o => o.b.some(Boolean))){ /* dernier recours : une première ligne courte, sans point final, est lue comme un titre */
+    const f = String(raw || '').split('\n').map(qtPrep).find(x => x && !/^(sous[\s-]*titres?|proposition|option|description|texte)\b/i.test(qtNorm(x)));
+    if (f && f.length <= 90 && !/[.!?]$/.test(f) && !/:\s*$/.test(f)){ out.push({ b: qtSplit3(f.replace(/^[^:]{0,20}:\s*/, '')), auto: true }); }
+  }
   const props = out.filter(o => o.b.some(Boolean)).slice(0, 6); props.subs = out.subs.filter(Boolean).slice(0, 8);
   return props;
 }
@@ -4706,13 +4735,14 @@ function qtRender(){
     c.setAttribute('aria-pressed', k === qtSel);
     const h = document.createElement('span'); h.className = 'qtN'; h.textContent = `Titre ${k + 1}`; c.append(h);
     o.b.forEach((t, i) => { const r = document.createElement('span'); r.className = 'qtB'; const x = document.createElement('span'); x.textContent = t || '(bande vide)'; const n = document.createElement('small'); n.textContent = `${t.length} / ${QT_LIM}`; if (t.length > QT_LIM) n.className = 'warn'; r.append(x, n); c.append(r); });
+    if (o.auto && !bad && !over){ const a = document.createElement('span'); a.className = 'qtW'; a.style.color = 'var(--amber, #f5b700)'; a.textContent = 'Découpé automatiquement en 3 bandes : vérifiez, vous pourrez corriger après.'; c.append(a); }
     if (bad || over || lng){ const w = document.createElement('span'); w.className = 'qtW'; w.textContent = bad ? `Interdit : « ${bad} » est déjà affiché en haut du visuel. Demandez une autre proposition.` : over ? `Une bande dépasse ${QT_MAX} caractères : à raccourcir.` : `Une bande dépasse ${QT_LIM} caractères : les lettres seront un peu plus petites.`; c.append(w); }
     c.onclick = () => { if (bad || over) return; qtSel = k; qtRender(); };
     L.append(c);
   });
   if (qtProps.length === 1 && qtSel < 0){ const o = qtProps[0]; if (!o.b.map(qtBad).find(Boolean) && !o.b.some(t => t.length > QT_MAX)) qtSel = 0, [...L.children][0].classList.add('on'); }
   qtSubsUI(); /* version 10.75 */
-  $('qtMsg').textContent = !$('qtIn').value.trim() ? '' : qtProps.length ? (qtSel < 0 ? `${qtProps.length} proposition${qtProps.length > 1 ? 's' : ''} reconnue${qtProps.length > 1 ? 's' : ''} : touchez celle que vous gardez.` : `Titre ${qtSel + 1} choisi : touchez « Valider ».`) : 'Aucune bande reconnue. Le texte doit contenir des lignes « Bande 1 : … », « Bande 2 : … », « Bande 3 : … ».';
+  $('qtMsg').textContent = !$('qtIn').value.trim() ? '' : qtProps.length ? (qtSel < 0 ? `${qtProps.length} proposition${qtProps.length > 1 ? 's' : ''} reconnue${qtProps.length > 1 ? 's' : ''} : touchez celle que vous gardez.` : `Titre ${qtSel + 1} choisi : touchez « Valider ».`) : 'Aucun titre trouvé dans ce texte (il ressemble à une description). Collez la réponse « TITRE RAPIDE » de l’assistant, avec ses lignes « Bande 1 : … », « Bande 2 : … », « Bande 3 : … », ou une simple ligne de titre.';
   $('qtOk').disabled = qtSel < 0;
 }
 /* version 10.75 : sous-titres narratifs (Story seulement) : 100 caractères au plus, 85 conseillés ; lieu interdit ; posés et répartis comme par l’Import IA */
