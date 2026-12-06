@@ -1499,7 +1499,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 247</p>
+      <p class="ver">Atelier Instantané · version 248</p>
     </div>
   </div>
 </div>
@@ -4775,7 +4775,20 @@ function narrFit(a, b){ return Math.max(0, Math.floor((b - Math.min(a + 1, b) + 
    s’il n’y a pas la place, l’image seule entre deux sous-titres se resserre (2,5 s puis 1,5 s au moins), puis les derniers sont retirés.
    Une story trop courte pour 6 s garde un seul sous-titre s’il reste 4,5 s au moins. Le montage garde sa répartition (narrPlan). */
 function narrMoreS(D){ return moreOnNow() && D > MORE_SHORT ? D - MORE_FROM_END : Infinity; } /* version 218 : arrivée de « Plus d’infos » */
-function narrPlanS(n, a, b, D){ const ms = narrMoreS(D); let pl = []; for (let m = n; m >= 1; m--){ pl = narrPlanFix(m, a, b); if (!pl.length || pl[pl.length - 1][0] <= ms - 1 + 1e-6) break; } return pl.length && pl[pl.length - 1][0] > ms - 1 + 1e-6 ? [] : pl; }
+/* version 248 : story vidéo ou film photo sans montage : les sous-titres s’étalent régulièrement sur toute la durée,
+   de la fin du titre (puis 1 s d’image seule) jusqu’à 3 s avant le logo animé de fin ; ils peuvent passer pendant « Plus d’infos ».
+   Chacun reste 5 s (0,5 + 4 + 0,5) ; il y en a autant que la durée le permet avec 2,5 s d’image seule au moins entre deux ;
+   s’il y en a moins, l’écart s’agrandit pour couvrir toute la plage ; un seul sous-titre se place au milieu. */
+const NARR_TAIL = 3;
+function narrSpan(D){ const [a, b] = narrWin(D), hasEnd = sigOn() && sigFits(D); let z = hasEnd ? b + NARR_MARGIN - NARR_TAIL : b; if (z - a < NARR_SHOW + 1) z = Math.min(b, Math.max(z, a + 1 + NARR_SHOW)); return [a, z]; }
+function narrPlanS(n, a, b, D){
+  if (b - a - 1 >= NARR_SHOW) a += 1;
+  const L = b - a, show = narrShowFix(L); if (!show || n <= 0) return [];
+  n = Math.min(n, show < NARR_SHOW ? 1 : Math.floor((L + NARR_GAP + 1e-6) / (NARR_SHOW + NARR_GAP)));
+  if (n === 1){ const x = a + (L - show) / 2; return [[x, x + show]]; }
+  const gap = (L - n * show) / (n - 1);
+  return Array.from({ length:n }, (_, i) => [a + i * (show + gap), a + i * (show + gap) + show]);
+}
 function narrShowFix(L){ return L >= NARR_SHOW ? NARR_SHOW : L >= NARR_MIN ? L : 0; }
 function narrPlanFix(n, a, b){
   const show = narrShowFix(b - a); if (!show || n <= 0) return [];
@@ -4788,20 +4801,20 @@ function narrTimes(p, D){
   if (nvOn()) return nvTimes(); /* version 191 : Narration visuelle, répartition d’office */
   if (montOn() && pages.length >= 2){ const S = narrOf(p), P = montNarrPlan(S.length); return S.map((x, i) => P[i] && P[i][1] - P[i][0] >= 1.5 ? { from:P[i][0], to:P[i][1] } : null); }
   const S = narrOf(p), n = S.length; if (!n || !D) return [];
-  const [a, b] = narrWin(D), plan = narrPlanS(n, a, b, D), show = narrShowFix(b - a), ms = narrMoreS(D); /* version 218 */
+  const [a, b] = narrSpan(D), plan = narrPlanS(n, a, b, D), show = narrShowFix(b - a); /* version 248 */
   if (!show) return S.map(() => null);
   /* moment choisi à la main : ramené dans la fenêtre ; version 207 : un sous-titre n’est jamais écourté, il est décalé après le précédent
      (1,5 s d’image seule au moins) ; s’il ne tient plus avant la fin de la fenêtre, il n’est pas affiché (null) */
   const st = S.map((s, i) => s.at == null ? (plan[i] ? plan[i][0] : null) : Math.max(a, Math.min(+s.at, b - show)));
   const out = S.map(() => null); let last = -1e9;
-  S.map((_, i) => i).filter(i => st[i] != null).sort((i, j) => st[i] - st[j] || i - j).forEach(i => { const x = Math.max(st[i], last + NARR_GAPMIN); if (x + show > b + 1e-6 || x > ms - 1 + 1e-6) return; out[i] = { from:x, to:x + show }; last = x + show; });
+  S.map((_, i) => i).filter(i => st[i] != null).sort((i, j) => st[i] - st[j] || i - j).forEach(i => { const x = Math.max(st[i], last + NARR_GAPMIN); if (x + show > b + 1e-6) return; /* version 248 : « Plus d’infos » n’empêche plus un sous-titre */ out[i] = { from:x, to:x + show }; last = x + show; });
   return out;
 }
 function narrAlpha(p, i, t, D){
   const T = narrTimes(p, D)[i]; if (!T || t < T.from || t > T.to) return 0;
   if (montOn() && pages.length >= 2) return narrEase(Math.min((t - T.from) / NARR_FADE, (T.to - t) / NARR_FADE)); /* montage : fenêtres déjà hors titre et interviews ; version 202 : fondu adouci */
   let k = narrEase(Math.min((t - T.from) / NARR_FADE, (T.to - t) / NARR_FADE)); /* version 202 : fondu adouci */
-  if (moreOnNow()) k = Math.min(k, 1 - moreAlpha({ vDur:D }, t));
+  if (moreOnNow() && narrBottom(p, null) > (isSplit(p) ? geo().base : titleBottom(p)) + 84) k = Math.min(k, 1 - moreAlpha({ vDur:D }, t)); /* version 248 : le sous-titre reste affiché avec « Plus d’infos », sauf s’il est descendu jusqu’à lui */
   return Math.min(k, 1 - titleAlpha(p, t));
 }
 /* durée de la story qui porte les sous-titres : la vidéo, sinon le film photo */
@@ -7834,7 +7847,7 @@ function narrUI(force){
   box.hidden = !show; if (!show) return;
   if (!Array.isArray(p.narr)) p.narr = [];
   const S = p.narr, D = storyD(), list = $('narrList');
-  const [a, b] = D ? narrWin(D) : [0, 0];
+  const [a, b] = D ? narrSpan(D) : [0, 0]; /* version 248 */
   const shown = D ? narrTimes(p, D).filter((T, i) => T && String(S[i].text || '').trim()).length : 0, cnt = S.filter(x => String(x.text || '').trim()).length;
   const lastI = D ? (() => { let k = -1, t = -1; narrTimes(p, D).forEach((T, i) => { if (T && String(S[i].text || '').trim() && T.from > t){ t = T.from; k = i; } }); return k; })() : -1; /* version 207 : sous-titre qui termine la story */
   $('narrNote').textContent = nvOn() ? 'Narration visuelle : les sous-titres sont répartis d’office sur le film, dans leur ordre, indépendamment des photos (le détail est dans la carte Film).' : montOn() && pages.length >= 2 ? montNarrNote(p) : D && !narrShowFix(b - a) ? `Story de ${fmtS(D)} : trop courte pour placer un sous-titre entre le titre et « Plus d’infos ».`
@@ -9202,8 +9215,8 @@ const TITLESPEC = `- "theme" = thématique du sujet en 1 à 3 mots (ex. "SANTÉ"
 - "text" = titre à la une, 100 caractères maximum, informatif et fort, qui tient sur 3 lignes courtes d’environ 30 caractères.
 - ${KEYSPEC}`;
 /* story : nombre de sous-titres narratifs selon la durée (un toutes les 5 s environ) */
-function narrWanted(){ if (nvOn()) return Math.min(8, Math.max(1, (pages.length - 1) * NV_KMAX)); if (story() && montOn() && pages.length >= 2) return Math.min(8, montNarrRoom()); const D = storyD(); if (!story() || !D) return 0; const [a, b] = narrWin(D), room = narrPlanS(8, a, b, D).length; if (!room) return 0; /* version 218 */ return Math.max(1, Math.min(8, room, narrFit(a, b))); } /* version 207 */ /* vidéo courte : un seul sous-titre */
-function narrSpec(n){ return `- "subs" = exactement ${n} sous-titres narratifs, affichés l’un après l’autre après le titre, qui racontent la suite de l’information dans l’ordre sans répéter le titre : chacun une phrase complète de ${ovNarrOn() ? 70 : 100} caractères maximum, avec ses "highlights" (0 à 2 mots-clés copiés EXACTEMENT depuis son texte, sans ponctuation autour).`; }
+function narrWanted(){ if (nvOn()) return Math.min(8, Math.max(1, (pages.length - 1) * NV_KMAX)); if (story() && montOn() && pages.length >= 2) return Math.min(8, montNarrRoom()); const D = storyD(); if (!story() || !D) return 0; const [a, b] = narrSpan(D), room = narrPlanS(8, a, b, D).length; if (!room) return 0; /* version 248 */ return Math.min(8, room); } /* version 207 */ /* vidéo courte : un seul sous-titre */
+function narrSpec(n){ return `- "subs" = exactement ${n} sous-titres narratifs, affichés l’un après l’autre après le titre, qui racontent la suite de l’information dans l’ordre sans répéter le titre, de façon neutre : ce qui s’est passé et le contexte, jamais ce que montre l’image, sans laisser croire qu’ils commentent le plan affiché (pas de « on voit », pas de moment précis de l’événement placé au hasard dans la vidéo) : chacun une phrase complète de ${ovNarrOn() ? 70 : 100} caractères maximum, avec ses "highlights" (0 à 2 mots-clés copiés EXACTEMENT depuis son texte, sans ponctuation autour).`; }
 /* ---------- version 122 : Claude remplit aussi l’accroche du style « Overlay » ---------- */
 const OV_ACCSPEC = `- "accroche" = petite ligne affichée au-dessus du titre, 28 caractères maximum, espaces compris (version 206) : soit une courte citation reprise MOT POUR MOT de l’article, entre guillemets « », soit le sujet ou le lieu en quelques mots. Elle ne répète pas le titre et n’en reprend pas les mots.`;
 function ovSpecs(){ return ovOn() ? `\n${OV_ACCSPEC}\n- Le titre s’affiche en grosses bandes sous l’accroche : "text" fait 70 caractères maximum et tient sur 3 lignes d’environ 25 caractères.` : ''; }
@@ -11460,7 +11473,7 @@ S’il n’y a pas assez de propos de personnes interrogées, rends seulement ce
       S[0] += '\n' + THEME;
       if (!keep) S.push(TITRES);
       if (story()) S.push(`[SOUS-TITRE 1] à [SOUS-TITRE ${nN || 8}] : ${nN ? `exactement ${nN} sous-titre${nN > 1 ? 's' : ''}` : '4 à 8 sous-titres'}, chacun avec
-texte : une phrase factuelle complète, 100 caractères au plus (vise 85), qui fait avancer le récit dans l’ordre de l’article, sans répéter le titre.
+texte : une phrase factuelle complète, 100 caractères au plus (vise 85), qui fait avancer le récit dans l’ordre de l’article, sans répéter le titre. Neutre : raconte ce qui s’est passé et le contexte, jamais ce que montre l’image ; ne laisse pas croire qu’il commente le plan affiché (pas de « on voit », pas de moment précis de l’événement placé au hasard dans la vidéo).
 couleur : 0 à 2 passages du texte (noms propres, chiffres clés) ; clé omise sinon.
 
 [SYNTHE] : seulement si une personne interrogée est nommée dans l’article ; la personne principale.

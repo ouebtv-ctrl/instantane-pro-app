@@ -105,7 +105,7 @@ S’il n’y a pas assez de propos de personnes interrogées, rends seulement ce
       S[0] += '\n' + THEME;
       if (!keep) S.push(TITRES);
       if (story()) S.push(`[SOUS-TITRE 1] à [SOUS-TITRE ${nN || 8}] : ${nN ? `exactement ${nN} sous-titre${nN > 1 ? 's' : ''}` : '4 à 8 sous-titres'}, chacun avec
-texte : une phrase factuelle complète, 100 caractères au plus (vise 85), qui fait avancer le récit dans l’ordre de l’article, sans répéter le titre.
+texte : une phrase factuelle complète, 100 caractères au plus (vise 85), qui fait avancer le récit dans l’ordre de l’article, sans répéter le titre. Neutre : raconte ce qui s’est passé et le contexte, jamais ce que montre l’image ; ne laisse pas croire qu’il commente le plan affiché (pas de « on voit », pas de moment précis de l’événement placé au hasard dans la vidéo).
 couleur : 0 à 2 passages du texte (noms propres, chiffres clés) ; clé omise sinon.
 
 [SYNTHE] : seulement si une personne interrogée est nommée dans l’article ; la personne principale.
