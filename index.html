@@ -1305,7 +1305,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané Pro · version 10.79</p>
+      <p class="ver">Atelier Instantané Pro · version 10.80</p>
     </div>
   </div>
 </div>
@@ -4052,10 +4052,19 @@ function narrFit(a, b){ return Math.max(0, Math.floor((b - Math.min(a + 1, b) + 
 /* version 10.46 : un sous-titre peut passer pendant « Plus d’infos » (placé plus bas, sans chevauchement), s’il a commencé au moins 1 s avant son arrivée ;
    jamais sur la page de fin ni sur la signature */
 function narrWinS(D){ const w = narrWin(D), p = pages[0]; if (p && isVid(p.img) && !tailOn(p)){ const c = crCfg(); if (c.on && D >= c.dur + 2) w[1] = Math.min(w[1], D - c.dur - NARR_MARGIN); } return w; }
+/* version 10.80 : story vidéo ou film photo sans montage : les sous-titres s’étalent régulièrement sur toute la durée,
+   de la fin du titre (puis 1 s d’image seule) jusqu’à 3 s avant la fin (page sombre, logo) ; ils peuvent passer pendant « Plus d’infos ».
+   Chacun reste 5 s (0,5 + 4 + 0,5) ; il y en a autant que la durée le permet avec 2,5 s d’image seule au moins entre deux ;
+   s’il y en a moins, l’écart s’agrandit pour couvrir toute la plage ; un seul sous-titre se place au milieu. */
+const NARR_TAIL = 3;
+function narrSpanS(D){ const [a, b] = narrWinS(D), end = b < D - 1e-6 ? b + NARR_MARGIN : D; let z = b < D - 1e-6 ? end - NARR_TAIL : b; if (z - a < NARR_SHOW + 1) z = Math.min(b, Math.max(z, a + 1 + NARR_SHOW)); return [a, z]; }
 function narrPlanS(n, D){
-  const [a, b] = narrWinS(D), ms = moreOnNow() && D > MORE_SHORT ? D - MORE_FROM_END : Infinity; let pl = [];
-  for (let m = n; m >= 1; m--){ pl = narrPlanFix(m, a, b); if (!pl.length || pl[pl.length - 1][0] <= ms - 1 + 1e-6) break; }
-  return pl.length && pl[pl.length - 1][0] > ms - 1 + 1e-6 ? [] : pl;
+  let [a, b] = narrSpanS(D); if (b - a - 1 >= NARR_SHOW) a += 1;
+  const L = b - a, show = narrShowFix(L); if (!show || n <= 0) return [];
+  n = Math.min(n, show < NARR_SHOW ? 1 : Math.floor((L + NARR_GAP + 1e-6) / (NARR_SHOW + NARR_GAP)));
+  if (n === 1){ const x = a + (L - show) / 2; return [[x, x + show]]; }
+  const gap = (L - n * show) / (n - 1);
+  return Array.from({ length:n }, (_, i) => [a + i * (show + gap), a + i * (show + gap) + show]);
 }
 function narrShowFix(L){ return L >= NARR_SHOW ? NARR_SHOW : L >= NARR_MIN ? L : 0; }
 function narrPlanFix(n, a, b){
@@ -4130,7 +4139,7 @@ function storyLenD(){ const p = pages[0]; if (!p) return 0; if (montOn() && page
 function soloAv(){ const p = pages[0]; return story() && pages.length === 1 && !!p && !!p.img && !isVid(p.img) && !p.split && !p.mont; }
 function soloOn(){ return soloAv() && !!pages[0].solo; }
 function soloDur(){ const p = pages[0]; return Math.max(5, Math.min(30, +(p && p.soloD) || 10)); }
-function narrWanted(){ if (nvOn()) return Math.min(8, Math.max(1, (pages.length - 1) * NV_KMAX)); if (!story()) return 0; if (montOn() && pages.length >= 2) return Math.min(8, montNarrRoom()); const D = storyLenD(); if (!D) return 0; const [a, b] = narrWinS(D), room = narrPlanS(8, D).length; /* version 10.46 */ if (!room) return 0; return Math.max(1, Math.min(8, room, narrFit(a, b))); } /* version 10.37 */ /* vidéo courte : un seul sous-titre */
+function narrWanted(){ if (nvOn()) return Math.min(8, Math.max(1, (pages.length - 1) * NV_KMAX)); if (!story()) return 0; if (montOn() && pages.length >= 2) return Math.min(8, montNarrRoom()); const D = storyLenD(); if (!D) return 0; const [a, b] = narrWinS(D), room = narrPlanS(8, D).length; /* version 10.46 */ if (!room) return 0; return Math.min(8, room); } /* version 10.80 : autant que la durée en contient, étalés sur toute la vidéo */ /* version 10.37 */ /* vidéo courte : un seul sous-titre */
 function narrPeekOn(p){ if (!story() || narrPeek < 0 || !narrCfg(p).on || verbOn(p)) return null; const it = narrCfg(p).items[narrPeek]; return it && (it.t || '').trim() ? it : null; }
 /* version 8.9 : verbatim (citation) en story ; version 8.10 : un seul modèle, validé par Eric (guillemet carré jaune, citation blanche sur dégradé noir, nom et fonction en bandes) ;
    bord gauche fixe à 90 px, limite droite 950 px (réglage validé par Eric sur Instagram), bas du bloc à 1640 px par défaut ;
@@ -9030,7 +9039,7 @@ ${articleText()}`;
 function promptOne(withPhoto){
   const keep = $('keepTitle').checked && !$('keepWrap').hidden, nN = narrWanted();
   const narrSpec = nN ? `
-- "narr" = ${nN} sous-titre${nN > 1 ? 's' : ''} narratif${nN > 1 ? 's' : ''} affiché${nN > 1 ? 's' : ''} l’un après l’autre sur la vidéo, après le titre. Chacun : une phrase factuelle de 100 caractères au maximum (3 lignes courtes), qui fait avancer le récit dans l’ordre de l’ARTICLE, sans répéter le titre, sans rien ajouter. "hl" = 0 à 2 passages de la phrase à mettre en jaune (noms propres, chiffres clés), copiés EXACTEMENT depuis la phrase.` : '';
+- "narr" = ${nN} sous-titre${nN > 1 ? 's' : ''} narratif${nN > 1 ? 's' : ''} affiché${nN > 1 ? 's' : ''} l’un après l’autre sur la vidéo, après le titre. Chacun : une phrase factuelle de 100 caractères au maximum (3 lignes courtes), qui fait avancer le récit dans l’ordre de l’ARTICLE, sans répéter le titre, sans rien ajouter. Les sous-titres racontent ce qui s’est passé et le contexte, de façon neutre ; ils ne décrivent jamais ce que montre l’image et ne doivent pas laisser croire qu’ils commentent le plan affiché à ce moment (pas de « on voit », pas de moment précis de l’événement placé au hasard dans la vidéo). "hl" = 0 à 2 passages de la phrase à mettre en jaune (noms propres, chiffres clés), copiés EXACTEMENT depuis la phrase.` : '';
   const keepTxt = keep ? `
 - Le titre est déjà choisi par le journaliste et reste tel quel : « ${curTitle()} ». Ne le réécris pas. Écris seulement le reste, en cohérence avec ce titre.` : '';
   return `Tu es journaliste web à Guyane la 1ère. À partir de l’ARTICLE ci-dessous, écris ${keep ? '' : 'le titre d’'}un visuel unique (${story() ? 'story Instagram, format vertical' : 'one-shot'}) pour Instagram${keep ? ' : le reste du contenu' : ''}, et la légende de publication.
@@ -10389,7 +10398,7 @@ S’il n’y a pas assez de propos de personnes interrogées, rends seulement ce
       quoi = story() ? 'une story Instagram (format vertical) : un titre, puis des sous-titres qui racontent les faits' : 'un visuel unique (one-shot) pour Instagram';
       if (!keep) S.push(TITRES);
       if (story()) S.push(`[SOUS-TITRE 1] à [SOUS-TITRE ${nN || 8}] : ${nN ? `exactement ${nN} sous-titre${nN > 1 ? 's' : ''}` : '4 à 8 sous-titres'}, chacun avec
-texte : une phrase factuelle complète, 100 caractères au plus (vise 85), qui fait avancer le récit dans l’ordre de l’article, sans répéter le titre.
+texte : une phrase factuelle complète, 100 caractères au plus (vise 85), qui fait avancer le récit dans l’ordre de l’article, sans répéter le titre. Neutre : raconte ce qui s’est passé et le contexte, jamais ce que montre l’image ; ne laisse pas croire qu’il commente le plan affiché (pas de « on voit », pas de moment précis de l’événement placé au hasard dans la vidéo).
 couleur : 0 à 2 passages du texte (noms propres, chiffres clés) ; clé omise sinon.
 
 [SYNTHE] : seulement si une personne interrogée est nommée dans l’article ; la personne principale.
