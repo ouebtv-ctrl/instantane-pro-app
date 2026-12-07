@@ -1499,7 +1499,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 249</p>
+      <p class="ver">Atelier Instantané · version 250</p>
     </div>
   </div>
 </div>
@@ -11169,15 +11169,16 @@ let evCache = null;
 function evRgba(hex, a){ const n = parseInt(String(hex).slice(1), 16) || 0; return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 function evLayer(){ /* version 249 : modèle d’Eric : bandes blanches pleines à angles droits, un petit carré de la couleur de la thématique devant chaque ligne,
    aussi haut que sa bande ; intitulé en Inter Tight gras, lignes suivantes en Roboto Condensed ; texte noir */
-  const c = evCfg(), acc = ACC(), C = flCorner(), key = [W, H, acc, C.x, C.mid, c.k, c.lines.join('\n'), 249].join('|'); if (evCache && evCache.key === key) return evCache.cv;
+  const c = evCfg(), acc = ACC(), C = flCorner(), key = [W, H, acc, C.x, C.mid, c.k, c.lines.join('\n'), 250].join('|'); if (evCache && evCache.key === key) return evCache.cv;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'), k = c.k, r = v => Math.round(v * k);
   x.textBaseline = 'alphabetic'; x.textAlign = 'left';
   let y = Math.round(C.mid - 7) - r(36);
   c.lines.forEach((l, i) => {
     const h = r(i ? 46 : 56), sz = r(i ? 29 : 34), pad = r(18); x.font = i ? f(500, sz) : `700 ${sz}px ${OVF}`; const w = x.measureText(l).width + pad * 2;
-    x.fillStyle = acc; x.fillRect(C.x, y, h, h);
-    x.fillStyle = '#fff'; x.fillRect(C.x + h, y, w, h);
-    x.fillStyle = '#111'; x.fillText(l, C.x + h + pad, y + Math.round((h + sz * 0.72) / 2));
+    const bw = r(46); /* version 250 : même largeur de carré pour toutes les lignes (celle du bas) : les bandes blanches commencent toutes au même endroit */
+    x.fillStyle = acc; x.fillRect(C.x, y, bw, h);
+    x.fillStyle = '#fff'; x.fillRect(C.x + bw, y, w, h);
+    x.fillStyle = '#111'; x.fillText(l, C.x + bw + pad, y + Math.round((h + sz * 0.72) / 2));
     y += h + r(10);
   });
   evCache = { key, cv }; return cv;
