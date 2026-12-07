@@ -1499,7 +1499,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 254</p>
+      <p class="ver">Atelier Instantané · version 255</p>
     </div>
   </div>
 </div>
@@ -11236,7 +11236,13 @@ function evK(t, E){
   const F = flashOf(); if (F && F.on && flashCfg().pos === 'coin'){ const T = flashLen(); F.at.forEach(m => { const d = t < m ? (m - 0.15 - t) / 0.4 : (t - (m + T + 0.1)) / EV_IN; k = Math.min(k, sClamp(d)); }); } /* le flash « Instantané » passe, l’événement s’efface puis revient */
   return k;
 }
+/* version 255 : pendant le réglage de l’événement (section « Événement » touchée), l’aperçu fixe le montre à la place du lieu et de la date,
+   pour voir tout de suite l’effet de la taille ou du texte ; on revient à l’aperçu habituel dès qu’on touche un autre réglage ou qu’on lance la lecture */
+let evPv = false;
+{ const sec = $('evSec'); const go = e => { const t = e.target; if (!(t instanceof Element) || t === stage) return; const inEv = !!(sec && sec.contains(t)); if (inEv === evPv) return; evPv = inEv; try { redraw(); } catch(_){} };
+  ['pointerdown', 'focusin'].forEach(k => document.addEventListener(k, go, true)); }
 { const _sa2 = stampAt; stampAt = function(ctx, S, t, k, E){
+    if (PV && evPv && S && !(t > 0)){ const c = evCfg(); if (c.lines.length){ const a = k === undefined ? 1 : Math.max(0, Math.min(1, k)); swipePaint(ctx, evLayer(), 'in', 1, ctx.globalAlpha * a); return; } }
     _sa2(ctx, S, t, k, E); if (!S || !evCfg().on) return;
     const a = k === undefined ? 1 : Math.max(0, Math.min(1, k)), ph = evPh(t, E); if (!ph || a <= 0.003) return; /* version 251 : balayage doux */
     swipePaint(ctx, evLayer(), ph[0], ph[1], ctx.globalAlpha * a);
