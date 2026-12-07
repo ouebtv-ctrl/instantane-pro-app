@@ -1143,7 +1143,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
       <div id="flashBox" class="vid" hidden style="display:grid;gap:10px">
         <label class="check"><input id="flashOn" type="checkbox"> <strong style="font-size:16px">Flash «&nbsp;INSTANTANÉ&nbsp;» dans la vidéo</strong></label>
         <div id="flashFields" style="display:grid;gap:10px">
-          <div><span class="segLbl">Style du flash</span><div class="seg" id="flashStyle"><button type="button" data-v="auto">Automatique</button><button type="button" data-v="ligne">Ligne de lumière</button><button type="button" data-v="scanner">Scanner lumineux</button><button type="button" data-v="etoiles">Poussière d’étoiles</button></div></div>
+          <div><span class="segLbl">Style du flash</span><div class="seg" id="flashStyle"><button type="button" data-v="balayage">Balayage</button><button type="button" data-v="auto">Automatique</button><button type="button" data-v="ligne">Ligne de lumière</button><button type="button" data-v="scanner">Scanner lumineux</button><button type="button" data-v="etoiles">Poussière d’étoiles</button></div></div>
           <div><span class="segLbl">Position</span><div class="seg seg2" id="flashPos"><button type="button" data-v="coin">En haut à gauche</button><button type="button" data-v="milieu">Au milieu</button></div></div>
           <p class="note" id="flashInfo"></p>
           <div class="actions"><button id="flashAdd" class="small" type="button">+ Ajouter le flash ici</button><button id="flashSee" class="small" type="button">▶ Voir le flash</button></div>
@@ -1499,7 +1499,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 251</p>
+      <p class="ver">Atelier Instantané · version 252</p>
     </div>
   </div>
 </div>
@@ -10691,10 +10691,11 @@ async function start(){
 /* version 118 : « Instantané » en minuscules, même taille de lettres qu’en capitales, I majuscule surmonté d’un point plus gros que la normale */
 const FL_TXT = 'Instantané', FL_SZ = 'INSTANTANÉ', FL_STEP = 3, FL_W = 700, FL_WC = 300;
 const flN = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
-const FL_STYLES = { auto:'Automatique', ligne:'Ligne de lumière', scanner:'Scanner lumineux', etoiles:'Poussière d’étoiles' };
+const FL_STYLES = { balayage:'Balayage', auto:'Automatique', ligne:'Ligne de lumière', scanner:'Scanner lumineux', etoiles:'Poussière d’étoiles' };
 /* version 117 : « Automatique » par défaut : Scanner lumineux ; vidéo de plus de 30 s : les trois styles en alternance, en commençant par le Scanner lumineux */
 const FL_AUTO = ['scanner', 'ligne', 'etoiles'];
 function flStyleOf(k, D){ const st = flashCfg().style; if (st !== 'auto') return st; return D > 30 ? FL_AUTO[(k || 0) % 3] : 'scanner'; }
+if (!settings.flSwp252){ settings.flSwp252 = 1; settings.flash = Object.assign({}, settings.flash || {}, { style:'balayage' }); try { localStorage.setItem('atelier.settings', JSON.stringify(settings)); } catch(e){} } /* version 252 : le balayage devient le style par défaut (choix d’Eric) */
 if (!settings.flAuto117){ settings.flAuto117 = 1; settings.flash = Object.assign({}, settings.flash || {}, { style:'auto' }); try { localStorage.setItem('atelier.settings', JSON.stringify(settings)); } catch(e){} }
 function flashCfg(){ const s = settings.flash || {}; return { in:flN(s.in, 0.4, 2, 0.9), hold:flN(s.hold, 0.3, 3, 1), out:flN(s.out, 0.2, 1.5, 0.6), gap:[10, 15, 20, 30].includes(+s.gap) ? +s.gap : 15, style:FL_STYLES[s.style] ? s.style : 'auto', pos:s.pos === 'milieu' ? 'milieu' : 'coin' }; }
 function flashLen(){ const c = flashCfg(); return c.in + c.hold + c.out; }
@@ -10814,6 +10815,16 @@ function flashDrawAt(ctx, u, stA){
   const G = flashGeo(), st = stA || (c.style === 'auto' ? 'scanner' : c.style), n = G.n, TX = G.TX, TY = G.TY, R1 = G.R1, R2 = G.R2, R3 = G.R3, R4 = G.R4, CX = G.cx, CY = G.cy, Z = G.step, K = G.k;
   const shade = () => { ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = G.coin ? 7 : 14; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = G.coin ? 1 : 2; };
   const light = (img, a, dx, dy, dw, dh) => { if (!(a > 0.01)) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, a); if (dw) ctx.drawImage(img, dx, dy, dw, dh); else ctx.drawImage(img, 0, 0); ctx.restore(); };
+  if (st === 'balayage'){ /* version 252 : balayage simple (choix d’Eric) : une petite barre de la couleur de la thématique dévoile le mot de gauche à droite,
+       puis l’efface en repartant de droite à gauche ; aucun halo, aucune particule */
+    const X0 = G.x0 - 6, X1 = G.x1 + 10, bh = Math.round(Math.max(30, (G.x1 - G.x0) * 0.17)), bw = Math.max(4, Math.round(bh * 0.09));
+    let edge = X1, ba = 0;
+    if (u < IN){ const q = flEio(sClamp(u / IN)); edge = X0 + (X1 - X0) * q; ba = sClamp(u / 0.08) * (1 - sClamp((u - IN * 0.9) / (IN * 0.1))); }
+    else if (u >= IN + HO){ const v = u - IN - HO, q = flEio(sClamp(v / OUT)); edge = X1 - (X1 - X0) * q; ba = sClamp(v / 0.08) * (1 - sClamp((v - OUT * 0.9) / (OUT * 0.1))); }
+    if (edge > X0){ ctx.save(); ctx.globalAlpha = 1; shade(); ctx.beginPath(); ctx.rect(0, 0, edge, H); ctx.clip(); ctx.drawImage(G.crisp, 0, 0); ctx.restore(); }
+    if (ba > 0.01){ ctx.save(); ctx.globalAlpha = ba; ctx.fillStyle = ACC(); ctx.fillRect(Math.round(edge - bw / 2), Math.round(CY - bh / 2), bw, bh); ctx.restore(); }
+    return;
+  }
   ctx.save(); ctx.globalAlpha = 1; shade();
   if (u >= IN && u < IN + HO){ /* mot net, avec un éclair de halo à l’assemblage */
     ctx.drawImage(G.crisp, 0, 0); ctx.restore();
