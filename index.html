@@ -1499,7 +1499,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 248</p>
+      <p class="ver">Atelier Instantané · version 249</p>
     </div>
   </div>
 </div>
@@ -11167,16 +11167,18 @@ let evCache = null;
 /* version 242 : l’événement en bandes arrondies voilées (choix d’Eric, « Perso 1 ») : 1re ligne sur une bande de la couleur de la thématique, texte blanc ;
    lignes suivantes sur des bandes blanches, texte foncé ; même style que les cartouches du lieu et de la date du Perso ; suit la thématique choisie */
 function evRgba(hex, a){ const n = parseInt(String(hex).slice(1), 16) || 0; return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
-function evLayer(){
-  const c = evCfg(), acc = ACC(), C = flCorner(), key = [W, H, acc, C.x, C.mid, c.k, c.lines.join('\n')].join('|'); if (evCache && evCache.key === key) return evCache.cv;
+function evLayer(){ /* version 249 : modèle d’Eric : bandes blanches pleines à angles droits, un petit carré de la couleur de la thématique devant chaque ligne,
+   aussi haut que sa bande ; intitulé en Inter Tight gras, lignes suivantes en Roboto Condensed ; texte noir */
+  const c = evCfg(), acc = ACC(), C = flCorner(), key = [W, H, acc, C.x, C.mid, c.k, c.lines.join('\n'), 249].join('|'); if (evCache && evCache.key === key) return evCache.cv;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'), k = c.k, r = v => Math.round(v * k);
   x.textBaseline = 'alphabetic'; x.textAlign = 'left';
   let y = Math.round(C.mid - 7) - r(36);
   c.lines.forEach((l, i) => {
-    const h = r(i ? 42 : 52); x.font = i ? f(700, r(28)) : f(800, r(36)); const w = x.measureText(l).width + r(32);
-    x.fillStyle = i ? 'rgba(255,255,255,0.85)' : evRgba(acc, 0.85); x.beginPath(); if (x.roundRect) x.roundRect(C.x, y, w, h, r(10)); else x.rect(C.x, y, w, h); x.fill();
-    x.fillStyle = i ? '#1f2a37' : '#fff'; x.fillText(l, C.x + r(16), y + Math.round(h / 2 + (i ? 10 : 13) * k));
-    y += h + r(5);
+    const h = r(i ? 46 : 56), sz = r(i ? 29 : 34), pad = r(18); x.font = i ? f(500, sz) : `700 ${sz}px ${OVF}`; const w = x.measureText(l).width + pad * 2;
+    x.fillStyle = acc; x.fillRect(C.x, y, h, h);
+    x.fillStyle = '#fff'; x.fillRect(C.x + h, y, w, h);
+    x.fillStyle = '#111'; x.fillText(l, C.x + h + pad, y + Math.round((h + sz * 0.72) / 2));
+    y += h + r(10);
   });
   evCache = { key, cv }; return cv;
 }
@@ -11220,7 +11222,7 @@ function evStatus(){
   if ($('evMode')) $('evMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === c.mode));
   if ($('evSize')){ $('evSize').value = Math.round(c.k * 100); $('cEvSize').textContent = Math.round(c.k * 100) + ' %'; }
   const n = $('evNote'); if (n){ const u = e.on && e.until && live ? ' Réglé d’office pour le reportage : s’éteint seul le samedi 5 décembre à 20 h.' : '';
-    n.textContent = 'Story vidéo, film de photos, photo animée et montage. L’événement passe au coin entre le départ du lieu et de la date (6 s) et leur retour (6 s avant la fin), ' + (c.mode === 'inter' ? '7 s toutes les 20 s' : 'tout le long') + ', et s’efface le temps de chaque flash « Instantané ». Barre dans la couleur de la thématique. Réglage commun à tous les sujets, jusqu’à ce que la case soit décochée.' + u; }
+    n.textContent = 'Story vidéo, film de photos, photo animée et montage. L’événement passe au coin entre le départ du lieu et de la date (6 s) et leur retour (6 s avant la fin), ' + (c.mode === 'inter' ? '7 s toutes les 20 s' : 'tout le long') + ', et s’efface le temps de chaque flash « Instantané ». Petit carré dans la couleur de la thématique. Réglage commun à tous les sujets, jusqu’à ce que la case soit décochée.' + u; }
 }
 function evRefresh(){ evCache = null; saveSettings(); evStatus(); try { redraw(); } catch(e){} }
 if ($('evOn')){
