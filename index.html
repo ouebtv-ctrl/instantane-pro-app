@@ -1305,7 +1305,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.81</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.82</p>
     </div>
   </div>
 </div>
@@ -4021,7 +4021,7 @@ function drawSyn0(ctx, p){ /* synthé : deux bandes alignées à gauche, le nom 
 /* sous-titres narratifs : après le titre, l’un après l’autre, jamais en même temps que « Plus d’infos » */
 let narrPeek = -1; /* aperçu fixe : sous-titre en cours de saisie, montré à la place du titre */
 function narrSz(c){ const v = c && c.sz != null ? c.sz : settings.narrSz; return v != null ? Math.max(0.8, Math.min(2, +v / 100 || 1)) : 1; } /* version 10.31 : jusqu’à 200 % */ /* version 8.4 : la dernière taille choisie sert aux stories suivantes */ /* version 7.9 : taille commune à tous les sous-titres, de 80 à 160 % */
-function narrOp(c){ return c.op != null ? Math.max(0.2, Math.min(1, +c.op)) : 0.55; } /* version 10.30 : fond à 55 % par défaut */ /* opacité du fond seul, le texte reste plein */
+function narrOp(c){ return c.op != null ? Math.max(0.2, Math.min(1, +c.op)) : 0.45; } /* version 10.82 : fond à 45 % par défaut (55 % depuis la 10.30) */ /* opacité du fond seul, le texte reste plein */
 function narrCfg(p){ const c = Object.assign({ on:false, items:[{ t:'', hl:'' }], st:1, y:null, op:null, sz:null }, (p && p.narr) || {}); c.st = [1, 2, 3].includes(+c.st) ? +c.st : 1; if (!Array.isArray(c.items) || !c.items.length) c.items = [{ t:'', hl:'' }]; return c; }
 function narrItems(p){ return narrCfg(p).items.filter(it => (it.t || '').trim()); }
 function narrOn(p){ if (p && p === pages[0] && nvOn()) return narrItems(p).length > 0; return story() && narrCfg(p).on && narrItems(p).length > 0 && !verbOn(p); } /* version 8.9 : le verbatim prend leur place ; version 10.25 : en Narration visuelle, les sous-titres du volet Texte, sans la case */
