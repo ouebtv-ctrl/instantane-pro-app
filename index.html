@@ -1305,7 +1305,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané Pro · version 10.80</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.81</p>
     </div>
   </div>
 </div>
@@ -3272,7 +3272,7 @@ if (!settings.moreFix982 && settings.moreTextStory === 'Plus d’infos sur notre
 settings.date = isoToday(); /* la date du jour se met automatiquement à chaque ouverture */
 if (!settings.consignesInit){ if (!String(settings.consignes || '').trim()) settings.consignes = CONSIGNES_DEFAUT; settings.consignesInit = 1; } /* 4.8 : consignes par défaut installées une fois */
 /* par défaut à chaque ouverture : date du jour affichée, lieu masqué et à choisir */
-function resetPlaceDate(){ Object.assign(settings, { showDate:true, showPlace:false, place:'', placeOther:'', date:isoToday() }); if (evWin()) Object.assign(settings, { showPlace:true, place:'Iracoubo' }); } /* version 10.70 : du 4 décembre 2026 au 5 décembre 2026 à 20 h, lieu Iracoubo coché d’office (reportage, demande d’Eric) ; ensuite, retour au fonctionnement habituel (version 10.68 : le 4 décembre seulement) */
+function resetPlaceDate(){ Object.assign(settings, { showDate:true, showPlace:false, place:'', placeOther:'', date:isoToday() }); } /* version 10.81 : plus aucun lieu coché d’office (Iracoubo retiré) : le lieu se choisit à la main ; version 10.70 : du 4 décembre 2026 au 5 décembre 2026 à 20 h, lieu Iracoubo coché d’office (reportage, demande d’Eric) ; ensuite, retour au fonctionnement habituel (version 10.68 : le 4 décembre seulement) */
 resetPlaceDate();
 
 function blankCar(i){
@@ -3288,7 +3288,7 @@ function blankCar(i){
 function blankOne(){ return { img:null, blob:null, url:null, neutral:1, cx:.5, cy:.5, zoom:1, b1:'Titre de l’info', b2:'découpé en trois bandes', b3:'équilibrées', dy:0, credit:'', alt:'', blurs:[] }; }
 /* version 9.0 : onglet Verbatim, page 1 = couverture (titre en trois bandes, masquable), pages suivantes = un verbatim chacune */
 function blankVb(i){ return { img:null, blob:null, url:null, neutral:(i || 1) % 5, cx:.5, cy:.5, zoom:1, credit:'', alt:'', blurs:[], verb:{ on:true, t:'La citation exacte, mot pour mot, jusqu’à 220 caractères.', hl:'', n:'Prénom NOM', fn:'Fonction', op:null, y:null } }; }
-function blankVbPages(){ const a = [blankOne(), blankVb(1)]; let f = null; try { f = settings.vbFmt; } catch(e){} if (f === '34') a[0].vfmt = '34'; return a; } /* version 9.5 : le dernier format choisi */
+function blankVbPages(){ const a = [blankOne(), blankVb(1)]; let f = null; try { f = settings.vbFmt; } catch(e){} if (f === '34') a[0].vfmt = '34'; return a; } /* version 10.81 : les textes d’indication des pages neuves s’effacent dès qu’on touche le champ (demande d’Eric) */ const HINT_TXT = (() => { const S = new Set(), add = o => { if (!o || typeof o !== 'object') return; for (const k in o){ const v = o[k]; if (typeof v === 'string'){ if (v.trim().length > 6) S.add(v.trim()); } else if (v && typeof v === 'object' && !(typeof Blob !== 'undefined' && v instanceof Blob)) add(v); } }; try { [0, 1, 2, 3, 4].forEach(i => add(blankCar(i))); add(blankOne()); add(blankVb(1)); } catch(e){} return S; })(); document.addEventListener('focusin', e => { const el = e.target; if (!el || !(el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search)?$/.test(el.getAttribute('type') || '')))) return; const v = String(el.value || '').trim(); if (!v) return; const ls = v.split('\n').map(x => x.trim()).filter(Boolean); if (HINT_TXT.has(v) || ls.every(x => HINT_TXT.has(x))){ el.value = ''; el.dispatchEvent(new Event('input', { bubbles:true })); el.dispatchEvent(new Event('change', { bubbles:true })); } }, true); /* version 9.5 : le dernier format choisi */
 const VB_MAX = 21; /* couverture + 20 verbatims */
 const VB_MAXC = 220; /* version 9.3 : longueur maximale d’un verbatim, validée par Eric (300 auparavant) */
 function maxPages(){ return mode === 'verbatim' ? VB_MAX : 10; }
@@ -4610,11 +4610,11 @@ function stampAt(ctx, S, t, k, E){ if (!S) return; const a = k === undefined ? 1
    arrive et repart en poussière d’étoiles comme eux, et s’efface quand ils reviennent (6 s avant la fin) ; jamais sur les images fixes.
    Intitulé : taille du lieu, un peu plus gras ; précision : taille de la date ; interligne resserré (35 px) ; petite barre jaune de la charte (point du •1) à gauche.
    Actif d’office du 4 décembre 2026 au 5 décembre 2026 à 20 h (« Retour des ancêtres : Kali’na et Arawak »), en attendant le formulaire Événement. */
-function evWin(){ const n = Date.now(); return n >= new Date(2026, 11, 4, 0, 0).getTime() && n < new Date(2026, 11, 5, 20, 0).getTime(); }
+function evWin(){ return false; } /* version 10.81 : plus d’événement d’office */
 /* version 10.71 : formulaire Événement (Réglages, et bouton « Événement » en haut) : case, jusqu’à 5 lignes, affichage tout le long ou par intermittence, taille des caractères ;
    réglage commun à tous les sujets, gardé dans le navigateur ; l’événement du 4 décembre est réglé d’office et s’éteint seul le 5 décembre à 20 h */
 const EV_UNTIL = new Date(2026, 11, 5, 20, 0).getTime(), EV_MAX = 5, EV_LIM = [24, 28];
-if (!settings.ev || !Array.isArray(settings.ev.lines)) settings.ev = evWin() ? { on:true, lines:['Retour des ancêtres :', 'Kali’na et Arawak'], mode:'long', size:100, until:EV_UNTIL } : { on:false, lines:['', ''], mode:'long', size:100 };
+if (!settings.ev || !Array.isArray(settings.ev.lines)) settings.ev = { on:false, lines:['', ''], mode:'long', size:100 }; if (!settings.evClean1081){ if ((settings.ev.lines || []).some(l => /Retour des ancêtres|Kali’na/.test(String(l || '')))){ settings.ev.lines = ['', '']; settings.ev.on = false; delete settings.ev.until; } settings.evClean1081 = true; } /* version 10.81 : textes du 4 décembre retirés, champs vides */
 function evCfg(){
   const e = settings.ev || {}, lines = (e.lines || []).map(l => String(l || '').trim().replace(/ ([:;!?])/g, '\u00a0$1')).filter(Boolean).slice(0, EV_MAX);
   const live = !e.until || Date.now() < e.until;
@@ -5079,7 +5079,7 @@ function filmLen(n){ const { d, f } = filmCfg(); return n * d - (n - 1) * f + (c
    puis Édition numérique (laisser vide pour ne pas l’afficher). Une seule page en fin de vidéo : image assombrie comme la signature du perso
    (voile dégradé, 58 % au centre, 32 % sur les bords), les noms en haut (intitulés en jaune, noms en blanc) qui arrivent d’abord,
    puis le •1 et Guyane la 1ère en dessous, avec leur animation ; les noms restent jusqu’à la fin. */
-function crSet(){ const s = Object.assign({ mode:'seul', j:'Eric Léon', j2:'', r:'Images', names:'', ed:'Eric Léon', ph:'' }, settings.cr2 || {}); s.mode = s.mode === 'equipe' ? 'equipe' : 'seul'; s.r = s.r === 'Reportage' ? 'Reportage' : 'Images'; return s; }
+if (!settings.crName1081){ if (settings.cr2 && !String(settings.cr2.j || '').trim()) settings.cr2.j = 'Eric Léon'; settings.crName1081 = true; } /* version 10.81 : le nom d’Eric par défaut au générique */ function crSet(){ const s = Object.assign({ mode:'seul', j:'Eric Léon', j2:'', r:'Images', names:'', ed:'Eric Léon', ph:'' }, settings.cr2 || {}); s.mode = s.mode === 'equipe' ? 'equipe' : 'seul'; s.r = s.r === 'Reportage' ? 'Reportage' : 'Images'; return s; }
 function crJs(s){ const nl = t => String(t || '').split(/\n/).map(x => x.trim()).filter(Boolean); return nl(s.j).slice(0, 1).concat(nl(s.j2).slice(0, 1)); } /* version 10.79 : journaliste et deuxième personne */
 function crBlocks(){
   const s = crSet(), nl = t => String(t || '').split(/\n/).map(x => x.trim()).filter(Boolean);
