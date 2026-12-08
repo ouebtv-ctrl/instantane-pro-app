@@ -1499,7 +1499,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 259</p>
+      <p class="ver">Atelier Instantané · version 260</p>
     </div>
   </div>
 </div>
@@ -3445,12 +3445,12 @@ const CONSIGNES_DEFAUT = `Je suis journaliste en Guyane, basé à Saint-Laurent-
 FORME
 - Jamais de tiret cadratin ni de demi-cadratin.
 - Pas de titre en question, pas de jeu de mots, pas de point d’exclamation.`;
-const defaults = { name:"Instantané d'Éric Léon", place:'St-Laurent-du-Maroni', placeOther:'', showPlace:true, showDate:true, date:today(), format:'3:4', rub:'Personnalisée', accent:'#d71920',
+const defaults = { name:"Instantané d'Éric Léon", place:'St-Laurent-du-Maroni', placeOther:'', showPlace:true, showDate:true, date:today(), format:'3:4', rub:'Personnalisée', accent:'#3384a3',
   kick:false, swipe:true, logo:true, end:false, endTitle:'Article complet sur notre site', endSub:'Lien en description', capSig:'Journaliste : Eric Léon', guides:false, mode:'carrousel',
   more:true, moreText:'Plus d’infos en description', moreStory:true, moreTextStory:'Plus d’infos en description',
   oneBg:'noir', oneOp:1, storyBg:'blanc', storyOp:1, narrBg:'noir', narrOp:1,
   tStyle:'bandes', tStyleStory:'overlay', ovLay:'acc', ovW:600, ovAccSz:1, ovTitSz:1, ovLh:1 }; /* version 116 : style de titre « Overlay » */
-const settings = Object.assign({}, defaults, store.get('atelier.settings') || {}); if (!settings.reg257){ settings.place = 'St-Laurent-du-Maroni'; settings.placeOther = ''; settings.showPlace = true; settings.narrBg = 'noir'; const g = Object.assign({}, settings.sig || {}); if (!String(g.l2 || '').trim()) g.l2 = 'Eric Léon'; settings.sig = g; if (settings.endPh != null && !String(settings.endPh).trim()) settings.endPh = null; settings.reg257 = true; } if (!settings.reg259){ settings.accent = '#d71920'; settings.rub = 'Personnalisée'; settings.vbCol = '#d71920'; settings.defBleu = true; settings.reg259 = true; } /* version 259 : couleur du thème rouge par défaut (demande d’Eric) */ /* version 257 : St-Laurent-du-Maroni par défaut (Iracoubo retiré), sous-titres en blanc sur fond, Eric Léon sous la signature animée */
+const settings = Object.assign({}, defaults, store.get('atelier.settings') || {}); if (!settings.reg257){ settings.place = 'St-Laurent-du-Maroni'; settings.placeOther = ''; settings.showPlace = true; settings.narrBg = 'noir'; const g = Object.assign({}, settings.sig || {}); if (!String(g.l2 || '').trim()) g.l2 = 'Eric Léon'; settings.sig = g; if (settings.endPh != null && !String(settings.endPh).trim()) settings.endPh = null; settings.reg257 = true; } if (!settings.reg259){ settings.accent = '#d71920'; settings.rub = 'Personnalisée'; settings.vbCol = '#d71920'; settings.defBleu = true; settings.reg259 = true; } if (!settings.reg260){ settings.accent = '#3384a3'; settings.rub = 'Personnalisée'; settings.vbCol = '#3384a3'; settings.defBleu = true; settings.reg260 = true; } /* version 260 : couleur du thème sarcelle #3384A3 par défaut */ /* version 259 : couleur du thème rouge par défaut (demande d’Eric) */ /* version 257 : St-Laurent-du-Maroni par défaut (Iracoubo retiré), sous-titres en blanc sur fond, Eric Léon sous la signature animée */
 /* version 176 : bleu clair par défaut à la place du rouge (choix d’Eric) ; un réglage resté sur le rouge d’origine est remplacé une seule fois */
 if (!settings.defBleu){ settings.defBleu = true; if (String(settings.accent || '').toLowerCase() === '#d71920'){ settings.accent = '#0284c7'; settings.rub = 'Personnalisée'; } if (String(settings.vbCol || '').toLowerCase() === '#d71920') settings.vbCol = '#0284c7'; try { store.set('atelier.settings', settings); } catch(e){} }
 if (!settings.moreFix149 && settings.moreTextStory === 'Plus d’infos sur notre site') settings.moreTextStory = 'Plus d’infos en description'; settings.moreFix149 = 1; /* version 149 : « Plus d’infos en description » par défaut en story */
@@ -3460,7 +3460,7 @@ if (!settings.consignesInit){ if (!String(settings.consignes || '').trim()) sett
 if (!['carrousel','oneshot','story','verbatim','whatsapp'].includes(settings.mode)) settings.mode = 'carrousel';
 
 /* couleur commune : une seule couleur pilote lieu, thématique, mots-clés, étiquette, liseré et page de fin */
-const ACC_UI = () => /^#[0-9a-f]{6}$/i.test(settings.accent || '') ? settings.accent : '#d71920'; /* version 259 : rouge par défaut ; couleur de rubrique de l’atelier (interface) */
+const ACC_UI = () => /^#[0-9a-f]{6}$/i.test(settings.accent || '') ? settings.accent : '#3384a3'; /* version 260 : sarcelle #3384A3 par défaut, choisi par Eric ; couleur de rubrique de l’atelier (interface) */
 let ACC_VB = false; /* version 43 : onglet Verbatim, tout le visuel (couverture comprise) prend la couleur du verbatim */
 const ACC = () => { try { if (ACC_VB || mode === 'verbatim') return vbColor(); } catch(e){} return ACC_UI(); };
 function hexRgb(h){ const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
@@ -9378,7 +9378,7 @@ function vbYK(){ return vb34() ? 'y34' : 'y'; }
 function vbGTop(){ return vb34() ? VB_GTOP34 : VB_GTOP; }
 function vbCfg(p){ const c = Object.assign({ t:'', hl:'', n:'', fn:'', op:null, y:null, y34:null, sz:null }, (p && p.verb) || {}); ['t', 'hl', 'n', 'fn'].forEach(k => { c[k] = String(c[k] || ''); }); return c; }
 function vbStyle(){ const v = pages[0] && pages[0].vst; return ['A', 'B', 'C'].includes(v) ? v : 'A'; }
-const VB_COL0 = '#d71920'; /* version 259 : rouge */ /* version 38 : rouge par défaut, avec le blanc et le noir ; la dernière couleur choisie est gardée pour les séries suivantes */
+const VB_COL0 = '#3384a3'; /* version 260 : sarcelle #3384A3 */ /* version 38 : rouge par défaut, avec le blanc et le noir ; la dernière couleur choisie est gardée pour les séries suivantes */
 function vbColor(){ const ok = c => /^#[0-9a-f]{6}$/i.test(c || ''); const c = pages[0] && pages[0].vcol; return ok(c) ? c : ok(settings.vbCol) ? settings.vbCol : VB_COL0; }
 function vbSetColor(c){ if (!vb() || !pages[0]) return; pages[0].vcol = c; settings.vbCol = c; saveSettings(); vbUI(); buildStrip(); redraw(); scheduleSave(); }
 function vbLight(hex){ const [h, s, l] = rgbHsl(hexRgb(hex)); return l >= 0.68 ? hex : hslHex(h, Math.min(1, s + 0.25), 0.71); } /* couleur éclaircie sur fond sombre */
@@ -13284,11 +13284,11 @@ body.homeOn{overflow:hidden}
 <style>/* version 257 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}
 /* ===== version 257 : thème de Noël, demandé par Eric (interface seulement ; les visuels exportés ne changent pas) ===== */
 :root{
-  --ui-bg:linear-gradient(160deg,#1F7655 0%,#155B41 48%,#0D3C2B 100%);
+  --ui-bg:linear-gradient(160deg,#3A8FAE 0%,#2C7894 48%,#1D5A70 100%); /* version 260 : sarcelle à la place du vert */
   --ui-bar:linear-gradient(120deg,#C7323C,#8E1D27);
   --ui-head:linear-gradient(115deg,#B82D36,#811A23);
   --ui-tools:rgba(11,54,38,.94);
-  --ui-solid:#124B36;
+  --ui-solid:#245F75;
   --ui-drawer:linear-gradient(140deg,rgba(255,255,255,.14),rgba(255,255,255,.03));
   --ui-glass:linear-gradient(135deg,rgba(255,255,255,.27),rgba(226,70,78,.13));
   --ui-glass-line:rgba(255,255,255,.46);
@@ -13302,20 +13302,76 @@ html.sh,body.sh{background:
   #FBF6EA linear-gradient(165deg,#FFFDF7 0%,#FBF6EA 55%,#F5EDDA 100%) fixed}
 #bigView{background:#FBF6EA linear-gradient(165deg,#FFFDF7 0%,#FBF6EA 55%,#F5EDDA 100%)}
 /* textes posés sur le fond clair : encre foncée, pour rester lisibles */
-#shMain{--ink:#26332B;--muted:#4A574D;color:#26332B}
-#shMain .hint,#shMain #pvBar .note,#shLiveBox small{color:#3A463D}
-#shMain .thumb.add{background:rgba(31,118,85,.07);border-color:rgba(31,118,85,.40);color:#1F7655}
-#sh.side .preview-wrap > button::after,#sh.side #pvBar button::after,#sh.side #fit::after{color:#26332B!important;text-shadow:none!important}
-/* version 259 : boutons ronds de l’aperçu en vert sapin, pour se détacher du fond clair (la lecture et le téléchargement restent dorés) */
-#sh.side #fit,#sh.side #shBlur,#sh.side #shGuide,#sh.side #shCut,#sh.side #shTl2,#sh.side #shFrise,#shSnd,#shTl{background:linear-gradient(145deg,#2C8C64,#17603F)!important;border:1px solid rgba(255,255,255,.6)!important;color:#fff!important}
-#sh.side #fit,#sh.side #shBlur,#sh.side #shGuide,#sh.side #shCut,#sh.side #shFrise,#shSnd{box-shadow:0 3px 8px rgba(23,96,63,.30),inset 0 1px rgba(255,255,255,.35)}
+#shMain{--ink:#1D3742;--muted:#475B66;color:#1D3742}
+#shMain .hint,#shMain #pvBar .note,#shLiveBox small{color:#3A4D57}
+#shMain .thumb.add{background:rgba(51,132,163,.08);border-color:rgba(51,132,163,.45);color:#256A84}
+#sh.side .preview-wrap > button::after,#sh.side #pvBar button::after,#sh.side #fit::after{color:#1D3742!important;text-shadow:none!important}
+/* version 259, sarcelle depuis la 260 : boutons ronds de l’aperçu teintés, pour se détacher du fond clair (la lecture et le téléchargement restent dorés) */
+#sh.side #fit,#sh.side #shBlur,#sh.side #shGuide,#sh.side #shCut,#sh.side #shTl2,#sh.side #shFrise,#shSnd,#shTl{background:linear-gradient(145deg,#3C93B3,#256A84)!important;border:1px solid rgba(255,255,255,.6)!important;color:#fff!important}
+#sh.side #fit,#sh.side #shBlur,#sh.side #shGuide,#sh.side #shCut,#sh.side #shFrise,#shSnd{box-shadow:0 3px 8px rgba(37,106,132,.32),inset 0 1px rgba(255,255,255,.35)}
 #sh.side #fit.bad{background:linear-gradient(145deg,#F2C14E,#D99A1E)!important;color:#3A2A00!important}
-#shDrawer{background:var(--ui-drawer),rgba(17,74,53,.86)}
-#shLiveBox{background:#145238}
-.overlay .sheet{background:#155B41 var(--ui-bg)}
-.filmTop{background:rgba(18,75,54,.97)}
-#shModes{background:rgba(16,66,47,.93);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#shDrawer{background:var(--ui-drawer),rgba(37,106,132,.90)}
+#shLiveBox{background:#1F5A6F}
+.overlay .sheet{background:#256A84 var(--ui-bg)}
+.filmTop{background:rgba(37,106,132,.97)}
+#shModes{background:rgba(31,96,120,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #shGear,#shMode,#pgCount,.axH,#shModes .modes button,#bigView button:not(.primary),#shDrawer .shHead button{-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%)}
 #shDrawer button,#shDrawer .btn{-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%)}
+/* ===== version 260 : palette choisie par Eric (« Tes couleurs ») : barres en bleu-vert foncé #007A97, volet en vert sarcelle vif #009999, boutons en vert sarcelle #3384A3, choix en jaune soleil #FFC83D, fond gris clair ===== */
+:root{
+  --ui-bar:#007A97; --ui-head:#007A97; --ui-tools:#007A97;
+  --ui-solid:#009999;
+  --ui-gold:#FFC83D; --ui-gold-hi:#FFD875; --ui-gold-lo:#E9AF1F; --ui-gold-ink:#3A2A00;
+  --ui-gold-btn:#FFC83D;
+  --ui-red-line:2px solid #FFC83D;
+  --ui-glass:rgba(51,132,163,.94); --ui-glass-line:rgba(255,255,255,.38);
+  --ui-glass-sh:inset 0 1px rgba(255,255,255,.25),0 3px 8px rgba(0,60,80,.25);
+  --ui-drawer:linear-gradient(140deg,rgba(255,255,255,.05),rgba(255,255,255,0));
+}
+html.sh,body.sh{background:#C4C4C4 linear-gradient(165deg,#CDCDCD 0%,#C4C4C4 55%,#BBBBBB 100%) fixed}
+#bigView{background:#C4C4C4}
+#shDrawer{background:#009999}
+#shModes{background:rgba(0,153,153,.97)}
+.overlay .sheet{background:#009999}
+.filmTop,#shLiveBox{background:#007A97}
+#shTop #shMode,#shTop #qtChip,#shTop #evChip,#shTop #shGear,#shTop #shSnd,#shTop #shTl{background:#FFC83D!important;border:1px solid rgba(255,255,255,.8)!important;color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.40)}
+#shTop #shGear.on{box-shadow:0 0 0 3px #fff!important}
+#shTop .mark{background:#333333;border:1.5px solid rgba(255,255,255,.85)}
+#shDrawer button.on,#shDrawer button[aria-pressed="true"]:not(.axH),#shDrawer .seg button[aria-pressed="true"]{background:#FFC83D!important;border-color:#FFD875!important;color:#3A2A00!important}
+#sh.side #shTl2.on,#sh.side #shGuide.on,#sh.side #shBlur.on,#shTl.on{background:#FFC83D!important;color:#3A2A00!important}
+#shTools button.on,#shTools button.on:hover{background:#FFC83D;color:#3A2A00}
+/* retouches d’Eric (12 h 07) : écriture verte sur les boutons jaunes du haut ; volet clair (crème) et champs jaune paille ; fond gris moyen avec écritures blanches */
+#shTop #shMode,#shTop #qtChip,#shTop #evChip,#shTop #shGear,#shTop #shSnd,#shTop #shTl{color:#006B6B!important;text-shadow:none!important}
+#shDrawer{background:linear-gradient(135deg,#F5EFE2,#EAE0CA);--ui-ink:#1D3742;--ui-ink2:#3A4D57;color:#1D3742}
+#shDrawer :not(.seg) > button:not(.primary):not(.on):not([aria-pressed="true"]):not(:disabled):not(.shClose),#shDrawer :not(.seg) > button:not(.primary):not(.on):not([aria-pressed="true"]):not(:disabled):not(.shClose) *{color:#fff}
+#shDrawer textarea,#shDrawer input[type=text],#shDrawer input:not([type]),#shDrawer select{background:#F7E7A6!important;border-color:#E2C766!important;color:#1D2A30!important}
+html.sh,body.sh{background:#666666 linear-gradient(165deg,#707070 0%,#666666 55%,#5C5C5C 100%) fixed}
+#bigView{background:#666666}
+#shMain{--ink:#FFFFFF;--muted:#EDEDED;color:#FFFFFF}
+#shMain .hint,#shMain #pvBar .note,#shLiveBox small{color:#F2F2F2}
+#shMain .thumb.add{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.55);color:#fff}
+#sh.side .preview-wrap > button::after,#sh.side #pvBar button::after,#sh.side #fit::after{color:#FFFFFF!important;text-shadow:0 1px 2px rgba(0,0,0,.35)!important}
+#shDrawer .axH,#shDrawer .axH *{background-color:transparent;color:#fff!important}
+#shDrawer .axH{background:#3384A3!important;border-color:rgba(255,255,255,.45)!important}
+#tlLeg{color:#1D3742}
+#tlLeg b{color:#1D3742!important}
+#tlCv{background:rgba(250,245,233,.92);border-radius:8px}
+/* retouches d’Eric (12 h 14) : Lire et Télécharger en blanc, icônes bien centrées, volet blanc, cases cochées en vert sarcelle */
+#sh.side #pvPlay,#sh.side #shDl{background:#FFFFFF!important;border:1px solid rgba(0,0,0,.10)!important;color:#007A97!important;box-shadow:0 3px 8px rgba(0,0,0,.28)!important}
+#sh.side #pvBar button::before,#sh.side #fit::before,#sh.side #shFrise::before,#sh.side #shBlur::before,#sh.side #shGuide::before,#sh.side #shCut::before,#sh.side #shDl::before,#sh.side #shTl2::before{position:absolute;left:50%;top:50%;width:24px;height:24px;line-height:24px;text-align:center;transform:translate(-50%,-50%);margin:0}
+#shDrawer{background:#FFFFFF}
+#shDrawer .check input,#shDrawer .crRow input[type=checkbox],#shDrawer .iaT input,#shDrawer input[type=radio],#shDrawer input[type=checkbox]{accent-color:#3384A3}
+#sh.side #pvBar #pvPlay::before{transform:translate(calc(-50% + 1px),calc(-50% + 1.5px))}
+#sh.side #shDl::before,#sh.side #fit::before,#sh.side #shGuide::before{transform:translate(-50%,calc(-50% + 1px))}
+#sh.side #shTl2::before{transform:translate(-50%,calc(-50% - 1px))}
+/* 12 h 15 : boutons de la barre du haut en blanc (écriture verte), fond du logo en jaune doré */
+#shTop #shMode,#shTop #qtChip,#shTop #evChip,#shTop #shGear,#shTop #shSnd,#shTop #shTl{background:#FFFFFF!important;border:1px solid rgba(0,0,0,.08)!important;color:#006B6B!important;box-shadow:0 2px 6px rgba(0,0,0,.18)!important}
+#shTop #shGear.on{background:#FFC83D!important;box-shadow:0 0 0 2px #fff!important}
+#shTop .mark{background:#009999!important;border:1.5px solid rgba(255,255,255,.9)}
+#shTop #evChip i{background:#3384A3!important}
+/* 12 h 20 : liseré blanc sur la barre des sections, fond entre gris moyen et anthracite */
+#shTools{border-top:2px solid #FFFFFF!important}
+html.sh,body.sh{background:#4D4D4D linear-gradient(165deg,#555555 0%,#4D4D4D 55%,#454545 100%) fixed}
+#bigView{background:#4D4D4D}
 </style>
 <script>/* fonctionnement sans réseau */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1')){addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}})}</script></body></html>
