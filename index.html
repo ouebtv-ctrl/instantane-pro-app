@@ -1290,6 +1290,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
                   <button type="button" data-v="der"><span class="ovSw"><b style="width:26px;background:var(--ovc)"></b><b style="width:34px;background:var(--ovc)"></b><b style="width:30px;background:#fff"></b></span>Dernière ligne</button>
                   <button type="button" data-v="inv"><span class="ovSw"><b style="width:26px;background:var(--ovc)"></b><b style="width:34px;background:#fff"></b><b style="width:30px;background:#fff"></b></span>Inversé</button>
                 </div></div>
+                <div><span class="segLbl">Texte sur fond blanc</span><div class="seg seg2" id="ovInkSeg"><button type="button" data-v="theme">Couleur du thème</button><button type="button" data-v="noir">Noir</button></div></div>
                 <div><span class="segLbl">Ligne par ligne : touchez une ligne pour inverser son fond</span><div class="ovLines" id="ovLines"></div></div>
                 <div><span class="segLbl">Graisse</span><div class="seg seg2" id="ovWSeg"><button type="button" data-v="600">Normale</button><button type="button" data-v="700">Grasse</button></div></div>
                 <div><span class="segLbl">Couleur <span id="ovColName"></span> : la même pour le lieu et toute la story</span><div class="ovCols" id="ovCols"></div></div>
@@ -1499,7 +1500,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 261</p>
+      <p class="ver">Atelier Instantané · version 262</p>
     </div>
   </div>
 </div>
@@ -3387,7 +3388,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 </script>
 <script>
 /* version 162 : coins légèrement arrondis pour tous les fonds de texte (comme la nouvelle charte France Télévisions) ; couleurs et dimensions inchangées */
-const BAND_R = h => Math.max(4, Math.min(16, Math.round(h * 0.12)));
+const BAND_R = h => Math.max(4, Math.round(h * 0.20));
 function rBand(ctx, x, y, w, h, rh){ let r = BAND_R(rh || h); r = Math.min(r, w / 2, h / 2); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else { ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); } ctx.fill(); }
 
 (() => {
@@ -3448,9 +3449,10 @@ FORME
 const defaults = { name:"Instantané d'Éric Léon", place:'St-Laurent-du-Maroni', placeOther:'', showPlace:true, showDate:true, date:today(), format:'3:4', rub:'Personnalisée', accent:'#3384a3',
   kick:false, swipe:true, logo:true, end:false, endTitle:'Article complet sur notre site', endSub:'Lien en description', capSig:'Journaliste : Eric Léon', guides:false, mode:'carrousel',
   more:true, moreText:'Plus d’infos en description', moreStory:true, moreTextStory:'Plus d’infos en description',
-  oneBg:'noir', oneOp:1, storyBg:'blanc', storyOp:1, narrBg:'noir', narrOp:1,
-  tStyle:'bandes', tStyleStory:'overlay', ovLay:'acc', ovW:600, ovAccSz:1, ovTitSz:1, ovLh:1 }; /* version 116 : style de titre « Overlay » */
-const settings = Object.assign({}, defaults, store.get('atelier.settings') || {}); if (!settings.reg257){ settings.place = 'St-Laurent-du-Maroni'; settings.placeOther = ''; settings.showPlace = true; settings.narrBg = 'noir'; const g = Object.assign({}, settings.sig || {}); if (!String(g.l2 || '').trim()) g.l2 = 'Eric Léon'; settings.sig = g; if (settings.endPh != null && !String(settings.endPh).trim()) settings.endPh = null; settings.reg257 = true; } if (!settings.reg259){ settings.accent = '#d71920'; settings.rub = 'Personnalisée'; settings.vbCol = '#d71920'; settings.defBleu = true; settings.reg259 = true; } if (!settings.reg260){ settings.accent = '#3384a3'; settings.rub = 'Personnalisée'; settings.vbCol = '#3384a3'; settings.defBleu = true; settings.reg260 = true; } /* version 260 : couleur du thème sarcelle #3384A3 par défaut */ /* version 259 : couleur du thème rouge par défaut (demande d’Eric) */ /* version 257 : St-Laurent-du-Maroni par défaut (Iracoubo retiré), sous-titres en blanc sur fond, Eric Léon sous la signature animée */
+  oneBg:'noir', oneOp:1, storyBg:'blanc', storyOp:1, narrBg:'noir', narrOp:.55,
+  tStyle:'overlay', tStyleStory:'overlay', ovLay:'inv', ovW:600, ovAccSz:1, ovTitSz:1, ovLh:1 }; /* version 116 : style de titre « Overlay » */
+const settings = Object.assign({}, defaults, store.get('atelier.settings') || {}); if (!settings.reg257){ settings.place = 'St-Laurent-du-Maroni'; settings.placeOther = ''; settings.showPlace = true; settings.narrBg = 'noir'; const g = Object.assign({}, settings.sig || {}); if (!String(g.l2 || '').trim()) g.l2 = 'Eric Léon'; settings.sig = g; if (settings.endPh != null && !String(settings.endPh).trim()) settings.endPh = null; settings.reg257 = true; } if (!settings.reg259){ settings.accent = '#d71920'; settings.rub = 'Personnalisée'; settings.vbCol = '#d71920'; settings.defBleu = true; settings.reg259 = true; } if (!settings.reg262){ settings.narrBg = 'noir'; settings.narrOp = .55; settings.tStyle = 'overlay'; settings.tStyleStory = 'overlay'; settings.tStyleWa = 'overlay'; settings.ovLay = 'inv'; settings.reg262 = true; } /* version 262 : overlay inversé par défaut (accroche sur fond couleur, titre sur fond blanc), sous-titres narratifs en blanc sur noir à 55 % quel que soit le thème */
+if (!settings.reg260){ settings.accent = '#3384a3'; settings.rub = 'Personnalisée'; settings.vbCol = '#3384a3'; settings.defBleu = true; settings.reg260 = true; } /* version 260 : couleur du thème sarcelle #3384A3 par défaut */ /* version 259 : couleur du thème rouge par défaut (demande d’Eric) */ /* version 257 : St-Laurent-du-Maroni par défaut (Iracoubo retiré), sous-titres en blanc sur fond, Eric Léon sous la signature animée */
 /* version 176 : bleu clair par défaut à la place du rouge (choix d’Eric) ; un réglage resté sur le rouge d’origine est remplacé une seule fois */
 if (!settings.defBleu){ settings.defBleu = true; if (String(settings.accent || '').toLowerCase() === '#d71920'){ settings.accent = '#0284c7'; settings.rub = 'Personnalisée'; } if (String(settings.vbCol || '').toLowerCase() === '#d71920') settings.vbCol = '#0284c7'; try { store.set('atelier.settings', settings); } catch(e){} }
 if (!settings.moreFix149 && settings.moreTextStory === 'Plus d’infos sur notre site') settings.moreTextStory = 'Plus d’infos en description'; settings.moreFix149 = 1; /* version 149 : « Plus d’infos en description » par défaut en story */
@@ -4266,16 +4268,16 @@ function drawOvNarr(ctx, L, bottom){
   const wt = ovW(), sz = L.size, h = Math.round(sz * 1.16), ZC = zoneX().cx, col = ACC(), white = settings.narrBg === 'blanc', a = Math.max(0.3, Math.min(1, +settings.narrOp || 1));
   let y = Math.round(bottom - h * L.lines.length); const top = y; ctx.font = `${wt} ${sz}px ${OVF}`;
   const G = L.lines.map((l, i) => { const tw = ovTw(ctx, l.str, sz), pad = Math.round(sz * 0.2), x = Math.round(ZC - tw / 2 - pad);
-    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = white ? '#fff' : col; rBand(ctx, x, y, Math.round(tw + 2 * pad), h + (i < L.lines.length - 1 ? 1 : 0), h); ctx.restore();
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#000'; rBand(ctx, x, y, Math.round(tw + 2 * pad), h + (i < L.lines.length - 1 ? 1 : 0), h); ctx.restore();
     const g = { t:l.str, x, y, pad }; y += h; return g; });
-  const cap = capH(ctx, sz), tr = OV_TR * sz; ctx.fillStyle = white ? col : '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const cap = capH(ctx, sz), tr = OV_TR * sz; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   G.forEach(g => { const by = g.y + Math.round((h + cap) / 2); let acc = ''; [...g.t].forEach((c, k) => { ctx.fillText(c, g.x + g.pad + ctx.measureText(acc).width + tr * k, by); acc += c; }); });
   return top;
 }
 function layoutNarr(ctx, s){ if (ovNarrOn()) return layoutOvNarr(ctx, s); const k = narrSz(), mx = k > 1.001 ? (k >= 1.7 ? 5 : 4) : 3; return Object.assign({ max:mx }, fitRich(ctx, s.text, s.hl, 700, Math.round(50 * k / 2) * 2, Math.min(42, Math.round(42 * k)), mx, Math.min(k > 1 ? Math.round(740 + Math.min(200, (k - 1) * 400)) : 740, zoneTextW(Math.round(50 * k / 2) * 2)))); }
 function bandCols(bg, op){ const dark = bg !== 'blanc', a = Math.max(0.3, Math.min(1, +op || 1)); return { fill:dark ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`, ink:dark ? '#fff' : '#000', key:dark ? lightAcc() : ACC() }; }
 function titleCols(){ return story() ? bandCols(settings.storyBg, settings.storyOp) : bandCols(settings.oneBg, settings.oneOp); }
-function narrCols(){ return bandCols(settings.narrBg, settings.narrOp); }
+function narrCols(){ return bandCols('noir', settings.narrOp); }
 /* bandes empilées sans espace, une par ligne ; renvoie le haut du bloc */
 function drawBands(ctx, L, bottom, lhK, weight, cols){
   const bh = Math.round(L.size * lhK), pad = Math.round(L.size * 0.30);
@@ -4357,7 +4359,7 @@ function drawOverlay(ctx, p, bottom){
   G.forEach(({ r, x, y, h, pad, white }) => { ctx.save(); tilt(r);
     ctx.font = `${wt} ${r.s}px ${OVF}`;
     const tr = OV_TR * r.s, cap = capH(ctx, r.s), by = y + Math.round((h + cap) / 2), ch = [...r.t]; let acc = '';
-    ctx.fillStyle = white ? col : '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = white ? (settings.ovInk === 'noir' ? '#000' : col) : '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ch.forEach((c, k) => { ctx.fillText(c, x + pad + ctx.measureText(acc).width + tr * k, by); acc += c; }); /* approche serrée, crénage conservé */
     ctx.restore();
   });
@@ -7789,7 +7791,7 @@ function ovUI(){
   const lab = id => $(id) && $(id).closest('label'), bgW = $('bgSeg') && $('bgSeg').parentElement;
   [lab('theme'), lab('hl'), bgW, lab('bgOp'), $('tsWrap')].forEach(el => el && el.classList.toggle('ovHide', on));
   document.documentElement.style.setProperty('--ovc', ACC());
-  $('ovLaySeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === settings.ovLay));
+  $('ovLaySeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === settings.ovLay)); { const k = $('ovInkSeg'); if (k) k.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (settings.ovInk === 'noir' ? 'noir' : 'theme'))); } /* version 262 */
   $('ovWSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === ovW()));
   const a = ovK(settings.ovAccSz), t = ovK(settings.ovTitSz);
   $('ovAccSz').value = Math.round(a * 100); $('cOvA').textContent = `${Math.round(a * 100)} %`;
@@ -7800,6 +7802,7 @@ function ovUI(){
   { const bn = document.querySelector('#narrBgSeg [data-v=noir]'); if (bn){ const t = ovNarrOn() ? 'Couleur' : 'Noir'; if (bn.textContent !== t) bn.textContent = t; } }
 }
 $('tStyleSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings[story() ? 'tStyleStory' : wap() ? 'tStyleWa' : 'tStyle'] = b.dataset.v; saveSettings(); ovUI(); redraw(); });
+$('ovInkSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.ovInk = b.dataset.v; saveSettings(); ovUI(); redraw(); }); /* version 262 : texte des fonds blancs du titre en couleur du thème ou en noir */
 $('ovLaySeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.ovLay = b.dataset.v; if (!car() && pages[sel]) pages[sel].ovFlip = []; saveSettings(); ovUI(); redraw(); });
 $('ovWSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.ovW = +b.dataset.v; saveSettings(); ovUI(); redraw(); });
 $('ovAccSz').addEventListener('input', e => { settings.ovAccSz = parseInt(e.target.value, 10) / 100; saveSettings(); ovUI(); redraw(); });
@@ -13379,5 +13382,6 @@ html.sh,body.sh{background:#4D4D4D linear-gradient(165deg,#555555 0%,#4D4D4D 55%
 #shTop #shMode::after,#shTop #qtChip::after,#shTop #evChip::after,#shTop #shGear::after,#shTop #shSnd::after,#shTop #shTl::after{content:'';position:absolute;left:-2px;right:-2px;top:-6px;bottom:-6px}
 #qtChip .qtZap{color:transparent!important;text-shadow:0 0 0 #006B6B}
 #sh.side #pvBar #pvPlay::before,#sh.side #shDl::before{font-size:25px;width:30px;height:30px;line-height:30px}
+div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujours sur fond noir */
 </style>
 <script>/* fonctionnement sans réseau */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1')){addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}})}</script></body></html>
