@@ -1499,7 +1499,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 258</p>
+      <p class="ver">Atelier Instantané · version 259</p>
     </div>
   </div>
 </div>
@@ -3445,12 +3445,12 @@ const CONSIGNES_DEFAUT = `Je suis journaliste en Guyane, basé à Saint-Laurent-
 FORME
 - Jamais de tiret cadratin ni de demi-cadratin.
 - Pas de titre en question, pas de jeu de mots, pas de point d’exclamation.`;
-const defaults = { name:"Instantané d'Éric Léon", place:'St-Laurent-du-Maroni', placeOther:'', showPlace:true, showDate:true, date:today(), format:'3:4', rub:'Personnalisée', accent:'#0284c7',
+const defaults = { name:"Instantané d'Éric Léon", place:'St-Laurent-du-Maroni', placeOther:'', showPlace:true, showDate:true, date:today(), format:'3:4', rub:'Personnalisée', accent:'#d71920',
   kick:false, swipe:true, logo:true, end:false, endTitle:'Article complet sur notre site', endSub:'Lien en description', capSig:'Journaliste : Eric Léon', guides:false, mode:'carrousel',
   more:true, moreText:'Plus d’infos en description', moreStory:true, moreTextStory:'Plus d’infos en description',
   oneBg:'noir', oneOp:1, storyBg:'blanc', storyOp:1, narrBg:'noir', narrOp:1,
   tStyle:'bandes', tStyleStory:'overlay', ovLay:'acc', ovW:600, ovAccSz:1, ovTitSz:1, ovLh:1 }; /* version 116 : style de titre « Overlay » */
-const settings = Object.assign({}, defaults, store.get('atelier.settings') || {}); if (!settings.reg257){ settings.place = 'St-Laurent-du-Maroni'; settings.placeOther = ''; settings.showPlace = true; settings.narrBg = 'noir'; const g = Object.assign({}, settings.sig || {}); if (!String(g.l2 || '').trim()) g.l2 = 'Eric Léon'; settings.sig = g; if (settings.endPh != null && !String(settings.endPh).trim()) settings.endPh = null; settings.reg257 = true; } /* version 257 : St-Laurent-du-Maroni par défaut (Iracoubo retiré), sous-titres en blanc sur fond, Eric Léon sous la signature animée */
+const settings = Object.assign({}, defaults, store.get('atelier.settings') || {}); if (!settings.reg257){ settings.place = 'St-Laurent-du-Maroni'; settings.placeOther = ''; settings.showPlace = true; settings.narrBg = 'noir'; const g = Object.assign({}, settings.sig || {}); if (!String(g.l2 || '').trim()) g.l2 = 'Eric Léon'; settings.sig = g; if (settings.endPh != null && !String(settings.endPh).trim()) settings.endPh = null; settings.reg257 = true; } if (!settings.reg259){ settings.accent = '#d71920'; settings.rub = 'Personnalisée'; settings.vbCol = '#d71920'; settings.defBleu = true; settings.reg259 = true; } /* version 259 : couleur du thème rouge par défaut (demande d’Eric) */ /* version 257 : St-Laurent-du-Maroni par défaut (Iracoubo retiré), sous-titres en blanc sur fond, Eric Léon sous la signature animée */
 /* version 176 : bleu clair par défaut à la place du rouge (choix d’Eric) ; un réglage resté sur le rouge d’origine est remplacé une seule fois */
 if (!settings.defBleu){ settings.defBleu = true; if (String(settings.accent || '').toLowerCase() === '#d71920'){ settings.accent = '#0284c7'; settings.rub = 'Personnalisée'; } if (String(settings.vbCol || '').toLowerCase() === '#d71920') settings.vbCol = '#0284c7'; try { store.set('atelier.settings', settings); } catch(e){} }
 if (!settings.moreFix149 && settings.moreTextStory === 'Plus d’infos sur notre site') settings.moreTextStory = 'Plus d’infos en description'; settings.moreFix149 = 1; /* version 149 : « Plus d’infos en description » par défaut en story */
@@ -3460,7 +3460,7 @@ if (!settings.consignesInit){ if (!String(settings.consignes || '').trim()) sett
 if (!['carrousel','oneshot','story','verbatim','whatsapp'].includes(settings.mode)) settings.mode = 'carrousel';
 
 /* couleur commune : une seule couleur pilote lieu, thématique, mots-clés, étiquette, liseré et page de fin */
-const ACC_UI = () => /^#[0-9a-f]{6}$/i.test(settings.accent || '') ? settings.accent : '#0284c7'; /* couleur de rubrique de l’atelier (interface) */
+const ACC_UI = () => /^#[0-9a-f]{6}$/i.test(settings.accent || '') ? settings.accent : '#d71920'; /* version 259 : rouge par défaut ; couleur de rubrique de l’atelier (interface) */
 let ACC_VB = false; /* version 43 : onglet Verbatim, tout le visuel (couverture comprise) prend la couleur du verbatim */
 const ACC = () => { try { if (ACC_VB || mode === 'verbatim') return vbColor(); } catch(e){} return ACC_UI(); };
 function hexRgb(h){ const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
@@ -9378,7 +9378,7 @@ function vbYK(){ return vb34() ? 'y34' : 'y'; }
 function vbGTop(){ return vb34() ? VB_GTOP34 : VB_GTOP; }
 function vbCfg(p){ const c = Object.assign({ t:'', hl:'', n:'', fn:'', op:null, y:null, y34:null, sz:null }, (p && p.verb) || {}); ['t', 'hl', 'n', 'fn'].forEach(k => { c[k] = String(c[k] || ''); }); return c; }
 function vbStyle(){ const v = pages[0] && pages[0].vst; return ['A', 'B', 'C'].includes(v) ? v : 'A'; }
-const VB_COL0 = '#0284c7'; /* version 38 : rouge par défaut, avec le blanc et le noir ; la dernière couleur choisie est gardée pour les séries suivantes */
+const VB_COL0 = '#d71920'; /* version 259 : rouge */ /* version 38 : rouge par défaut, avec le blanc et le noir ; la dernière couleur choisie est gardée pour les séries suivantes */
 function vbColor(){ const ok = c => /^#[0-9a-f]{6}$/i.test(c || ''); const c = pages[0] && pages[0].vcol; return ok(c) ? c : ok(settings.vbCol) ? settings.vbCol : VB_COL0; }
 function vbSetColor(c){ if (!vb() || !pages[0]) return; pages[0].vcol = c; settings.vbCol = c; saveSettings(); vbUI(); buildStrip(); redraw(); scheduleSave(); }
 function vbLight(hex){ const [h, s, l] = rgbHsl(hexRgb(hex)); return l >= 0.68 ? hex : hslHex(h, Math.min(1, s + 0.25), 0.71); } /* couleur éclaircie sur fond sombre */
@@ -13306,6 +13306,10 @@ html.sh,body.sh{background:
 #shMain .hint,#shMain #pvBar .note,#shLiveBox small{color:#3A463D}
 #shMain .thumb.add{background:rgba(31,118,85,.07);border-color:rgba(31,118,85,.40);color:#1F7655}
 #sh.side .preview-wrap > button::after,#sh.side #pvBar button::after,#sh.side #fit::after{color:#26332B!important;text-shadow:none!important}
+/* version 259 : boutons ronds de l’aperçu en vert sapin, pour se détacher du fond clair (la lecture et le téléchargement restent dorés) */
+#sh.side #fit,#sh.side #shBlur,#sh.side #shGuide,#sh.side #shCut,#sh.side #shTl2,#sh.side #shFrise,#shSnd,#shTl{background:linear-gradient(145deg,#2C8C64,#17603F)!important;border:1px solid rgba(255,255,255,.6)!important;color:#fff!important}
+#sh.side #fit,#sh.side #shBlur,#sh.side #shGuide,#sh.side #shCut,#sh.side #shFrise,#shSnd{box-shadow:0 3px 8px rgba(23,96,63,.30),inset 0 1px rgba(255,255,255,.35)}
+#sh.side #fit.bad{background:linear-gradient(145deg,#F2C14E,#D99A1E)!important;color:#3A2A00!important}
 #shDrawer{background:var(--ui-drawer),rgba(17,74,53,.86)}
 #shLiveBox{background:#145238}
 .overlay .sheet{background:#155B41 var(--ui-bg)}
