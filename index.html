@@ -1499,7 +1499,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 260</p>
+      <p class="ver">Atelier Instantané · version 261</p>
     </div>
   </div>
 </div>
@@ -11701,7 +11701,7 @@ ${articleText() || tit}`;
   { const ec = document.createElement('button'); ec.type = 'button'; ec.id = 'evChip'; ec.setAttribute('aria-label', 'Événement : ouvrir le réglage'); ec.innerHTML = '<span>Événement</span><i aria-hidden="true"></i>'; /* version 241 : le texte d’abord, le point ensuite (demande d’Eric) */ /* version 239 : raccourci vers le réglage Événement (volet Texte), point de couleur quand il est actif */
     (tag || $('shMode')).after(ec);
     ec.onclick = () => { if (tool !== 'texte' || state === 'closed') open('texte'); setTimeout(() => { try { window.evOpenSec && window.evOpenSec(); } catch(e){} }, 80); }; }
-  { const qc = document.createElement('button'); qc.type = 'button'; qc.id = 'qtChip'; qc.setAttribute('aria-label', 'Titre rapide : coller l’accroche et le titre proposés par votre IA'); qc.textContent = 'Titre ⚡'; /* version 240 : titre rapide */
+  { const qc = document.createElement('button'); qc.type = 'button'; qc.id = 'qtChip'; qc.setAttribute('aria-label', 'Titre rapide : coller l’accroche et le titre proposés par votre IA'); qc.innerHTML = 'Titre <span class="qtZap">⚡</span>'; /* version 240 : titre rapide */
     $('evChip').after(qc); qc.onclick = () => { try { window.qtOpen && window.qtOpen(); } catch(e){} }; }
   { const bar = $('shTop'); let busy = false; /* version 244 : la barre se règle selon la place disponible */
     const fit = () => { if (busy) return; busy = true; try { bar.classList.remove('evT1', 'evT2'); const over = () => bar.scrollWidth > bar.clientWidth + 1;
@@ -13373,5 +13373,11 @@ html.sh,body.sh{background:#666666 linear-gradient(165deg,#707070 0%,#666666 55%
 #shTools{border-top:2px solid #FFFFFF!important}
 html.sh,body.sh{background:#4D4D4D linear-gradient(165deg,#555555 0%,#4D4D4D 55%,#454545 100%) fixed}
 #bigView{background:#4D4D4D}
+/* version 261 : barre du haut à 34 px (zone de toucher conservée), éclair de « Titre » couleur du texte, icônes Lire et Télécharger agrandies */
+#shTop #shMode,#shTop #qtChip,#shTop #evChip,#shTop #shSnd,#shTop #shTl{height:34px!important;min-height:34px!important;position:relative}
+#shTop #shGear{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;position:relative}
+#shTop #shMode::after,#shTop #qtChip::after,#shTop #evChip::after,#shTop #shGear::after,#shTop #shSnd::after,#shTop #shTl::after{content:'';position:absolute;left:-2px;right:-2px;top:-6px;bottom:-6px}
+#qtChip .qtZap{color:transparent!important;text-shadow:0 0 0 #006B6B}
+#sh.side #pvBar #pvPlay::before,#sh.side #shDl::before{font-size:25px;width:30px;height:30px;line-height:30px}
 </style>
 <script>/* fonctionnement sans réseau */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1')){addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}})}</script></body></html>
