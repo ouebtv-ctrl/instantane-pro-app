@@ -1500,7 +1500,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 262</p>
+      <p class="ver">Atelier Instantané · version 263</p>
     </div>
   </div>
 </div>
@@ -3449,9 +3449,10 @@ FORME
 const defaults = { name:"Instantané d'Éric Léon", place:'St-Laurent-du-Maroni', placeOther:'', showPlace:true, showDate:true, date:today(), format:'3:4', rub:'Personnalisée', accent:'#3384a3',
   kick:false, swipe:true, logo:true, end:false, endTitle:'Article complet sur notre site', endSub:'Lien en description', capSig:'Journaliste : Eric Léon', guides:false, mode:'carrousel',
   more:true, moreText:'Plus d’infos en description', moreStory:true, moreTextStory:'Plus d’infos en description',
-  oneBg:'noir', oneOp:1, storyBg:'blanc', storyOp:1, narrBg:'noir', narrOp:.55,
+  oneBg:'noir', oneOp:1, storyBg:'blanc', storyOp:1, narrBg:'noir', narrOp:.45,
   tStyle:'overlay', tStyleStory:'overlay', ovLay:'inv', ovW:600, ovAccSz:1, ovTitSz:1, ovLh:1 }; /* version 116 : style de titre « Overlay » */
-const settings = Object.assign({}, defaults, store.get('atelier.settings') || {}); if (!settings.reg257){ settings.place = 'St-Laurent-du-Maroni'; settings.placeOther = ''; settings.showPlace = true; settings.narrBg = 'noir'; const g = Object.assign({}, settings.sig || {}); if (!String(g.l2 || '').trim()) g.l2 = 'Eric Léon'; settings.sig = g; if (settings.endPh != null && !String(settings.endPh).trim()) settings.endPh = null; settings.reg257 = true; } if (!settings.reg259){ settings.accent = '#d71920'; settings.rub = 'Personnalisée'; settings.vbCol = '#d71920'; settings.defBleu = true; settings.reg259 = true; } if (!settings.reg262){ settings.narrBg = 'noir'; settings.narrOp = .55; settings.tStyle = 'overlay'; settings.tStyleStory = 'overlay'; settings.tStyleWa = 'overlay'; settings.ovLay = 'inv'; settings.reg262 = true; } /* version 262 : overlay inversé par défaut (accroche sur fond couleur, titre sur fond blanc), sous-titres narratifs en blanc sur noir à 55 % quel que soit le thème */
+const settings = Object.assign({}, defaults, store.get('atelier.settings') || {}); if (!settings.reg257){ settings.place = 'St-Laurent-du-Maroni'; settings.placeOther = ''; settings.showPlace = true; settings.narrBg = 'noir'; const g = Object.assign({}, settings.sig || {}); if (!String(g.l2 || '').trim()) g.l2 = 'Eric Léon'; settings.sig = g; if (settings.endPh != null && !String(settings.endPh).trim()) settings.endPh = null; settings.reg257 = true; } if (!settings.reg259){ settings.accent = '#d71920'; settings.rub = 'Personnalisée'; settings.vbCol = '#d71920'; settings.defBleu = true; settings.reg259 = true; } if (!settings.reg263){ settings.narrOp = .45; settings.reg263 = true; } /* version 263 : fond des sous-titres à 45 % */
+if (!settings.reg262){ settings.narrBg = 'noir'; settings.narrOp = .45; settings.tStyle = 'overlay'; settings.tStyleStory = 'overlay'; settings.tStyleWa = 'overlay'; settings.ovLay = 'inv'; settings.reg262 = true; } /* version 262 : overlay inversé par défaut (accroche sur fond couleur, titre sur fond blanc), sous-titres narratifs en blanc sur noir à 55 % quel que soit le thème */
 if (!settings.reg260){ settings.accent = '#3384a3'; settings.rub = 'Personnalisée'; settings.vbCol = '#3384a3'; settings.defBleu = true; settings.reg260 = true; } /* version 260 : couleur du thème sarcelle #3384A3 par défaut */ /* version 259 : couleur du thème rouge par défaut (demande d’Eric) */ /* version 257 : St-Laurent-du-Maroni par défaut (Iracoubo retiré), sous-titres en blanc sur fond, Eric Léon sous la signature animée */
 /* version 176 : bleu clair par défaut à la place du rouge (choix d’Eric) ; un réglage resté sur le rouge d’origine est remplacé une seule fois */
 if (!settings.defBleu){ settings.defBleu = true; if (String(settings.accent || '').toLowerCase() === '#d71920'){ settings.accent = '#0284c7'; settings.rub = 'Personnalisée'; } if (String(settings.vbCol || '').toLowerCase() === '#d71920') settings.vbCol = '#0284c7'; try { store.set('atelier.settings', settings); } catch(e){} }
