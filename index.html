@@ -1499,7 +1499,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 257</p>
+      <p class="ver">Atelier Instantané · version 258</p>
     </div>
   </div>
 </div>
@@ -13295,13 +13295,17 @@ body.homeOn{overflow:hidden}
   --ui-glass-sh:inset 0 1px rgba(255,255,255,.42),0 4px 14px rgba(0,0,0,.20);
   --ui-red-line:2px solid rgba(242,201,76,.85);
 }
+/* version 258 : fond très clair, entre blanc et jaune (ivoire), demandé par Eric ; boutons, barre du haut et tiroir inchangés */
 html.sh,body.sh{background:
-  radial-gradient(circle,rgba(255,255,255,.15) 0 1.3px,transparent 2px) 0 0/31px 31px fixed,
-  radial-gradient(circle,rgba(255,255,255,.09) 0 1px,transparent 1.7px) 11px 17px/47px 47px fixed,
-  radial-gradient(120% 60% at 100% 0%,rgba(214,54,62,.36) 0%,rgba(214,54,62,0) 58%) fixed,
-  radial-gradient(90% 55% at 0% 100%,rgba(242,196,76,.18) 0%,rgba(242,196,76,0) 60%) fixed,
-  #155B41 var(--ui-bg) fixed}
-#bigView{background:#155B41 var(--ui-bg)}
+  radial-gradient(120% 60% at 100% 0%,rgba(242,201,76,.16) 0%,rgba(242,201,76,0) 60%) fixed,
+  radial-gradient(90% 55% at 0% 100%,rgba(199,50,60,.06) 0%,rgba(199,50,60,0) 60%) fixed,
+  #FBF6EA linear-gradient(165deg,#FFFDF7 0%,#FBF6EA 55%,#F5EDDA 100%) fixed}
+#bigView{background:#FBF6EA linear-gradient(165deg,#FFFDF7 0%,#FBF6EA 55%,#F5EDDA 100%)}
+/* textes posés sur le fond clair : encre foncée, pour rester lisibles */
+#shMain{--ink:#26332B;--muted:#4A574D;color:#26332B}
+#shMain .hint,#shMain #pvBar .note,#shLiveBox small{color:#3A463D}
+#shMain .thumb.add{background:rgba(31,118,85,.07);border-color:rgba(31,118,85,.40);color:#1F7655}
+#sh.side .preview-wrap > button::after,#sh.side #pvBar button::after,#sh.side #fit::after{color:#26332B!important;text-shadow:none!important}
 #shDrawer{background:var(--ui-drawer),rgba(17,74,53,.86)}
 #shLiveBox{background:#145238}
 .overlay .sheet{background:#155B41 var(--ui-bg)}
