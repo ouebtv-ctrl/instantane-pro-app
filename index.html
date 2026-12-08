@@ -1499,7 +1499,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 255</p>
+      <p class="ver">Atelier Instantané · version 257</p>
     </div>
   </div>
 </div>
@@ -3448,9 +3448,9 @@ FORME
 const defaults = { name:"Instantané d'Éric Léon", place:'St-Laurent-du-Maroni', placeOther:'', showPlace:true, showDate:true, date:today(), format:'3:4', rub:'Personnalisée', accent:'#0284c7',
   kick:false, swipe:true, logo:true, end:false, endTitle:'Article complet sur notre site', endSub:'Lien en description', capSig:'Journaliste : Eric Léon', guides:false, mode:'carrousel',
   more:true, moreText:'Plus d’infos en description', moreStory:true, moreTextStory:'Plus d’infos en description',
-  oneBg:'noir', oneOp:1, storyBg:'blanc', storyOp:1, narrBg:'blanc', narrOp:1,
+  oneBg:'noir', oneOp:1, storyBg:'blanc', storyOp:1, narrBg:'noir', narrOp:1,
   tStyle:'bandes', tStyleStory:'overlay', ovLay:'acc', ovW:600, ovAccSz:1, ovTitSz:1, ovLh:1 }; /* version 116 : style de titre « Overlay » */
-const settings = Object.assign({}, defaults, store.get('atelier.settings') || {});
+const settings = Object.assign({}, defaults, store.get('atelier.settings') || {}); if (!settings.reg257){ settings.place = 'St-Laurent-du-Maroni'; settings.placeOther = ''; settings.showPlace = true; settings.narrBg = 'noir'; const g = Object.assign({}, settings.sig || {}); if (!String(g.l2 || '').trim()) g.l2 = 'Eric Léon'; settings.sig = g; if (settings.endPh != null && !String(settings.endPh).trim()) settings.endPh = null; settings.reg257 = true; } /* version 257 : St-Laurent-du-Maroni par défaut (Iracoubo retiré), sous-titres en blanc sur fond, Eric Léon sous la signature animée */
 /* version 176 : bleu clair par défaut à la place du rouge (choix d’Eric) ; un réglage resté sur le rouge d’origine est remplacé une seule fois */
 if (!settings.defBleu){ settings.defBleu = true; if (String(settings.accent || '').toLowerCase() === '#d71920'){ settings.accent = '#0284c7'; settings.rub = 'Personnalisée'; } if (String(settings.vbCol || '').toLowerCase() === '#d71920') settings.vbCol = '#0284c7'; try { store.set('atelier.settings', settings); } catch(e){} }
 if (!settings.moreFix149 && settings.moreTextStory === 'Plus d’infos sur notre site') settings.moreTextStory = 'Plus d’infos en description'; settings.moreFix149 = 1; /* version 149 : « Plus d’infos en description » par défaut en story */
@@ -3492,7 +3492,7 @@ function blankCar(i){
 function blankOne(){ return { img:null, blob:null, url:null, neutral:1, cx:.5, cy:.5, zoom:1, theme:'Actualité', text:'Le titre de l’information tient sur trois lignes, avec ses mots clés en couleur', hl:'mots clés', narr:[], dy:0, credit:'', alt:'', blurs:[] }; }
 /* version 37 : onglet Verbatim, page 1 = couverture (thématique et titre, masquable), pages suivantes = un verbatim chacune */
 function blankVb(i){ return { img:null, blob:null, url:null, neutral:(i || 1) % 5, cx:.5, cy:.5, zoom:1, credit:'', alt:'', blurs:[], verb:{ t:'La citation exacte, mot pour mot, jusqu’à 220 caractères.', hl:'', n:'Prénom NOM', fn:'Fonction', op:null, y:null } }; }
-function blankVbPages(){ const a = [blankOne(), blankVb(1)]; let f = null; try { f = settings.vbFmt; } catch(e){} if (f === '34') a[0].vfmt = '34'; return a; } /* version 40 : le dernier format choisi */
+function blankVbPages(){ const a = [blankOne(), blankVb(1)]; let f = null; try { f = settings.vbFmt; } catch(e){} if (f === '34') a[0].vfmt = '34'; return a; } /* version 257 : les textes d’indication des pages neuves s’effacent dès qu’on touche le champ (demande d’Eric) */ const HINT_TXT = (() => { const S = new Set(), add = o => { if (!o || typeof o !== 'object') return; for (const k in o){ const v = o[k]; if (typeof v === 'string'){ if (v.trim().length > 6) S.add(v.trim()); } else if (v && typeof v === 'object' && !(typeof Blob !== 'undefined' && v instanceof Blob)) add(v); } }; try { [0, 1, 2, 3, 4].forEach(i => add(blankCar(i))); add(blankOne()); add(blankVb(1)); } catch(e){} return S; })(); document.addEventListener('focusin', e => { const el = e.target; if (!el || !(el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search)?$/.test(el.getAttribute('type') || '')))) return; const v = String(el.value || '').trim(); if (!v) return; const ls = v.split('\n').map(x => x.trim()).filter(Boolean); if (HINT_TXT.has(v) || ls.every(x => HINT_TXT.has(x))){ el.value = ''; el.dispatchEvent(new Event('input', { bubbles:true })); el.dispatchEvent(new Event('change', { bubbles:true })); } }, true); /* version 40 : le dernier format choisi */
 const VB_MAX = 21, VB_MAXC = 220; /* couverture + 20 verbatims ; 220 caractères au plus par verbatim (validé par Eric) */
 function maxPages(){ return mode === 'verbatim' ? VB_MAX : 10; }
 const work = {
@@ -4534,6 +4534,7 @@ function renderOne0(ctx, p){
     ctx.fillStyle = g; ctx.fillRect(0, gTop, W, H - gTop);
     if (settings.logo) cornerLogo(ctx, rsLogoR(p, W - G.logoR), 56 + T, 112);
     if ((LAYER === 'base' && story() && storyD() > 0) || (VB_COVER && FILM)) STAMP = { T }; /* version 48 : story vidéo, film, photo animée et couverture des verbatims enchaînés : lieu et date en tiroir */
+    else if (PV && evPv && !playing && ctx === sctx && evCfg().lines.length) ctx.drawImage(evLayer(), 0, 0); /* version 256 : réglage de l’événement en cours : l’aperçu le montre à la place du lieu et de la date */
     else drawCartouches(ctx, T);
     drawCredit(ctx, p);
   }
@@ -11188,12 +11189,12 @@ addEventListener('resize', () => setTimeout(() => { try { addUI(); } catch(e){} 
    arrivée en montée douce et fondu ; barre de 12 px dans la couleur de la thématique ; intitulé blanc extra-gras, lignes suivantes dans la couleur de la thématique éclaircie ; double ombre portée.
    Formulaire Événement dans Texte, sous « Rubrique, lieu et date », et bouton « Événement » en haut ; réglage commun à tous les sujets ; jamais sur les images fixes. */
 var EV_UNTIL = new Date(2026, 11, 5, 20, 0).getTime(), EV_MAX = 5, EV_LIM = [24, 28], EV_A = 6, EV_B = 6, EV_GAP = 0.1, EV_BAR = 12, EV_BGAP = 14, EV_LH = 35, EV_LH2 = 32, EV_IN = 0.45, EV_OUT = 0.45, EV_PER = 20, EV_SHOW = 7;
-function evWin(){ const n = Date.now(); return n >= new Date(2026, 11, 4, 0, 0).getTime() && n < EV_UNTIL; }
-if (!settings.ev || !Array.isArray(settings.ev.lines)) settings.ev = evWin() ? { on:true, lines:['Retour des ancêtres :', 'Kali’na et Arawak'], mode:'long', size:100, until:EV_UNTIL } : { on:false, lines:['', ''], mode:'long', size:100 };
+function evWin(){ return false; } /* version 257 : plus d’événement d’office */
+if (!settings.ev || !Array.isArray(settings.ev.lines)) settings.ev = { on:false, lines:['', ''], mode:'long', size:85 }; if (!settings.ev257){ if (settings.ev.lines.some(l => /Retour des ancêtres|Kali’na/.test(String(l || '')))){ settings.ev.lines = ['', '']; settings.ev.on = false; delete settings.ev.until; } settings.ev.size = 85; settings.ev257 = true; } /* version 257 : textes du 4 décembre retirés ; taille de l’événement à 85 % par défaut */
 function evCfg(){
   const e = settings.ev || {}, lines = (e.lines || []).map(l => String(l || '').trim().replace(/ ([:;!?])/g, '\u00a0$1')).filter(Boolean).slice(0, EV_MAX);
   const live = !e.until || Date.now() < e.until;
-  return { on:!!e.on && live && lines.length > 0, lines, mode:e.mode === 'inter' ? 'inter' : 'long', k:Math.max(0.8, Math.min(1.3, (+e.size || 100) / 100)) };
+  return { on:!!e.on && live && lines.length > 0, lines, mode:e.mode === 'inter' ? 'inter' : 'long', k:Math.max(0.8, Math.min(1.3, (+e.size || 85) / 100)) };
 }
 function evMix(hex, k){ const n = parseInt(String(hex).slice(1), 16) || 0, r = n >> 16, g = (n >> 8) & 255, b = n & 255, m = v => Math.round(v + (255 - v) * k); return `rgb(${m(r)},${m(g)},${m(b)})`; }
 let evCache = null;
@@ -11239,10 +11240,10 @@ function evK(t, E){
 /* version 255 : pendant le réglage de l’événement (section « Événement » touchée), l’aperçu fixe le montre à la place du lieu et de la date,
    pour voir tout de suite l’effet de la taille ou du texte ; on revient à l’aperçu habituel dès qu’on touche un autre réglage ou qu’on lance la lecture */
 let evPv = false;
-{ const sec = $('evSec'); const go = e => { const t = e.target; if (!(t instanceof Element) || t === stage) return; const inEv = !!(sec && sec.contains(t)); if (inEv === evPv) return; evPv = inEv; try { redraw(); } catch(_){} };
+{ const sec = $('evSec'); const go = e => { const t = e.target; if (!(t instanceof Element) || t === stage) return; const inEv = ['evSec', 'evFields', 'evLines', 'evAdd', 'evMode', 'evSize', 'evOn', 'evNote'].some(id => { const n = $(id); return !!(n && n.contains(t)); }); /* version 256 : les réglages sont déplacés hors de la section à l’affichage */ if (inEv === evPv) return; evPv = inEv; try { redraw(); } catch(_){} };
   ['pointerdown', 'focusin'].forEach(k => document.addEventListener(k, go, true)); }
 { const _sa2 = stampAt; stampAt = function(ctx, S, t, k, E){
-    if (PV && evPv && S && !(t > 0)){ const c = evCfg(); if (c.lines.length){ const a = k === undefined ? 1 : Math.max(0, Math.min(1, k)); swipePaint(ctx, evLayer(), 'in', 1, ctx.globalAlpha * a); return; } }
+    if (evPv && S && !playing && (PV || ctx === sctx)){ /* version 256 : aussi quand l’aperçu montre une vidéo à l’arrêt (dessinée hors PV) */ const c = evCfg(); if (c.lines.length){ const a = k === undefined ? 1 : Math.max(0, Math.min(1, k)); swipePaint(ctx, evLayer(), 'in', 1, ctx.globalAlpha * a); return; } }
     _sa2(ctx, S, t, k, E); if (!S || !evCfg().on) return;
     const a = k === undefined ? 1 : Math.max(0, Math.min(1, k)), ph = evPh(t, E); if (!ph || a <= 0.003) return; /* version 251 : balayage doux */
     swipePaint(ctx, evLayer(), ph[0], ph[1], ctx.globalAlpha * a);
@@ -13280,4 +13281,33 @@ body.homeOn{overflow:hidden}
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
+<style>/* version 257 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}
+/* ===== version 257 : thème de Noël, demandé par Eric (interface seulement ; les visuels exportés ne changent pas) ===== */
+:root{
+  --ui-bg:linear-gradient(160deg,#1F7655 0%,#155B41 48%,#0D3C2B 100%);
+  --ui-bar:linear-gradient(120deg,#C7323C,#8E1D27);
+  --ui-head:linear-gradient(115deg,#B82D36,#811A23);
+  --ui-tools:rgba(11,54,38,.94);
+  --ui-solid:#124B36;
+  --ui-drawer:linear-gradient(140deg,rgba(255,255,255,.14),rgba(255,255,255,.03));
+  --ui-glass:linear-gradient(135deg,rgba(255,255,255,.27),rgba(226,70,78,.13));
+  --ui-glass-line:rgba(255,255,255,.46);
+  --ui-glass-sh:inset 0 1px rgba(255,255,255,.42),0 4px 14px rgba(0,0,0,.20);
+  --ui-red-line:2px solid rgba(242,201,76,.85);
+}
+html.sh,body.sh{background:
+  radial-gradient(circle,rgba(255,255,255,.15) 0 1.3px,transparent 2px) 0 0/31px 31px fixed,
+  radial-gradient(circle,rgba(255,255,255,.09) 0 1px,transparent 1.7px) 11px 17px/47px 47px fixed,
+  radial-gradient(120% 60% at 100% 0%,rgba(214,54,62,.36) 0%,rgba(214,54,62,0) 58%) fixed,
+  radial-gradient(90% 55% at 0% 100%,rgba(242,196,76,.18) 0%,rgba(242,196,76,0) 60%) fixed,
+  #155B41 var(--ui-bg) fixed}
+#bigView{background:#155B41 var(--ui-bg)}
+#shDrawer{background:var(--ui-drawer),rgba(17,74,53,.86)}
+#shLiveBox{background:#145238}
+.overlay .sheet{background:#155B41 var(--ui-bg)}
+.filmTop{background:rgba(18,75,54,.97)}
+#shModes{background:rgba(16,66,47,.93);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#shGear,#shMode,#pgCount,.axH,#shModes .modes button,#bigView button:not(.primary),#shDrawer .shHead button{-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%)}
+#shDrawer button,#shDrawer .btn{-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%)}
+</style>
 <script>/* fonctionnement sans réseau */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1')){addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}})}</script></body></html>
