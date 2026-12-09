@@ -1122,6 +1122,12 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
               <label class="f">Fonction<input id="mSf" type="text" maxlength="70" placeholder="Fonction ou qualité"></label>
               <label class="f"><span class="row">Hauteur de ce synthé (à gauche : plus haut) <span class="count" id="cMsy"></span></span><input id="mSy" type="range" min="460" max="1680" step="10"></label>
               <div class="actions" id="mSyComW"><button id="mSyCom" class="small" type="button">Hauteur commune</button></div>
+              <div id="mItvBox" style="display:grid;gap:8px;margin-top:4px">
+                <span class="segLbl">Sous-titres de l’interview</span>
+                <p class="note" id="mItvInfo"></p>
+                <textarea id="mItvTxt" rows="4" placeholder="Collez ici le bloc de sous-titres préparé pour cette vidéo"></textarea>
+                <div class="actions"><button id="mItvOk" class="small primary" type="button">Placer les sous-titres</button><button id="mItvDel" class="small" type="button">Retirer les sous-titres</button></div>
+              </div>
             </div>
           </div>
           <label class="f" id="filmTrWrap">Transition pour arriver sur cette photo<select id="filmTrOne"><option value="auto">Comme le reste du film</option><option value="fondu">Fondu enchaîné</option><option value="noir">Fondu au noir</option><option value="gauche">Glissé vers la gauche</option><option value="droite">Glissé vers la droite</option><option value="coupe">Coupe franche</option><option value="zoom">Zoom traversant</option><option value="horloge">Fondu en horloge</option><option value="pousse">Poussée vers le haut</option><option value="page">Page tournée</option><option value="lamelles">Lamelles</option><option value="flash">Flash</option><option value="glitch">Glitch</option><option value="laser">Laser</option><option value="rotation">Rotation zoomée</option><option value="rideau">Rideau couleur</option></select></label>
@@ -1500,7 +1506,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 263</p>
+      <p class="ver">Atelier Instantané · version 264</p>
     </div>
   </div>
 </div>
@@ -5510,6 +5516,40 @@ function montSlides(){
   T.syn.forEach(({ k, a, b }) => { const S = montSynCanvas(pages[k]); if (S) slides[k].syn = Object.assign(S, { a, b }); });
   return slides;
 }
+/* version 264 : sous-titres d’interview. Chaque vignette d’interview garde ses sous-titres (p.itvSubs : a, b en secondes depuis le début du fichier d’origine, t le texte).
+   L’heure du fichier se déduit du début de l’extrait (vStart) : les coupes faites avant ou après le collage sont respectées, et ce qui est coupé ne s’affiche pas.
+   Style des sous-titres narratifs (blanc sur noir, opacité des sous-titres), un peu plus grand ; au-dessus du synthé de la vignette, et du titre tant qu’il est affiché. */
+const ITV_K = 1.22, ITV_FADE = 0.12; const itvCache = new Map();
+function itvList(p){ return p && Array.isArray(p.itvSubs) ? p.itvSubs : []; }
+function itvLayout(ctx, txt){
+  const key = txt + '|' + ovW() + '|' + narrSz(); let L = itvCache.get(key); if (L) return L;
+  const k = narrSz(), wt = ovW(), maxw = Math.min(900, zoneX().w - 40), min = 40; let sz = Math.round(54 * k * ITV_K / 2) * 2, lines;
+  for (;;){ ctx.font = `${wt} ${sz}px ${OVF}`; lines = ovWrap(ctx, txt, sz, maxw - 2 * Math.round(sz * 0.2)); if (lines.length <= 2 || sz <= min) break; sz -= 2; }
+  L = { size:sz, lines:lines.map(x => ({ str:x })), ov:true, max:2 }; if (itvCache.size > 400) itvCache.clear(); itvCache.set(key, L); return L;
+}
+function itvSubDraw(ctx, slides, t, cut){
+  const n = slides.length; let k = 0; while (k < n - 1 && t >= slides[k + 1].start) k++;
+  const sl = slides[k]; if (!sl || !sl.p || !sl.vid || !sl.itv) return; const L0 = itvList(sl.p); if (!L0.length) return;
+  const v0 = sl.p.vStart || 0, src = v0 + (t - sl.start); if (src < v0 || src > v0 + sl.dur) return;
+  const c = L0.find(x => src >= x.a && src < x.b); if (!c || !String(c.t || '').trim()) return;
+  const a = Math.min(1, (src - c.a) / ITV_FADE, (c.b - src) / ITV_FADE) * cut; if (a <= 0) return;
+  const L = itvLayout(ctx, String(c.t).trim()); let bottom = montSynY(); if (sl.syn){ const nm = String(sl.p.msn || '').trim(); let nn = 0; if (nm){ mx.font = f(800, 44); nn = synWrap(nm, zoneX().r - cartX() - 40).length; } bottom = sl.syn.cut - nn * Math.round(44 * 1.32) - 24; } /* au-dessus du nom et de la fonction */
+  if (montTitleA(slides, t) > 0.02){ try { bottom = Math.min(bottom, titleBlockTop(ctx, pages[0]) - 24); } catch(e){} }
+  ctx.save(); ctx.globalAlpha = a; drawOvNarr(ctx, L, bottom); ctx.restore();
+}
+/* lecture du bloc collé : « 0:16,9 → 0:20,3 | texte » (une ligne par sous-titre) ou fichier SRT */
+function itvParse(txt){
+  const T = x => { const m = String(x).trim().replace(',', '.').match(/^(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/); if (m) return (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]); const s2 = String(x).trim().replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*s?$/); return s2 ? +s2[1] : NaN; };
+  const TS = '((?:\\d+:)?\\d+:\\d+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?s?)', RE = new RegExp('^\\s*(?:\\d+\\s+)?' + TS + '\\s*(?:→|-->|->|–|—|-)\\s*' + TS + '\\s*[|:]?\\s*(.*)$');
+  const out = []; let cur = null;
+  String(txt || '').split(/\r?\n/).forEach(line => {
+    const m = line.match(RE);
+    if (m){ const a = T(m[1]), b = T(m[2]); if (isFinite(a) && isFinite(b) && b > a){ cur = { a:Math.round(a * 100) / 100, b:Math.round(b * 100) / 100, t:m[3].trim() }; out.push(cur); return; } }
+    const l = line.trim(); if (!l){ cur = null; return; } if (/^\d+$/.test(l) && !cur) return; if (/^sous-titres/i.test(l)) return;
+    if (cur) cur.t = (cur.t ? cur.t + ' ' : '') + l;
+  });
+  return out.filter(x => x.t).sort((x, y) => x.a - y.a);
+}
 function montTitleA(slides, t){ return 1 - msm((t - (slides.tEnd - slides.tFade)) / slides.tFade); }
 function montMoreA(slides, t){ return phA(montMorePh(slides, t)); } /* version 147 */
 function montSynDraw(ctx, slides, t, cut){
@@ -5687,7 +5727,7 @@ function filmDraw0(ctx, slides, t){
   const ta = (slides.mont ? montTitleA(slides, t) : titleAlpha(pages[0], t)) * cut, mph = !tall() ? ['on', -1] : slides.mont ? montMorePh(slides, t) : morePh(slides.len, t);
   if (L.title && ta > 0){ ctx.globalAlpha = ta; ctx.drawImage(L.title, 0, 0); }
   if (L.more){ moreDraw(ctx, L.more, mph, cut); ctx.globalAlpha = 1; } /* version 147 */
-  if (slides.mont){ if (L.narr) L.narr.forEach((c, i) => { if (!c) return; const a = Math.min(narrAlpha(pages[0], i, t, slides.total), 1 - montTitleA(slides, t)) * cut; if (a > 0){ ctx.globalAlpha = a; ctx.drawImage(c, 0, 0); } }); ctx.globalAlpha = 1; montSynDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; return; } /* montage : synthé de chaque interview, sous-titres narratifs sur les illustrations (79) */
+  if (slides.mont){ if (L.narr) L.narr.forEach((c, i) => { if (!c) return; const a = Math.min(narrAlpha(pages[0], i, t, slides.total), 1 - montTitleA(slides, t)) * cut; if (a > 0){ ctx.globalAlpha = a; ctx.drawImage(c, 0, 0); } }); ctx.globalAlpha = 1; montSynDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; itvSubDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; return; } /* montage : synthé de chaque interview, sous-titres narratifs sur les illustrations (79) */
   if (L.narr) L.narr.forEach((c, i) => { if (!c) return; const a = narrAlpha(pages[0], i, t, slides.len) * cut; if (a > 0){ ctx.globalAlpha = a; ctx.drawImage(c, 0, 0); } });
   const sa = L.syn ? synAlpha(pages[0], t) * cut : 0;
   if (sa > 0){ ctx.globalAlpha = sa; ctx.drawImage(L.syn, 0, 0); }
@@ -6022,7 +6062,12 @@ function montOneUI(k, p){
     if (sp){ $('mSpInfo').textContent = (has ? `Seconde ${isVid(sb.img) ? 'vidéo (muette)' : 'image'} en place, ${p.subTop ? 'en haut' : 'en bas'}. ` : 'Choisissez la seconde image ou vidéo. ') + 'Touchez une moitié de l’aperçu pour la recadrer. La durée et le son restent ceux de la première image ou vidéo.'; spRUI(); } }
   $('mSynBox').hidden = !it; if (document.activeElement !== $('mSn')) $('mSn').value = p.msn || ''; if (document.activeElement !== $('mSf')) $('mSf').value = p.msf || '';
   { const yy = p.msy != null ? +p.msy : montSynY(); $('mSy').value = yy; $('cMsy').textContent = p.msy != null ? `${yy} px` : 'hauteur commune'; $('mSyComW').hidden = p.msy == null; } /* version 84 */
+  { const L = itvList(p), v0 = p.vStart || 0, v1 = v0 + mDurOf(k), vis = L.filter(x => x.b > v0 && x.a < v1).length; /* version 264 */
+    $('mItvInfo').textContent = L.length ? `${L.length} sous-titre${L.length > 1 ? 's' : ''} en place, dont ${vis} dans la partie gardée de la vidéo. Lisez le film pour vérifier le calage.` : 'Collez le bloc de sous-titres préparé pour cette vidéo, puis touchez « Placer les sous-titres ». Les horaires partent du début du fichier d’origine : vous pouvez couper la vidéo avant ou après.';
+    $('mItvDel').hidden = !L.length; }
 }
+$('mItvOk').addEventListener('click', () => { const L = itvParse($('mItvTxt').value); if (!L.length){ toast('Aucun sous-titre reconnu dans le bloc collé.'); return; } montSet(p => { p.itvSubs = L; }); $('mItvTxt').value = ''; fillEditor(); toast(`${L.length} sous-titres placés sur l’interview.`); });
+$('mItvDel').addEventListener('click', () => { montSet(p => { delete p.itvSubs; }); fillEditor(); toast('Sous-titres de l’interview retirés.'); });
 $('mSp').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; montSet(p => { p.psp = b.dataset.v === 'split'; if (p.psp && !p.sub) p.sub = blankSub(); half = 'top'; }, true); fillEditor(); });
 $('mSpFile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; const k = filmCur(), p = pages[k]; if (!f || k < 0 || !p || !montOn()) return; filmStop(); stopPlay();
   if (!p.sub) p.sub = blankSub();
@@ -8819,7 +8864,7 @@ async function dbDo(dmode, fn, st0){
   const db = await idb(), name = st0 || 'drafts';
   return new Promise((res, rej) => { const tx = db.transaction(name, dmode); const st = tx.objectStore(name); const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); });
 }
-const FIELDS = ['kbF','nv','nvn','nvc','nvr','nvx','nvChk','nvWait','nvFmt','nvMig','mv','waPost','waLink','noTit','fbOff','fb','mtr','psp','spR','solo','soloD','vtp','vtp34','vth','vfmt','dyAlt','verb','coverOff','vst','vcol','kicker','title','body','theme','text','hl','narr','narrY','dy','credit','alt','cx','cy','zoom','blurs','neutral','media','vStart','vDur','vSound','mid','lock','ts','kb','tr','win','rs','rsSrc','split','subTop','syn','spDy','spKB','cur','spTr','spJoin','mont','mtype','mcut','mdur','msn','msf','msy','ad','rot','flash','ovAcc','ovAccOff','ovFlip','ovTilt','ovGap','tTilt'];
+const FIELDS = ['kbF','nv','nvn','nvc','nvr','nvx','nvChk','nvWait','nvFmt','nvMig','mv','waPost','waLink','noTit','fbOff','fb','mtr','psp','spR','solo','soloD','vtp','vtp34','vth','vfmt','dyAlt','verb','coverOff','vst','vcol','kicker','title','body','theme','text','hl','narr','narrY','dy','credit','alt','cx','cy','zoom','blurs','neutral','media','vStart','vDur','vSound','mid','lock','ts','kb','tr','win','rs','rsSrc','split','subTop','syn','spDy','spKB','cur','spTr','spJoin','mont','mtype','mcut','mdur','msn','msf','msy','itvSubs','ad','rot','flash','ovAcc','ovAccOff','ovFlip','ovTilt','ovGap','tTilt'];
 const SUBK = ['ad','rot','cx','cy','zoom','blurs','media','vStart','vDur','vSound','mid','lock','win','rs','rsSrc','cur','kb','tr'];
 /* version 16 : chaque photo et chaque vidéo est rangée une seule fois dans le navigateur (en données brutes, plus fiable sur iPhone) ;
    le travail en cours et les brouillons ne gardent que leur référence */
@@ -11035,7 +11080,7 @@ addEventListener('pv-static', () => { try { if (playing) stopPlay(); if (pvHeld 
    Vidéos à 29,97 ou 59,94 i/s : la dernière image choisie n’est plus perdue sur les longs segments, l’image suivante n’entre jamais. */
 cutLenOf = function(a, b, C){ C = C || CUT; return Math.max(1e-3, (C.pts[b] - C.pts[a]) / 1e6 + 1 / C.fps); };
 /* --- déplacer une vignette : la vidéo ou la photo part avec tous ses réglages (type, synthé, durée, mouvement, transition, cadence) */
-const PLANF = IMGF.concat(['mtype', 'msn', 'msf', 'msy', 'mdur', 'kb', 'tr', 'kbF']); /* version 191 : le sujet à privilégier part avec sa photo */
+const PLANF = IMGF.concat(['mtype', 'msn', 'msf', 'msy', 'itvSubs', 'mdur', 'kb', 'tr', 'kbF']); /* version 191 : le sujet à privilégier part avec sa photo */
 filmSwap = function(a, b){ const A = pages[a], B = pages[b]; if (!A || !B) return;
   PLANF.forEach(k => { const x = A[k], y = B[k]; if (y === undefined) delete A[k]; else A[k] = y; if (x === undefined) delete B[k]; else B[k] = x; });
   const fa = A._fps, fb = B._fps; [[A, fb], [B, fa]].forEach(([q, v]) => { try { Object.defineProperty(q, '_fps', { value:v, writable:true, configurable:true, enumerable:false }); } catch(e){} }); };
