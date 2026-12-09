@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test sous-titres interview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&display=swap">
+<style>
+/* Banc d'essai : 3 plans (illustration, interview, illustration), sous-titrage Whisper dans le téléphone. Palette Instantané To Go. */
+:root{--bar:#007A97;--teal:#009999;--sun:#FFC83D;--ink:#1D3742;--bg:#F4F1EA}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Roboto",sans-serif}
+header{background:var(--bar);color:#fff;padding:16px 16px 14px;border-bottom:2px solid var(--sun)}
+header h1{margin:0;font-size:21px;line-height:1.15}header p{margin:4px 0 0;font-size:14px;opacity:.9}
+main{padding:14px;max-width:640px;margin:auto}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+h2{font-size:17px;margin:0 0 10px}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.plan{border:2px dashed #cfc7b5;border-radius:12px;padding:8px;text-align:center;font-size:13px;position:relative;min-height:118px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.plan.ok{border-style:solid;border-color:var(--teal)}.plan.itv{background:#FFF8E1}
+.plan b{font-size:14px}.plan input{position:absolute;inset:0;opacity:0;width:100%}
+.plan video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;background:#222;max-height:110px}
+.seg{display:flex;gap:8px;margin:10px 0}
+.seg button{flex:1;min-height:48px;border-radius:12px;border:2px solid #d8d2c4;background:#fff;font-weight:600;font-size:15px;line-height:1.2;font-family:inherit;color:var(--ink)}
+.seg button small{display:block;font-weight:400;font-size:12px;opacity:.75}
+.seg button[aria-pressed=true]{border-color:var(--teal);background:#E6F5F5}
+.big{width:100%;min-height:52px;border:0;border-radius:26px;background:var(--sun);color:#006B6B;font-weight:800;font-size:17px;font-family:inherit}
+.big:disabled{opacity:.45}
+.bar{height:9px;border-radius:5px;background:#e7e1d4;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:var(--teal)}
+#st{font-size:14px;margin-top:6px;min-height:20px}
+.kpi{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.kpi div{background:var(--bg);border-radius:10px;padding:6px 10px;font-size:13px}.kpi strong{display:block;font-size:17px}
+.stage{position:relative;width:min(100%,330px);aspect-ratio:9/16;margin:0 auto;background:#111;border-radius:14px;overflow:hidden}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#sub{position:absolute;left:6%;right:6%;top:63%;text-align:center;line-height:1.55;pointer-events:none}
+#sub span{display:inline;font:700 19px/1.12 "Roboto Condensed","Arial Narrow",Arial,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:4px 9px 5px;border-radius:5px;text-align:center;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ctl{display:flex;gap:8px;align-items:center;margin-top:10px}.ctl button{min-height:44px;border-radius:22px;border:2px solid var(--teal);background:#fff;color:#006B6B;font-weight:700;font-size:15px;font-family:inherit;padding:0 16px}
+#tc{font-variant-numeric:tabular-nums;font-size:14px;margin-left:auto}
+.cue{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;padding:8px 0;border-top:1px solid #eee}
+.cue b{font-size:13px;color:var(--bar);white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:9px}
+.cue textarea{font-size:16px;line-height:1.3;font-family:inherit;width:100%;border:1px solid #d8d2c4;border-radius:8px;padding:7px;resize:vertical;min-height:42px}
+.note{font-size:13px;opacity:.75}
+</style>
+</head>
+<body>
+<header><h1>Test : sous-titrer une interview</h1><p>Trois plans, une interview au milieu, Whisper dans le téléphone.</p></header>
+<main>
+  <section class="card">
+    <h2>1. Les trois plans</h2>
+    <div class="plans" id="plans"></div>
+    <p class="note">Touchez une case pour choisir la vidéo. Chaque plan est pris en entier.</p>
+  </section>
+  <section class="card">
+    <h2>2. Sous-titrer l'interview</h2>
+    <div class="seg" id="mod">
+      <button type="button" data-m="onnx-community/whisper-base_timestamped" aria-pressed="true">Léger<small>environ 80 Mo</small></button>
+      <button type="button" data-m="onnx-community/whisper-small_timestamped" aria-pressed="false">Précis<small>environ 250 Mo</small></button>
+    </div>
+    <button class="big" id="go" type="button" disabled>Sous-titrer l'interview</button>
+    <div class="bar"><i id="pb"></i></div>
+    <div id="st">Choisissez d'abord la vidéo de l'interview (plan 2).</div>
+    <div class="kpi" id="kpi"></div>
+  </section>
+  <section class="card">
+    <h2>3. Aperçu du montage</h2>
+    <div class="stage"><video id="pv" playsinline muted></video><div id="sub"></div></div>
+    <div class="ctl"><button id="play" type="button">Lire</button><button id="snd" type="button">Son coupé</button><span id="tc">0:00,0</span></div>
+  </section>
+  <section class="card" id="list" hidden>
+    <h2>4. Les sous-titres</h2>
+    <p class="note">Touchez un texte pour corriger un mot. Le calage ne bouge pas. Touchez l'horaire pour revoir le passage.</p>
+    <div id="cues"></div>
+  </section>
+  <p class="note">Page de test, indépendante d'Instantané Pro et To Go. Les vidéos et le son restent dans le téléphone.</p>
+</main>
+<script type="module">
+{
+const $ = id => document.getElementById(id);
+const st = t => { $('st').textContent = t; };
+const pb = p => { $('pb').style.width = Math.max(0, Math.min(100, p)) + '%'; };
+const fmt = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(1).padStart(4, '0').replace('.', ','); };
+const NAMES = ['Illustration', 'Interview', 'Illustration'];
+const plans = [null, null, null];
+let cues = [], model = 'onnx-community/whisper-base_timestamped', asr = null, asrFor = '', T = null;
+
+/* ---- les trois plans ---- */
+$('plans').innerHTML = NAMES.map((n, i) => `<label class="plan${i === 1 ? ' itv' : ''}" id="p${i}"><b>Plan ${i + 1}</b><span>${n}</span><span class="d">Choisir</span><input type="file" accept="video/*" data-i="${i}"></label>`).join('');
+$('plans').addEventListener('change', e => {
+  const i = +e.target.dataset.i, f = e.target.files[0]; if (!f) return;
+  if (plans[i]) URL.revokeObjectURL(plans[i].url);
+  const url = URL.createObjectURL(f), v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = url;
+  v.onloadedmetadata = () => {
+    plans[i] = { file:f, url, dur:v.duration };
+    const box = $('p' + i); box.classList.add('ok'); box.querySelector('.d').textContent = fmt(v.duration);
+    const old = box.querySelector('video'); if (old) old.remove(); box.insertBefore(v, box.querySelector('input'));
+    $('go').disabled = !plans[1];
+    if (i === 1){ cues = []; renderCues(); st('Interview prête : ' + fmt(v.duration) + '. Touchez « Sous-titrer l\'interview ».'); }
+    cur = -1; seek(0);
+  };
+});
+$('mod').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; model = b.dataset.m; $('mod').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+
+/* ---- Whisper ---- */
+async function decode(f){
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  const a = await ac.decodeAudioData(await f.arrayBuffer()); try { ac.close(); } catch(e){}
+  const o = new OfflineAudioContext(1, Math.ceil(a.duration * 16000), 16000);
+  const s = o.createBufferSource(); s.buffer = a; s.connect(o.destination); s.start();
+  return (await o.startRendering()).getChannelData(0);
+}
+async function load(){
+  if (asr && asrFor === model) return;
+  if (!T){ T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js'); T.env.allowLocalModels = false; }
+  const seen = {}, prog = p => { if (p.status === 'progress' && p.total){ seen[p.file] = [p.loaded, p.total]; let l = 0, t = 0; for (const k in seen){ l += seen[k][0]; t += seen[k][1]; } pb(l / t * 100); st('Téléchargement du modèle : ' + (l / 1e6).toFixed(0) + ' / ' + (t / 1e6).toFixed(0) + ' Mo'); } };
+  if (asr){ try { await asr.dispose(); } catch(e){} }
+  asr = await T.pipeline('automatic-speech-recognition', model, { dtype:{ encoder_model:'q8', decoder_model_merged:'q8' }, device:'wasm', progress_callback:prog });
+  asrFor = model;
+}
+/* regroupe les mots en sous-titres courts : 42 signes au plus, coupure aux pauses et aux fins de phrase ; typographie française */
+function join(a, t){ if (!a) return t; if (/^['’]/.test(t) || /['’]$/.test(a)) return a + t; if (/^[,.)]/.test(t)) return a + t; if (/^[?!:;]/.test(t)) return a + '\u00a0' + t; return a + ' ' + t; }
+function group(words){
+  const out = []; let c = null;
+  for (const w of words){
+    const t = w.text.trim(); if (!t) continue;
+    const a = w.timestamp[0], b = w.timestamp[1] ?? a + .3;
+    const gap = c ? a - c.b : 0, len = c ? join(c.t, t).length : t.length;
+    if (c && !/^['’]/.test(t) && !/['’]$/.test(c.t) && (len > 42 || gap > .7 || (/[.?!]$/.test(c.t) && c.t.length > 12))){ out.push(c); c = null; }
+    if (!c) c = { a, b, t }; else { c.t = join(c.t, t); c.b = b; }
+  }
+  if (c) out.push(c);
+  for (let k = out.length - 1; k > 0; k--){ const x = out[k], p = out[k - 1]; if (x.t.length < 14 && join(p.t, x.t).length <= 52 && x.a - p.b < .7){ p.t = join(p.t, x.t); p.b = x.b; out.splice(k, 1); } }
+  out.forEach((x, k) => {
+    const nx = out[k + 1]; x.b = Math.min(x.b + .25, nx ? nx.a - .05 : x.b + .25, x.a + 1.2 + x.t.length * .09);
+    x.t = x.t.replace(/'/g, '’').replace(/\s+([?!:;])/g, '\u00a0$1').replace(/([^\s\u00a0])([?!:;])/g, '$1\u00a0$2');
+    if (k === 0 || /[.?!…]$/.test(out[k - 1].t)) x.t = x.t.charAt(0).toUpperCase() + x.t.slice(1);
+  });
+  return out;
+}
+$('go').addEventListener('click', async () => {
+  $('go').disabled = true; $('kpi').innerHTML = ''; pb(0);
+  try {
+    const t0 = performance.now(); st('Préparation du modèle…'); await load();
+    const t1 = performance.now(); pb(100); st('Lecture du son de l\'interview…');
+    const pcm = await decode(plans[1].file);
+    st('Transcription en cours…');
+    const r = await asr(pcm, { language:'french', task:'transcribe', return_timestamps:'word', chunk_length_s:30, stride_length_s:5 });
+    const t2 = performance.now();
+    cues = group(r.chunks || []); renderCues();
+    [['Interview', fmt(plans[1].dur)], ['Transcription', ((t2 - t1) / 1000).toFixed(1).replace('.', ',') + ' s'], ['Modèle', ((t1 - t0) / 1000).toFixed(1).replace('.', ',') + ' s'], ['Sous-titres', String(cues.length)]]
+      .forEach(([a, v]) => { const d = document.createElement('div'); d.textContent = a; const s = document.createElement('strong'); s.textContent = v; d.append(s); $('kpi').append(d); });
+    st('Terminé. Lancez l\'aperçu pour vérifier le calage.'); seek(off(1));
+  } catch(err){ st('Erreur : ' + (err && err.message ? err.message : err)); }
+  $('go').disabled = !plans[1];
+});
+function renderCues(){
+  $('list').hidden = !cues.length; $('cues').innerHTML = '';
+  cues.forEach(c => {
+    const row = document.createElement('div'); row.className = 'cue';
+    const b = document.createElement('b'); b.textContent = fmt(off(1) + c.a) + ' → ' + fmt(off(1) + c.b);
+    const ta = document.createElement('textarea'); ta.rows = 2; ta.value = c.t; ta.oninput = () => { c.t = ta.value; $('sub').dataset.t = ''; };
+    b.onclick = () => seek(off(1) + c.a + .05);
+    row.append(b, ta); $('cues').append(row);
+  });
+}
+
+/* ---- aperçu : les trois plans à la suite, sous-titres sur le plan 2 ---- */
+const pv = $('pv'); let cur = -1, playing = false;
+const list = () => plans.map((p, i) => p ? i : -1).filter(i => i >= 0);
+function off(i){ return plans.slice(0, i).reduce((s, p) => s + (p ? p.dur : 0), 0); }
+function load3(i, t, go){ cur = i; pv.src = plans[i].url; pv.onloadedmetadata = () => { pv.currentTime = t; if (go) pv.play().catch(() => {}); }; }
+function seek(g){
+  const L = list(); if (!L.length) return;
+  for (const i of L){ const a = off(i); if (g < a + plans[i].dur || i === L[L.length - 1]){ if (cur !== i) load3(i, Math.max(0, g - a), playing); else pv.currentTime = Math.max(0, g - a); break; } }
+}
+pv.addEventListener('ended', () => { const L = list(), n = L[L.indexOf(cur) + 1]; if (n !== undefined) load3(n, 0, true); else { playing = false; $('play').textContent = 'Lire'; } });
+function showSub(){
+  const box = $('sub'); let txt = '';
+  if (cur === 1){ const t = pv.currentTime, c = cues.find(c => t >= c.a && t < c.b); if (c) txt = c.t; }
+  if (box.dataset.t !== txt){ box.dataset.t = txt; box.innerHTML = ''; if (txt){ const s = document.createElement('span'); s.textContent = txt; box.append(s); } }
+  if (cur >= 0) $('tc').textContent = fmt(off(cur) + pv.currentTime);
+}
+(function tick(){ showSub(); requestAnimationFrame(tick); })();
+$('play').onclick = () => {
+  if (!list().length) return;
+  if (playing){ pv.pause(); playing = false; $('play').textContent = 'Lire'; return; }
+  playing = true; $('play').textContent = 'Pause';
+  if (cur < 0 || (pv.ended && cur === list().at(-1))) seek(0);
+  pv.play().catch(() => {});
+};
+$('snd').onclick = () => { pv.muted = !pv.muted; $('snd').textContent = pv.muted ? 'Son coupé' : 'Son activé'; };
+}
+</script>
+</body>
+</html>
