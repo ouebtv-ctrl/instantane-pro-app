@@ -63,8 +63,8 @@ h2{font-size:17px;margin:0 0 10px}
   </section>
   <section class="card">
     <h2>3. Aperçu du montage</h2>
-    <div class="stage"><video id="pv" playsinline muted></video><div id="sub"></div></div>
-    <div class="ctl"><button id="play" type="button">Lire</button><button id="snd" type="button">Son coupé</button><span id="tc">0:00,0</span></div>
+    <div class="stage"><video id="pv" playsinline></video><div id="sub"></div></div>
+    <div class="ctl"><button id="play" type="button">Lire</button><button id="snd" type="button">Son activé</button><span id="tc">0:00,0</span></div>
   </section>
   <section class="card" id="list" hidden>
     <h2>4. Les sous-titres</h2>
@@ -102,9 +102,34 @@ $('plans').addEventListener('change', e => {
 $('mod').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; model = b.dataset.m; $('mod').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 
 /* ---- Whisper ---- */
+/* le son de l'interview : d'abord le décodeur de Safari, sinon FFmpeg intégré (lit les .MOV de l'iPhone sans tout charger en mémoire) */
+const FORCE_FF = /[?&]ffmpeg/.test(location.search);
+let ff = null;
+async function decodeFF(f){
+  if (!ff){
+    st('Chargement de FFmpeg (environ 30 Mo, une seule fois)…');
+    const { FFmpeg } = await import('./ff/index.js');
+    ff = new FFmpeg();
+    const base = new URL('./ff/core/', location.href).href;
+    await ff.load({ coreURL: base + 'ffmpeg-core.js', wasmURL: base + 'ffmpeg-core.wasm' });
+  }
+  st('Extraction du son avec FFmpeg…');
+  try { await ff.unmount('/in'); } catch(e){}
+  try { await ff.createDir('/in'); } catch(e){}
+  await ff.mount('WORKERFS', { files:[f] }, '/in');
+  const code = await ff.exec(['-i', '/in/' + f.name, '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-y', '/son.pcm']);
+  try { await ff.unmount('/in'); } catch(e){}
+  if (code !== 0) throw new Error('FFmpeg n\'a pas pu lire le son de la vidéo');
+  const d = await ff.readFile('/son.pcm'); try { await ff.deleteFile('/son.pcm'); } catch(e){}
+  return new Float32Array(d.buffer, d.byteOffset, Math.floor(d.byteLength / 4));
+}
 async function decode(f){
-  const ac = new (window.AudioContext || window.webkitAudioContext)();
-  const a = await ac.decodeAudioData(await f.arrayBuffer()); try { ac.close(); } catch(e){}
+  if (FORCE_FF) return decodeFF(f);
+  let a;
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    a = await ac.decodeAudioData(await f.arrayBuffer()); try { ac.close(); } catch(e){}
+  } catch(err){ return decodeFF(f); }
   const o = new OfflineAudioContext(1, Math.ceil(a.duration * 16000), 16000);
   const s = o.createBufferSource(); s.buffer = a; s.connect(o.destination); s.start();
   return (await o.startRendering()).getChannelData(0);
