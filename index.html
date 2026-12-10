@@ -1507,7 +1507,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 269</p>
+      <p class="ver">Atelier Instantané · version 270</p>
     </div>
   </div>
 </div>
@@ -3405,7 +3405,7 @@ const W = 1080; let H = 1440;
 const FORMATS = { '3:4':[1080,1440], '4:5':[1080,1350], '9:16':[1080,1920] };
 const LIMIT = 0.40; /* carrousel : texte sur 40 % de la hauteur au maximum */
 /* écran partagé (story) : deux moitiés de 957 px, ligne de 6 px en couleur commune (centre à y 960) */
-const HALF = 957, LINE = 8; /* version 53 : ligne du milieu de 8 px (6 auparavant) */ let half = 'top';
+const HALF = 953, LINE = 16; /* version 270 : liseré du milieu deux fois plus épais */ /* version 53 : ligne du milieu de 8 px (6 auparavant) */ let half = 'top';
 /* version 167 : ligne de l’écran partagé réglable de 30 à 70 % de la hauteur (champ spR, 50 % par défaut) */
 function spROf(p){ const r = p ? +p.spR : 0; return r >= 0.3 && r <= 0.7 ? r : 0.5; }
 function hTop(p){ const r = spROf(p || spP() || pages[0]); return r === 0.5 ? HALF : Math.round(r * HALF) * 2; }
@@ -5448,6 +5448,7 @@ function montTimes(){
     if (k < n - 1) b = Math.min(b, x.start + x.dur - f0 - 0.3);
     if (b - a < 1.5){ a = x.start + (k > 0 ? f0 : 0) + 0.3; b = Math.max(b, Math.min(a + 1.5, x.start + x.dur - 0.2)); } /* version 267 : plus coupé par « Plus d’infos » (chacun sa ligne) ; sur un plan court, il arrive plus tôt */
     b = Math.min(b, a + SYN_MAX); /* version 268 : synthé 8 s au plus, de l’arrivée au départ */
+    if (planSp(p) && evCfg().on){ const endP = x.start + x.dur - (k < n - 1 ? f0 : 0) - 0.3, av = endP - a; if (av < 2 * SYN_MAX + 0.3) b = Math.min(b, a + Math.max(2, (av - 0.3) / 2)); } /* version 270 : interview partagée courte, temps partagé à parts égales entre le synthé et l’événement */
     if (b - a >= 1.2) syn.push({ k, a, b });
   });
   return { st, total, tEnd, tFade, mA, mB, syn, me };
@@ -5564,6 +5565,21 @@ function itvMoreTop(){
     const ty = Bm + 118 + Math.min(0, H - 26 - (Bm + 118 + 18 + HAND_S)); return ty - 40; } catch(e){ return Infinity; }
 }
 function itvSpTop(p){ const sz = Math.round(54 * narrSz() * ITV_K / 2) * 2; return Math.round(hTop(p) + LINE / 2 - Math.round(sz * 1.16)); } /* haut de deux lignes de sous-titres centrées sur la ligne de séparation */
+/* version 270 : vignette d’interview en écran partagé : l’événement passe juste au-dessus des sous-titres, à la place du synthé quand celui-ci repart (même écart), 8 s au plus ; il ne s’affiche plus en haut à gauche dans ce sujet */
+function spItvProj(){ try { return montOn() && pages.some(q => planSp(q) && mType(q) === 'itv'); } catch(e){ return false; } }
+function evBoxOf(cv){ if (cv._box) return cv._box; const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2){ if (d[(y * w + x) * 4 + 3] > 8){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  cv._box = x1 < 0 ? null : { x:Math.max(0, x0 - 2), y:Math.max(0, y0 - 2), w:Math.min(w, x1 + 3) - Math.max(0, x0 - 2), h:Math.min(h, y1 + 3) - Math.max(0, y0 - 2) }; return cv._box; }
+function itvEvDraw(ctx, slides, t, cut){
+  if (!evCfg().on) return; const n = slides.length; let k = 0; while (k < n - 1 && t >= slides[k + 1].start) k++;
+  const sl = slides[k]; if (!sl || !sl.p || !planSp(sl.p) || mType(sl.p) !== 'itv') return;
+  const f0 = montF(), endP = sl.start + sl.dur - (k < n - 1 ? f0 : 0) - 0.3, s = sl.syn ? sl.syn.b + 0.3 : sl.start + (k > 0 ? f0 : 0) + 1, e = Math.min(s + EV_SPLIT, endP);
+  if (e - s < 2 || t < s || t > e) return;
+  const a = Math.min(1, (t - s) / 0.4, (e - t) / 0.4) * cut; if (a <= 0) return;
+  const cv = evLayer(), B = evBoxOf(cv); if (!B) return;
+  const bottom = Math.min(itvSpTop(sl.p) - GAP_SUB, moreLineTop(pages[0]) - GAP_MORE), dx = Math.round((1 - Math.min(1, (t - s) / 0.4)) * -40);
+  ctx.save(); ctx.globalAlpha = a; ctx.drawImage(cv, B.x, B.y, B.w, B.h, B.x + dx, bottom - B.h, B.w, B.h); ctx.restore();
+}
 function itvSubDraw(ctx, slides, t, cut){
   const n = slides.length; let k = 0; while (k < n - 1 && t >= slides[k + 1].start) k++;
   const sl = slides[k]; if (!sl || !sl.p || !sl.vid || !sl.itv) return; const L0 = itvList(sl.p); if (!L0.length) return;
@@ -5766,7 +5782,7 @@ function filmDraw0(ctx, slides, t){
   const ta = (slides.mont ? montTitleA(slides, t) : titleAlpha(pages[0], t)) * cut, mph = !tall() ? ['on', -1] : slides.mont ? montMorePh(slides, t) : morePh(slides.len, t);
   if (L.title && ta > 0){ ctx.globalAlpha = ta; ctx.drawImage(L.title, 0, 0); }
   if (L.more){ moreDraw(ctx, L.more, mph, cut); ctx.globalAlpha = 1; } /* version 147 */
-  if (slides.mont){ if (L.narr){ const kS = slideAt(slides, t), spq = kS && planSp(kS.p) ? kS.p : null; L.narr.forEach((c, i) => { if (!c) return; const a = Math.min(narrAlpha(pages[0], i, t, slides.total), 1 - montTitleA(slides, t)) * cut; if (a > 0){ ctx.globalAlpha = a; ctx.drawImage(spq ? narrSpCv(i, spq) || c : c, 0, 0); } }); } ctx.globalAlpha = 1; montSynDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; itvSubDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; return; } /* montage : synthé de chaque interview, sous-titres narratifs sur les illustrations (79) */
+  if (slides.mont){ if (L.narr){ const kS = slideAt(slides, t), spq = kS && planSp(kS.p) ? kS.p : null; L.narr.forEach((c, i) => { if (!c) return; const a = Math.min(narrAlpha(pages[0], i, t, slides.total), 1 - montTitleA(slides, t)) * cut; if (a > 0){ ctx.globalAlpha = a; ctx.drawImage(spq ? narrSpCv(i, spq) || c : c, 0, 0); } }); } ctx.globalAlpha = 1; montSynDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; itvSubDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; itvEvDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; return; } /* montage : synthé de chaque interview, sous-titres narratifs sur les illustrations (79) */
   if (L.narr) L.narr.forEach((c, i) => { if (!c) return; const a = narrAlpha(pages[0], i, t, slides.len) * cut; if (a > 0){ ctx.globalAlpha = a; ctx.drawImage(c, 0, 0); } });
   const sa = L.syn ? synAlpha(pages[0], t) * cut : 0;
   if (sa > 0){ ctx.globalAlpha = sa; ctx.drawImage(L.syn, 0, 0); }
@@ -11326,6 +11342,7 @@ const EV_WIN = 1.0, EV_WOUT = 1.0; /* version 251 : entrée et sortie de l’év
 const EV_SPLIT = 8;
 function evPh(t, E){
   if (!(t >= 0) || E === undefined) return null;
+  if (spItvProj()) return null; /* version 270 : l’événement passe sur la vignette d’interview partagée */
   const a = EV_A + EV_GAP, b = Math.max(0, +E || 0) - EV_B - EV_GAP; if (!(b - a >= 4) || t < a || t > b) return null;
   let s = a, e = b; if (evCfg().mode === 'inter'){ s = a + Math.floor((t - a) / EV_PER) * EV_PER; e = Math.min(s + EV_SHOW, b); if (e - s < 3 || t > e) return null; }
   if (evCfg().mode !== 'inter' && spProj()){ e = Math.min(e, s + EV_SPLIT); if (t > e) return null; } /* version 268 : écran partagé, l’événement 8 s au plus pour ne pas cacher le visage */
@@ -11338,6 +11355,7 @@ function evPh(t, E){
 }
 function evK(t, E){
   if (!(t >= 0) || E === undefined) return 0;
+  if (spItvProj()) return 0; /* version 270 */
   const a = EV_A + EV_GAP, b = Math.max(0, +E || 0) - EV_B - EV_GAP; if (!(b - a >= 4) || t < a || t > b) return 0;
   let s = a, e = b; if (evCfg().mode === 'inter'){ s = a + Math.floor((t - a) / EV_PER) * EV_PER; e = Math.min(s + EV_SHOW, b); if (e - s < 3 || t > e) return 0; } /* 7 s visibles, retour toutes les 20 s */
   if (evCfg().mode !== 'inter' && spProj()){ e = Math.min(e, s + EV_SPLIT); if (t > e) return 0; } /* version 268 */
