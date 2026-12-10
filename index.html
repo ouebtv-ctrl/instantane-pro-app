@@ -1153,7 +1153,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
               <div id="synTime" style="display:grid;gap:10px">
                 <label class="f"><span class="row">Apparition <span class="count" id="cSynAt"></span></span><input id="synAt" type="range" min="0" max="55" step="0.5"></label>
                 <div class="actions" id="synAtAuto" hidden><button class="small" type="button">Apparition automatique</button></div>
-                <label class="f"><span class="row">Durée à l’écran <span class="count" id="cSynD"></span></span><input id="synDur" type="range" min="2" max="15" step="0.5"></label>
+                <label class="f"><span class="row">Durée à l’écran <span class="count" id="cSynD"></span></span><input id="synDur" type="range" min="2" max="8" step="0.5"></label>
               </div>
               <label class="f"><span class="row">Position (à gauche : plus haut, à droite : plus bas) <span class="count" id="cSynY"></span></span><input id="synY" type="range" min="360" max="1640" step="2"></label>
               <p class="note" id="synNote"></p>
@@ -1312,7 +1312,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.84</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.85</p>
     </div>
   </div>
 </div>
@@ -3993,7 +3993,8 @@ function layoutOne(ctx, p){
   const over = widest() + 2 * Math.round(s * 0.52) > Z.w;
   return { size:s, list, over };
 }
-function synCfg(p){ const c = Object.assign({ on:false, n:'', fn:'', c:1, at:null, dur:5, y:null }, (p && p.syn) || {}); c.c = [1, 2, 3].includes(+c.c) ? +c.c : 1; return c; }
+function synCfg(p){ const c = Object.assign({ on:false, n:'', fn:'', c:1, at:null, dur:5, y:null }, (p && p.syn) || {}); c.c = [1, 2, 3].includes(+c.c) ? +c.c : 1; c.dur = Math.min(SYN_MAX, +c.dur || 5); return c; } /* version 10.85 : synthé 8 s au plus */
+const SYN_MAX = 8;
 function moreOnNow(){ return !!(settings[moreOnKey()] && (settings[moreKey()] || '').trim()); }
 /* apparition automatique : juste après la disparition de « Plus d’infos » quand elle s’affiche au début (extrait de 15 s ou moins), sinon à 1 s */
 function synAuto(p){ const D = (p && p.vDur) || 15; return moreOnNow() && D <= MORE_SHORT ? TITLE_HOLD + TITLE_FADE : 1; }
@@ -4093,7 +4094,7 @@ function narrTimes(p, D){
   if (!n) return [];
   return narrPlanS(n, D).map(([x, y], k) => ({ it:items[k], a:x, b:y })); /* version 10.46 */
 }
-function narrBottom(p, h){ const c = narrCfg(p), G = GEO.story; if (c.y === 'mid') return Math.round(H / 2 + h / 2); if (c.y != null) return c.y; return G.base + Math.round(p.dy || 0); }
+function narrBottom(p, h){ const c = narrCfg(p), G = GEO.story; if (isSplit(p)) return Math.round(hTop(p) + LINE / 2 + h / 2); /* version 10.85 : écran partagé, le sous-titre toujours centré sur la ligne de séparation */ if (c.y === 'mid') return Math.round(H / 2 + h / 2); if (c.y != null) return c.y; return G.base + Math.round(p.dy || 0); }
 function narrLayout(ctx, it, k){
   k = k || 1; /* plus grand : la ligne s’élargit un peu ; un texte long reprend une taille qui tient en 3 lignes, jamais coupé */
   const r = fitRich(ctx, it.t || '', String(it.hl || '').split(/\s*\/\s*/).join('\n'), 700, Math.round(NARR_SIZE * k / 2) * 2, Math.min(38, Math.round(38 * k)), k > 1.001 ? (k >= 1.7 ? 5 : 4) : 3, Math.min(k > 1 ? Math.round(860 + Math.min(100, (k - 1) * 200)) : 860, zoneX().w - 2 * Math.round(28 * k) - 20)); /* version 10.31 : agrandi, le texte passe à la ligne (4 lignes) au lieu de rétrécir */
@@ -4644,8 +4645,11 @@ function evPh(t, E){
   if (!(t >= 0) || E === undefined) return ['off', 0];
   const a = EV_A + EV_GAP, b = Math.max(0, +E || 0) - EV_B - EV_GAP; if (!(b - a >= 4) || t < a) return ['off', 0];
   if (evCfg().mode === 'inter'){ const s = a + Math.floor((t - a) / EV_PER) * EV_PER, e = Math.min(s + EV_SHOW, b); if (e - s < 3) return ['off', 0]; return dustPh(t, s, e, STAMP_IN, STAMP_OUT); } /* 7 s visibles, retour toutes les 20 s */
+  if (spProj()){ const e = Math.min(b, a + EV_SPLIT); return t > e ? ['off', 0] : dustPh(t, a, e, STAMP_IN, STAMP_OUT); } /* version 10.85 : écran partagé, l’événement 8 s au plus pour ne pas cacher le visage */
   return dustPh(t, a, b, STAMP_IN, STAMP_OUT);
 }
+const EV_SPLIT = 8;
+function spProj(){ try { return story() && (isSplit(pages[0]) || pages.some(q => planSp(q))); } catch(e){ return false; } }
 /* formulaire */
 function evRows(){
   const box = $('evLines'); if (!box) return; const e = settings.ev; if (!e.lines.length) e.lines.push('');
@@ -5326,7 +5330,8 @@ function montSynY(){ const v = +settings.montSynY; return isFinite(v) && v ? Mat
 const msm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 function montSynCanvas(p){
   const n = String(p.msn || '').trim(), fn = String(p.msf || '').trim(); if (!n && !fn) return null;
-  const yy = Math.min(p.msy != null ? Math.max(460, Math.min(1640, +p.msy)) : montSynY(), moreLineTop(pages[0]) - GAP_MORE); /* version 9.38 : hauteur propre à la vignette, sinon hauteur commune ; version 10.83 : jamais sur la ligne de « Plus d’infos » */
+  let yy = Math.min(p.msy != null ? Math.max(460, Math.min(1640, +p.msy)) : montSynY(), moreLineTop(pages[0]) - GAP_MORE);
+  if (planSp(p) && mType(p) === 'itv') yy = Math.min(itvSpTop(p) - GAP_SUB, moreLineTop(pages[0]) - GAP_MORE); /* version 10.85 : vignette d’interview partagée, synthé juste au-dessus des sous-titres posés sur la ligne */ /* version 9.38 : hauteur propre à la vignette, sinon hauteur commune ; version 10.83 : jamais sur la ligne de « Plus d’infos » */
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const q = { syn:{ n, fn, c:synCfg(pages[0]).c, y:yy } }; drawSyn(c.getContext('2d'), q);
   mx.font = f(400, 32); const nf = fn ? synWrap(fn, zoneX().r - 113 - 44).length : 0;
@@ -5349,6 +5354,7 @@ function montTimes(){
     let b = a + 0.75 * x.dur;
     if (k < n - 1) b = Math.min(b, x.start + x.dur - f0 - 0.3);
     if (b - a < 1.5){ a = x.start + (k > 0 ? f0 : 0) + 0.3; b = Math.max(b, Math.min(a + 1.5, x.start + x.dur - 0.2)); } /* version 10.83 : plus coupé par « Plus d’infos » (chacun sa ligne) ; sur un plan court, il arrive plus tôt */
+    b = Math.min(b, a + SYN_MAX); /* version 10.85 : synthé 8 s au plus, de l’arrivée au départ */
     if (b - a >= 1.2) syn.push({ k, a, b });
   });
   return { st, total, tEnd, tFade, mA, mB, syn, me };
@@ -5453,6 +5459,7 @@ function itvLayout(txt){
   L = { size:sz, lines, bh:Math.round(sz * 1.36), pad }; if (itvCache.size > 400) itvCache.clear(); itvCache.set(key, L); return L;
 }
 function itvTitleTop(ctx, p){ ctx.save(); try { const L = layoutOne(ctx, p), bh = Math.round(L.size * 1.29), B = GEO.story.base + Math.round(p.dy || 0); return B - bh * L.list.length; } catch(e){ return H; } finally { ctx.restore(); } }
+function itvSpTop(p){ const sz = Math.round(NARR_SIZE * narrSz(null) * ITV_K / 2) * 2; return Math.round(hTop(p) + LINE / 2 - Math.round(sz * 1.36)); } /* haut de deux lignes de sous-titres centrées sur la ligne de séparation */
 function itvSubDraw(ctx, slides, t, cut){
   const n = slides.length; let k = 0; while (k < n - 1 && t >= slides[k + 1].start) k++;
   const sl = slides[k]; if (!sl || !sl.p || !sl.vid || !sl.itv) return; const L0 = itvList(sl.p); if (!L0.length) return;
@@ -5463,7 +5470,9 @@ function itvSubDraw(ctx, slides, t, cut){
   if (sl.syn){ const nm = String(sl.p.msn || '').trim(); let nn = 0; if (nm){ mx.font = f(700, 44); nn = synWrap(nm, zoneX().r - 113 - 44).length; } bottom = sl.syn.cut - nn * Math.round(44 * 1.29) - GAP_SUB; } /* au-dessus du nom et de la fonction */
   if (montTitleA(slides, t) > 0.02) bottom = Math.min(bottom, itvTitleTop(ctx, pages[0]) - 24);
   bottom = Math.min(bottom, ITV_SAFE_B);
-  const L = itvLayout(String(c.t).trim()), op = narrOp(narrCfg(pages[0])), ZC = zoneX().cx; let y = bottom - L.bh * L.lines.length;
+  const L = itvLayout(String(c.t).trim()), op = narrOp(narrCfg(pages[0])), ZC = zoneX().cx;
+  if (planSp(sl.p)) bottom = Math.min(ITV_SAFE_B, Math.round(hTop(sl.p) + LINE / 2 + L.bh * L.lines.length / 2)); /* version 10.85 : vignette en écran partagé, sous-titres centrés sur sa ligne de séparation, jamais sur le synthé */
+  let y = bottom - L.bh * L.lines.length;
   ctx.save(); ctx.globalAlpha = a; ctx.font = f(700, L.size); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; const cap = capH(ctx, L.size);
   L.lines.forEach(l => { const w = ctx.measureText(l).width * ITV_CX, x = ZC - w / 2;
     ctx.fillStyle = `rgba(0,0,0,${op})`; rBand(ctx, Math.round(x - L.pad), y, Math.round(w + 2 * L.pad), L.bh, L.bh);
@@ -6742,7 +6751,7 @@ function narrUI(){
   const peek = narrPeekOn(p) || narrItems(p)[0];
   const yv = peek ? (() => { const Lo = narrLayout(mx, peek, narrSz(c)); return narrBottom(p, Lo.lines.length * Lo.bh); })() : narrBottom(p, 0);
   if (narrPeekOn(p)) document.body.dataset.ly = yv; else delete document.body.dataset.ly;
-  $('narrY').value = yv; $('cNarrY').textContent = c.y == null ? 'comme le titre' : c.y === 'mid' ? 'au milieu' : `${yv} px`;
+  $('narrY').value = yv; $('cNarrY').textContent = isSplit(p) ? 'sur la ligne de séparation' : c.y == null ? 'comme le titre' : c.y === 'mid' ? 'au milieu' : `${yv} px`;
   const n = narrItems(p).length;
   const drop = n - tm.length;
   $('narrNote').textContent = !n ? 'Écrivez un premier sous-titre.' : D ? (tm.length ? `${drop > 0 ? `La durée ne laisse la place qu’à ${tm.length} sous-titre${tm.length > 1 ? 's' : ''} entre le titre et « Plus d’infos » : ${drop > 1 ? `les ${drop} derniers ne s’affichent pas` : 'le dernier ne s’affiche pas'}. Le sous-titre ${tm.length} termine la story : vérifiez qu’il se suffit à lui-même. ` : ''}${tm.length} sous-titre${tm.length > 1 ? 's' : ''} après le titre, chacun ${fmtS(Math.round((tm[0].b - tm[0].a) * 10) / 10)} à l’écran${tm.length > 1 ? `, puis ${fmtS(Math.round((tm[1].a - tm[0].b) * 10) / 10)} d’image seule` : ''} (${narrWanted() || 1} conseillé${narrWanted() > 1 ? 's' : ''} pour cette durée). Touchez un sous-titre pour le voir dans l’aperçu.` : 'La vidéo est trop courte pour placer un sous-titre entre le titre et « Plus d’infos ».') : 'Les sous-titres défilent sur une vidéo ou un film photo. Touchez un sous-titre pour le voir dans l’aperçu.';
