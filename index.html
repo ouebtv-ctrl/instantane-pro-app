@@ -997,6 +997,13 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
               <label class="f">Fonction<input id="mSf" type="text" maxlength="70" placeholder="Fonction ou qualité"></label>
               <label class="f"><span class="row">Hauteur de ce synthé (à gauche : plus haut) <span class="count" id="cMsy"></span></span><input id="mSy" type="range" min="460" max="1640" step="10"></label>
               <div class="actions" id="mSyComW"><button id="mSyCom" class="small" type="button">Hauteur commune</button></div>
+              <div id="mItvBox" style="display:grid;gap:8px;margin-top:4px">
+                <span class="segLbl">Sous-titres de l’interview</span>
+                <p class="note" id="mItvInfo"></p>
+                <textarea id="mItvTxt" rows="4" placeholder="Collez ici le bloc de sous-titres préparé pour cette vidéo"></textarea>
+                <div class="actions"><button id="mItvOk" class="small primary" type="button">Placer les sous-titres</button><button id="mItvDel" class="small" type="button">Retirer les sous-titres</button></div>
+                <div id="mItvList" class="itvList"></div>
+              </div>
             </div>
           </div>
           <label class="f" id="filmTrWrap">Transition pour arriver sur cette photo<select id="filmTrOne"><option value="auto">Comme le reste du film</option><option value="fondu">Fondu enchaîné</option><option value="noir">Fondu au noir</option><option value="gauche">Glissé vers la gauche</option><option value="droite">Glissé vers la droite</option><option value="coupe">Coupe franche</option><option value="zoom">Zoom traversant</option><option value="horloge">Fondu en horloge</option><option value="pousse">Poussée vers le haut</option><option value="page">Page tournée</option><option value="lamelles">Lamelles</option><option value="flash">Flash</option><option value="glitch">Glitch</option><option value="laser">Laser</option><option value="rotation">Rotation zoomée</option><option value="rideau">Rideau couleur</option></select></label>
@@ -1305,7 +1312,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.82</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.83</p>
     </div>
   </div>
 </div>
@@ -3994,7 +4001,12 @@ function synAtOf(p){ const c = synCfg(p); return c.at == null ? synAuto(p) : c.a
 function synOn(p){ const c = synCfg(p); return story() && c.on && !!(c.n.trim() || c.fn.trim()) && !montOn(); } /* version 9.37 : en montage, seul le synthé de chaque interview s’affiche */
 function synTarget(){ if (!montOn()) return -1; const k = filmK(); if (mType(pages[k]) === 'itv') return k; return pages.findIndex(q => mType(q) === 'itv'); }
 function synDef(p){ return 1620; } /* bas de la synthé, juste au-dessus de la zone masquée par Instagram */
-function synYOf(p){ const c = synCfg(p); return c.y == null ? synDef(p) : c.y; }
+/* version 10.83 : de bas en haut, la ligne de « Plus d’infos » (toujours réservée, affichée ou non), puis le synthé, puis les sous-titres d’interview, avec une petite aération.
+   Le synthé et les sous-titres gardent leur ligne de base et grandissent vers le haut, jamais vers le bas. */
+const GAP_MORE = 24, GAP_SUB = 22, ITV_SAFE_B = 1640;
+function moreLineTop(p){ try { p = p || pages[0]; const G = GEO.story, B = G.base + Math.round(p.dy || 0), Bm = isSplit(p) ? G.base : B;
+  const ty = Bm + 118 + Math.min(0, H - 26 - (Bm + 118 + 18 + HAND_S)); return ty - 28; } catch(e){ return H; } }
+function synYOf(p){ const c = synCfg(p), y = c.y == null ? synDef(p) : c.y; return story() ? Math.min(y, moreLineTop(p) - GAP_MORE) : y; }
 function synWrap(t, maxw){ /* retour à la ligne à la largeur autorisée */
   const words = t.split(/\s+/).filter(Boolean), out = []; let cur = '';
   for (const w of words){ const tryL = cur ? cur + ' ' + w : w; if (cur && mx.measureText(tryL).width > maxw){ out.push(cur); cur = w; } else cur = tryL; }
@@ -5313,7 +5325,7 @@ function montSynY(){ const v = +settings.montSynY; return isFinite(v) && v ? Mat
 const msm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 function montSynCanvas(p){
   const n = String(p.msn || '').trim(), fn = String(p.msf || '').trim(); if (!n && !fn) return null;
-  const yy = p.msy != null ? Math.max(460, Math.min(1640, +p.msy)) : montSynY(); /* version 9.38 : hauteur propre à la vignette, sinon hauteur commune */
+  const yy = Math.min(p.msy != null ? Math.max(460, Math.min(1640, +p.msy)) : montSynY(), moreLineTop(pages[0]) - GAP_MORE); /* version 9.38 : hauteur propre à la vignette, sinon hauteur commune ; version 10.83 : jamais sur la ligne de « Plus d’infos » */
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const q = { syn:{ n, fn, c:synCfg(pages[0]).c, y:yy } }; drawSyn(c.getContext('2d'), q);
   mx.font = f(400, 32); const nf = fn ? synWrap(fn, zoneX().r - 113 - 44).length : 0;
@@ -5335,8 +5347,8 @@ function montTimes(){
     let a = x.start + (k > 0 ? f0 : 0) + 1; if (k === 0) a = Math.max(a, tEnd + 0.5);
     let b = a + 0.75 * x.dur;
     if (k < n - 1) b = Math.min(b, x.start + x.dur - f0 - 0.3);
-    if (moreOn) b = Math.min(b, mA - 0.3);
-    if (b - a >= 1.5) syn.push({ k, a, b });
+    if (b - a < 1.5){ a = x.start + (k > 0 ? f0 : 0) + 0.3; b = Math.max(b, Math.min(a + 1.5, x.start + x.dur - 0.2)); } /* version 10.83 : plus coupé par « Plus d’infos » (chacun sa ligne) ; sur un plan court, il arrive plus tôt */
+    if (b - a >= 1.2) syn.push({ k, a, b });
   });
   return { st, total, tEnd, tFade, mA, mB, syn, me };
 }
@@ -5428,6 +5440,47 @@ function montSlides(){
   const T = montTimes(); Object.assign(slides, { tEnd:T.tEnd, tFade:T.tFade, mA:T.mA, mB:T.mB });
   T.syn.forEach(({ k, a, b }) => { const S = montSynCanvas(pages[k]); if (S) slides[k].syn = Object.assign(S, { a, b }); });
   return slides;
+}
+/* version 10.83 : sous-titres d’interview. Chaque vignette d’interview garde ses sous-titres (p.itvSubs : a, b en secondes depuis le début du fichier d’origine, t le texte).
+   L’heure du fichier se déduit du début de l’extrait : les coupes sont respectées, ce qui est coupé ne s’affiche pas. Bandes noires des sous-titres narratifs, texte blanc, un peu plus grand. */
+const ITV_K = 1.2, ITV_FADE = 0.12; const itvCache = new Map();
+function itvList(p){ return p && Array.isArray(p.itvSubs) ? p.itvSubs : []; }
+function itvLayout(txt){
+  const k = narrSz(null), key = txt + '|' + k; let L = itvCache.get(key); if (L) return L;
+  const maxw = Math.min(860, zoneX().w - 2 * Math.round(28 * k) - 20); let sz = Math.round(NARR_SIZE * k * ITV_K / 2) * 2, lines;
+  for (;;){ mx.font = f(700, sz); lines = synWrap(txt, maxw); if (lines.length <= 2 || sz <= 34) break; sz -= 2; }
+  L = { size:sz, lines, bh:Math.round(sz * 1.36), pad:Math.round(28 * k) }; if (itvCache.size > 400) itvCache.clear(); itvCache.set(key, L); return L;
+}
+function itvTitleTop(ctx, p){ ctx.save(); try { const L = layoutOne(ctx, p), bh = Math.round(L.size * 1.29), B = GEO.story.base + Math.round(p.dy || 0); return B - bh * L.list.length; } catch(e){ return H; } finally { ctx.restore(); } }
+function itvSubDraw(ctx, slides, t, cut){
+  const n = slides.length; let k = 0; while (k < n - 1 && t >= slides[k + 1].start) k++;
+  const sl = slides[k]; if (!sl || !sl.p || !sl.vid || !sl.itv) return; const L0 = itvList(sl.p); if (!L0.length) return;
+  const v0 = sl.p.vStart || 0, src = v0 + (t - sl.start); if (src < v0 || src > v0 + sl.dur) return;
+  const c = L0.find(x => src >= x.a && src < x.b); if (!c || !String(c.t || '').trim()) return;
+  const a = Math.min(1, (src - c.a) / ITV_FADE, (c.b - src) / ITV_FADE) * cut; if (a <= 0) return;
+  let bottom = moreLineTop(pages[0]) - GAP_MORE;
+  if (sl.syn){ const nm = String(sl.p.msn || '').trim(); let nn = 0; if (nm){ mx.font = f(700, 44); nn = synWrap(nm, zoneX().r - 113 - 44).length; } bottom = sl.syn.cut - nn * Math.round(44 * 1.29) - GAP_SUB; } /* au-dessus du nom et de la fonction */
+  if (montTitleA(slides, t) > 0.02) bottom = Math.min(bottom, itvTitleTop(ctx, pages[0]) - 24);
+  bottom = Math.min(bottom, ITV_SAFE_B);
+  const L = itvLayout(String(c.t).trim()), op = narrOp(narrCfg(pages[0])), ZC = zoneX().cx; let y = bottom - L.bh * L.lines.length;
+  ctx.save(); ctx.globalAlpha = a; ctx.font = f(700, L.size); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; const cap = capH(ctx, L.size);
+  L.lines.forEach(l => { const w = ctx.measureText(l).width, x = ZC - w / 2;
+    ctx.fillStyle = `rgba(0,0,0,${op})`; rBand(ctx, Math.round(x - L.pad), y, Math.round(w + 2 * L.pad), L.bh, L.bh);
+    ctx.fillStyle = '#fff'; ctx.fillText(l, x, y + Math.round((L.bh + cap) / 2)); y += L.bh; });
+  ctx.restore();
+}
+/* lecture du bloc collé : « 0:16,9 → 0:20,3 | texte » (une ligne par sous-titre) ou fichier SRT */
+function itvParse(txt){
+  const T = x => { const m = String(x).trim().replace(',', '.').match(/^(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/); if (m) return (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]); const s2 = String(x).trim().replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*s?$/); return s2 ? +s2[1] : NaN; };
+  const TS = '((?:\\d+:)?\\d+:\\d+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?s?)', RE = new RegExp('^\\s*(?:\\d+\\s+)?' + TS + '\\s*(?:→|-->|->|–|—|-)\\s*' + TS + '\\s*[|:]?\\s*(.*)$');
+  const out = []; let cur = null;
+  String(txt || '').split(/\r?\n/).forEach(line => {
+    const m = line.match(RE);
+    if (m){ const a = T(m[1]), b = T(m[2]); if (isFinite(a) && isFinite(b) && b > a){ cur = { a:Math.round(a * 100) / 100, b:Math.round(b * 100) / 100, t:m[3].split('§')[0].trim() }; out.push(cur); return; } }
+    const l = line.trim(); if (!l){ cur = null; return; } if (/^\d+$/.test(l) && !cur) return; if (/^sous-titres/i.test(l)) return;
+    if (cur) cur.t = (cur.t ? cur.t + ' ' : '') + l;
+  });
+  return out.filter(x => x.t).sort((x, y) => x.a - y.a);
 }
 function montTitleA(slides, t){ return 1 - msm((t - (slides.tEnd - slides.tFade)) / slides.tFade); }
 function montMoreA(slides, t){ return phA(montMorePh(slides, t)); } /* version 9.80 */
@@ -5609,7 +5662,7 @@ function filmDraw0(ctx, slides, t){
   const ta = (slides.mont ? montTitleA(slides, t) : titleAlpha(pages[0], t)) * cut, mph = !tall() ? ['on', -1] : slides.mont ? montMorePh(slides, t) : morePh(slides.len, t);
   if (L.title && ta > 0){ ctx.globalAlpha = ta; ctx.drawImage(L.title, 0, 0); }
   if (L.more){ moreDraw(ctx, L.more, mph, cut); ctx.globalAlpha = 1; } /* version 9.80 */
-  if (slides.mont){ ctx.globalAlpha = 1; if (narrOn(pages[0])) montNarrDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; montSynDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; return; } /* montage : synthé de chaque interview, sous-titres narratifs sur les illustrations (9.33), sans verbatim */
+  if (slides.mont){ ctx.globalAlpha = 1; if (narrOn(pages[0])) montNarrDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; montSynDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; itvSubDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; return; } /* montage : synthé de chaque interview, sous-titres narratifs sur les illustrations (9.33), sans verbatim */
   const sa = L.syn ? synAlpha(pages[0], t) * cut : 0;
   if (sa > 0){ ctx.globalAlpha = sa; ctx.drawImage(L.syn, 0, 0); }
   ctx.globalAlpha = 1; if (narrOn(pages[0])) drawNarrAt(ctx, Object.assign({}, pages[0], { media:'image' }), t, slides.len, cut);
@@ -5979,7 +6032,28 @@ function montOneUI(k, p){
     if (sp){ $('mSpInfo').textContent = (has ? `Seconde ${isVid(sb.img) ? 'vidéo (muette)' : 'image'} en place, ${p.subTop ? 'en haut' : 'en bas'}. ` : 'Choisissez la seconde image ou vidéo. ') + 'Touchez une moitié de l’aperçu pour la recadrer. La durée et le son restent ceux de la première image ou vidéo.'; spRUI(); } }
   $('mSynBox').hidden = !it; if (document.activeElement !== $('mSn')) $('mSn').value = p.msn || ''; if (document.activeElement !== $('mSf')) $('mSf').value = p.msf || '';
   { const yy = p.msy != null ? +p.msy : montSynY(); $('mSy').value = yy; $('cMsy').textContent = p.msy != null ? `${yy} px` : 'hauteur commune'; $('mSyComW').hidden = p.msy == null; } /* version 9.38 */
+  { const L = itvList(p), v0 = p.vStart || 0, v1 = v0 + mDurOf(k), vis = L.filter(x => x.b > v0 && x.a < v1).length; /* version 10.83 */
+    $('mItvInfo').textContent = L.length ? `${L.length} sous-titre${L.length > 1 ? 's' : ''} en place, dont ${vis} dans la partie gardée de la vidéo. Lisez le film pour vérifier le calage.` : 'Collez le bloc de sous-titres préparé pour cette vidéo, puis touchez « Placer les sous-titres ». Les horaires partent du début du fichier d’origine : vous pouvez couper la vidéo avant ou après.';
+    $('mItvDel').hidden = !L.length; itvListUI(k, p); }
 }
+/* version 10.83 : une ligne par sous-titre ; le texte se corrige sur place (calage inchangé), l'horaire relance le film à ce passage */
+function itvListUI(k, p){
+  const box = $('mItvList'); if (!box) return; if (box.contains(document.activeElement) && box.dataset.k == k) return;
+  box.dataset.k = k; box.textContent = ''; const L = itvList(p), v0 = p.vStart || 0, v1 = v0 + mDurOf(k);
+  const fm = x => { const m = Math.floor(x / 60), r = x - m * 60; return m + ':' + r.toFixed(1).padStart(4, '0').replace('.', ','); };
+  L.forEach((c, i) => {
+    const off = c.b <= v0 || c.a >= v1, row = document.createElement('div'); row.className = 'itvRow' + (off ? ' off' : '');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'small itvT'; b.textContent = fm(c.a); b.setAttribute('aria-label', 'Revoir le passage à ' + fm(c.a));
+    b.title = off ? 'Passage coupé dans le montage' : 'Revoir ce passage'; b.disabled = off;
+    b.onclick = () => { try { const T = montTimes(), x = T.st[k]; if (!x) return; const t = x.start + Math.max(0, c.a - v0) + 0.05;
+      if (pvFilm()){ if (montPrep || filmBoot) return; if (!filmRun){ filmBoot = true; Promise.resolve($('filmPlay').onclick(null, t, false)).finally(() => { filmBoot = false; }); return; } if (!filmHeld) filmHold(); filmSeek(t); filmResume(); } } catch(e){} };
+    const ta = document.createElement('textarea'); ta.rows = 2; ta.value = c.t; ta.setAttribute('aria-label', 'Sous-titre ' + (i + 1));
+    ta.addEventListener('input', () => { c.t = ta.value; redraw(); scheduleSave(); });
+    row.append(b, ta); box.append(row);
+  });
+}
+$('mItvOk').addEventListener('click', () => { const L = itvParse($('mItvTxt').value); if (!L.length){ toast('Aucun sous-titre reconnu dans le bloc collé.'); return; } montSet(p => { p.itvSubs = L; }); $('mItvTxt').value = ''; fillEditor(); toast(`${L.length} sous-titres placés sur l’interview.`); });
+$('mItvDel').addEventListener('click', () => { montSet(p => { delete p.itvSubs; }); fillEditor(); toast('Sous-titres de l’interview retirés.'); });
 $('mSp').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; montSet(p => { p.psp = b.dataset.v === 'split'; if (p.psp && !p.sub) p.sub = blankSub(); half = 'top'; }, true); fillEditor(); });
 $('mSpFile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; const k = filmCur(), p = pages[k]; if (!f || k < 0 || !p || !montOn()) return; filmStop(); stopPlay();
   if (!p.sub) p.sub = blankSub();
@@ -8582,7 +8656,7 @@ async function dbDo(dmode, fn, store){
   const db = await idb(); store = store || 'drafts';
   return new Promise((res, rej) => { const tx = db.transaction(store, dmode); const st = tx.objectStore(store); const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); });
 }
-const FIELDS = ['kbF','nv','nvn','nvc','nvr','nvx','nvChk','nvWait','nvFmt','nvMig','mv','noTit','fbOff','fb','mtr','psp','spR','tTilt','solo','soloD','vfmt','dyAlt','coverOff','swipe','tag','waPost','waLink','text','hl','b1','b2','b3','dy','credit','alt','cx','cy','zoom','blurs','neutral','media','vStart','vDur','vSound','mid','lock','ts','kb','tr','win','rs','rsSrc','split','subTop','syn','spDy','spKB','cur','spTr','narr','verb','mont','mtype','mcut','mdur','msn','msf','msy','ad','rot'];
+const FIELDS = ['kbF','nv','nvn','nvc','nvr','nvx','nvChk','nvWait','nvFmt','nvMig','mv','noTit','fbOff','fb','mtr','psp','spR','tTilt','solo','soloD','vfmt','dyAlt','coverOff','swipe','tag','waPost','waLink','text','hl','b1','b2','b3','dy','credit','alt','cx','cy','zoom','blurs','neutral','media','vStart','vDur','vSound','mid','lock','ts','kb','tr','win','rs','rsSrc','split','subTop','syn','spDy','spKB','cur','spTr','narr','verb','mont','mtype','mcut','mdur','msn','msf','msy','itvSubs','ad','rot'];
 const SUBK = ['ad','rot','cx','cy','zoom','blurs','media','vStart','vDur','vSound','mid','lock','win','rs','rsSrc','cur','kb','tr'];
 /* version 6.7 : chaque photo et chaque vidéo est rangée une seule fois dans le navigateur (en données brutes, plus fiable sur iPhone) ;
    le travail en cours et les brouillons ne gardent que leur référence */
@@ -10147,7 +10221,7 @@ addEventListener('pv-static', () => { try { if (playing) stopPlay(); if (pvHeld 
    Vidéos à 29,97 ou 59,94 i/s : la dernière image choisie n’est plus perdue sur les longs segments, l’image suivante n’entre jamais. */
 cutLenOf = function(a, b, C){ C = C || CUT; return Math.max(1e-3, (C.pts[b] - C.pts[a]) / 1e6 + 1 / C.fps); };
 /* --- déplacer une vignette : la vidéo ou la photo part avec tous ses réglages (type, synthé, durée, mouvement, transition, cadence) */
-const PLANF = IMGF.concat(['mtype', 'msn', 'msf', 'msy', 'mdur', 'kb', 'tr', 'kbF']); /* version 10.25 : le sujet à privilégier part avec sa photo */
+const PLANF = IMGF.concat(['mtype', 'msn', 'msf', 'msy', 'itvSubs', 'mdur', 'kb', 'tr', 'kbF']); /* version 10.25 : le sujet à privilégier part avec sa photo */
 filmSwap = function(a, b){ const A = pages[a], B = pages[b]; if (!A || !B) return;
   PLANF.forEach(k => { const x = A[k], y = B[k]; if (y === undefined) delete A[k]; else A[k] = y; if (x === undefined) delete B[k]; else B[k] = x; });
   const fa = A._fps, fb = B._fps; [[A, fb], [B, fa]].forEach(([q, v]) => { try { Object.defineProperty(q, '_fps', { value:v, writable:true, configurable:true, enumerable:false }); } catch(e){} }); };
@@ -12114,5 +12188,12 @@ body.homeOn{overflow:hidden}
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>/* version 10.83 : sous-titres d'interview modifiables un par un */
+.itvList{display:grid;gap:6px}
+.itvRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start}
+.itvRow .itvT{min-height:40px;padding:0 10px;border-radius:10px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.itvRow textarea{font-size:16px;line-height:1.3;min-height:40px;padding:8px;border-radius:10px;resize:vertical;width:100%}
+.itvRow.off{opacity:.45}
+</style>
 
 <script>/* fonctionnement sans réseau */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1')){addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}})}</script></body></html>
