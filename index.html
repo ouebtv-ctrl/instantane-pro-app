@@ -1312,7 +1312,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.83</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.84</p>
     </div>
   </div>
 </div>
@@ -5091,6 +5091,7 @@ function filmLen(n){ const { d, f } = filmCfg(); return n * d - (n - 1) * f + (c
    puis Édition numérique (laisser vide pour ne pas l’afficher). Une seule page en fin de vidéo : image assombrie comme la signature du perso
    (voile dégradé, 58 % au centre, 32 % sur les bords), les noms en haut (intitulés en jaune, noms en blanc) qui arrivent d’abord,
    puis le •1 et Guyane la 1ère en dessous, avec leur animation ; les noms restent jusqu’à la fin. */
+if (!settings.crJ2_1084){ if (settings.cr2) settings.cr2.j2 = ''; settings.crJ2_1084 = true; } /* version 10.84 : deuxième nom du générique retiré, Eric Léon seul par défaut */
 if (!settings.crName1081){ if (settings.cr2 && !String(settings.cr2.j || '').trim()) settings.cr2.j = 'Eric Léon'; settings.crName1081 = true; } /* version 10.81 : le nom d’Eric par défaut au générique */ function crSet(){ const s = Object.assign({ mode:'seul', j:'Eric Léon', j2:'', r:'Images', names:'', ed:'Eric Léon', ph:'' }, settings.cr2 || {}); s.mode = s.mode === 'equipe' ? 'equipe' : 'seul'; s.r = s.r === 'Reportage' ? 'Reportage' : 'Images'; return s; }
 function crJs(s){ const nl = t => String(t || '').split(/\n/).map(x => x.trim()).filter(Boolean); return nl(s.j).slice(0, 1).concat(nl(s.j2).slice(0, 1)); } /* version 10.79 : journaliste et deuxième personne */
 function crBlocks(){
@@ -5443,13 +5444,13 @@ function montSlides(){
 }
 /* version 10.83 : sous-titres d’interview. Chaque vignette d’interview garde ses sous-titres (p.itvSubs : a, b en secondes depuis le début du fichier d’origine, t le texte).
    L’heure du fichier se déduit du début de l’extrait : les coupes sont respectées, ce qui est coupé ne s’affiche pas. Bandes noires des sous-titres narratifs, texte blanc, un peu plus grand. */
-const ITV_K = 1.2, ITV_FADE = 0.12; const itvCache = new Map();
+const ITV_K = 1.4, ITV_FADE = 0.12, ITV_CX = 0.86; /* version 10.84 : lettres de même hauteur que le Perso (70 px), police resserrée à 86 % pour la même largeur */ const itvCache = new Map();
 function itvList(p){ return p && Array.isArray(p.itvSubs) ? p.itvSubs : []; }
 function itvLayout(txt){
   const k = narrSz(null), key = txt + '|' + k; let L = itvCache.get(key); if (L) return L;
-  const maxw = Math.min(860, zoneX().w - 2 * Math.round(28 * k) - 20); let sz = Math.round(NARR_SIZE * k * ITV_K / 2) * 2, lines;
-  for (;;){ mx.font = f(700, sz); lines = synWrap(txt, maxw); if (lines.length <= 2 || sz <= 34) break; sz -= 2; }
-  L = { size:sz, lines, bh:Math.round(sz * 1.36), pad:Math.round(28 * k) }; if (itvCache.size > 400) itvCache.clear(); itvCache.set(key, L); return L;
+  let sz = Math.round(NARR_SIZE * k * ITV_K / 2) * 2, lines, pad;
+  for (;;){ pad = Math.round(sz * 0.42); const maxw = Math.min(900, zoneX().w - 40) - 2 * pad; mx.font = f(700, sz); lines = synWrap(txt, maxw / ITV_CX); if (lines.length <= 2 || sz <= 40) break; sz -= 2; }
+  L = { size:sz, lines, bh:Math.round(sz * 1.36), pad }; if (itvCache.size > 400) itvCache.clear(); itvCache.set(key, L); return L;
 }
 function itvTitleTop(ctx, p){ ctx.save(); try { const L = layoutOne(ctx, p), bh = Math.round(L.size * 1.29), B = GEO.story.base + Math.round(p.dy || 0); return B - bh * L.list.length; } catch(e){ return H; } finally { ctx.restore(); } }
 function itvSubDraw(ctx, slides, t, cut){
@@ -5464,9 +5465,9 @@ function itvSubDraw(ctx, slides, t, cut){
   bottom = Math.min(bottom, ITV_SAFE_B);
   const L = itvLayout(String(c.t).trim()), op = narrOp(narrCfg(pages[0])), ZC = zoneX().cx; let y = bottom - L.bh * L.lines.length;
   ctx.save(); ctx.globalAlpha = a; ctx.font = f(700, L.size); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; const cap = capH(ctx, L.size);
-  L.lines.forEach(l => { const w = ctx.measureText(l).width, x = ZC - w / 2;
+  L.lines.forEach(l => { const w = ctx.measureText(l).width * ITV_CX, x = ZC - w / 2;
     ctx.fillStyle = `rgba(0,0,0,${op})`; rBand(ctx, Math.round(x - L.pad), y, Math.round(w + 2 * L.pad), L.bh, L.bh);
-    ctx.fillStyle = '#fff'; ctx.fillText(l, x, y + Math.round((L.bh + cap) / 2)); y += L.bh; });
+    ctx.fillStyle = '#fff'; ctx.save(); ctx.translate(x, y + Math.round((L.bh + cap) / 2)); ctx.scale(ITV_CX, 1); ctx.fillText(l, 0, 0); ctx.restore(); y += L.bh; });
   ctx.restore();
 }
 /* lecture du bloc collé : « 0:16,9 → 0:20,3 | texte » (une ligne par sous-titre) ou fichier SRT */
