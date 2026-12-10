@@ -1312,7 +1312,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.85</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.86</p>
     </div>
   </div>
 </div>
@@ -3779,8 +3779,23 @@ function spP(){ const p = pages[filmK() || sel]; if (!p) return null; if (montOn
 function splitEd(){ return !!spP(); }
 function withH(fn){ if (!splitEd()) return fn(); const h0 = H; H = hOf(half); try { return fn(); } finally { H = h0; } }
 function drawPhoto(ctx, p){ if (p && ((p.split && story()) || planSp(p))) drawSplit(ctx, p); else drawPhoto1(ctx, p); }
+/* version 10.86 : écran partagé, la vidéo d’illustration repart au début tant que la vidéo principale (l’interview) dure, avec un fondu de 0,5 s à la reprise (jamais d’image noire) */
+const LOOP_FADE = 0.5; let SUBLOOP = null;
+function loopLen(s){ const d = s && s.img && isFinite(s.img.duration) ? s.img.duration : 0; return d > 0 ? Math.max(0.5, d - (s.vStart || 0)) : 1e9; }
+function subLoopOf(s, tt){ const L = loopLen(s), x = Math.max(0, tt || 0), c = L < 1e8 ? Math.floor(x / L) : 0; return { key:s, c, u:x - c * L }; }
+function loopLocal(s, tt, fs, dur){ const L = loopLen(s); let x = Math.max(0, Math.min(dur - 1 / fs, tt)); if (L < 1e8){ x = x % L; x = Math.min(x, L - 1 / fs); } return x; }
+function drawHalfLoop(ctx, q, hh, LP){
+  const k = LP.key; if (!k._lcv || k._lcv.width !== W || k._lcv.height !== hh){ const m = () => { const c = document.createElement('canvas'); c.width = W; c.height = hh; return c; }; k._lcv = m(); k._lsn = m(); k._lok = false; k._lc = undefined; k._lc0 = false; }
+  if (k._lc !== undefined && LP.c > k._lc){ const g = k._lsn.getContext('2d'); g.clearRect(0, 0, W, hh); g.drawImage(k._lcv, 0, 0); k._lok = true; }
+  k._lc = LP.c;
+  const wait = isVid(q.img) && q.img.readyState < 2 && k._lc0; /* vidéo en train de repartir : on garde la dernière image, jamais d’image vide */
+  if (!wait){ const g = k._lcv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, hh); drawHalfMedia(g, q); k._lc0 = true; }
+  ctx.drawImage(k._lcv, 0, 0);
+  if (LP.c > 0 && LP.u < LOOP_FADE && k._lok){ ctx.save(); ctx.globalAlpha *= 1 - LP.u / LOOP_FADE; ctx.drawImage(k._lsn, 0, 0); ctx.restore(); }
+}
 function drawSplit(ctx, p){
   const sb = p.sub || blankSub(), top = p.subTop ? sb : p, bot = p.subTop ? p : sb;
+  let LP = SUBLOOP; if (!LP && SPLIT_T >= 0 && p.split && story() && pages[0] && pages[0].sub && isVid(pages[0].sub.img)){ const key = pages[0].sub, L = subLen(key), c = Math.floor(SPLIT_T / L); LP = { key, c, u:SPLIT_T - c * L }; }
   SPLIT_D = p.media === 'video' ? (p.vDur || 0) : 0; SPLIT_KB = p.spKB !== false; SPLIT_TR = p.spTr || 'fondu';
   const hT = hTop(p);
   const one = (q, y, lbl, hh) => {
@@ -3789,7 +3804,7 @@ function drawSplit(ctx, p){
       ctx.fillStyle = '#1d2a32'; ctx.fillRect(0, 0, W, hh);
       ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = f(900, 70); ctx.fillText(lbl, W / 2, hh / 2);
       ctx.font = f(400, 32); ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillText('Photos › Écran partagé › Remplacer', W / 2, hh / 2 + 64); ctx.textAlign = 'left';
-    } else { const h0 = H; H = hh; try { drawHalfMedia(ctx, q); } finally { H = h0; } }
+    } else { const h0 = H; H = hh; try { if (q === sb && LP) drawHalfLoop(ctx, q, hh, LP); else drawHalfMedia(ctx, q); } finally { H = h0; } }
     ctx.restore();
   };
   one(top, 0, 'IMAGE DU HAUT', hT); one(bot, hT + LINE, 'IMAGE DU BAS', 2 * HALF - hT);
@@ -4139,6 +4154,7 @@ function drawNarrAt(ctx, p, t, D, k0){
 }
 function montNarrDraw(ctx, slides, t, k0){
   const p = Object.assign({}, pages[0], { media:'image' });
+  { let k = 0; while (k < slides.length - 1 && t >= slides[k + 1].start) k++; const q = slides[k] && slides[k].p; if (q && planSp(q)) Object.assign(p, { split:true, spR:q.spR }); } /* version 10.86 : sur une vignette partagée du film, le sous-titre narratif se centre sur sa ligne de séparation */
   for (const q of narrTimes(pages[0], slides.total)){
     if (t < q.a || t > q.b) continue;
     let a = narrEase(Math.min((t - q.a) / NARR_FADE, (q.b - t) / NARR_FADE)); /* version 10.33 : fondu adouci */
@@ -5645,7 +5661,7 @@ function filmDraw0(ctx, slides, t){
   const one = (j, alpha, dx, cx) => { const c0 = ctx; if (cx) ctx = cx; try {
     const sl = slides[j], u = Math.max(0, Math.min(1, (t - sl.start) / sl.dur));
     ctx.save(); ctx.globalAlpha = alpha; if (dx) ctx.translate(Math.round(dx), 0);
-    if (sl.p){ if (sl.vid || sl.vid2){ let q = sl.frame ? Object.assign({}, sl.p, { img:sl.frame }) : sl.p; if (sl.vid2 && sl.frame2) q = Object.assign({}, q, { sub:Object.assign({}, sl.p.sub, { img:sl.frame2, extra:[] }) }); BLUR_CT = Math.max(0, t - sl.start); try { drawKB(ctx, q, u, 'none', I); } finally { BLUR_CT = -1; } } else drawKB(ctx, sl.p, u, kbOf(slides, j), I * kbDurK(sl.dur)); } /* version 10.25 : amplitude selon la durée de la photo */ /* version 9.69 : chemin du flou */
+    if (sl.p){ if (sl.vid || sl.vid2){ let q = sl.frame ? Object.assign({}, sl.p, { img:sl.frame }) : sl.p; if (sl.vid2 && sl.frame2) q = Object.assign({}, q, { sub:Object.assign({}, sl.p.sub, { img:sl.frame2, extra:[] }) }); BLUR_CT = Math.max(0, t - sl.start); SUBLOOP = sl.vid2 ? subLoopOf(sl.p.sub, t - sl.start) : null; try { drawKB(ctx, q, u, 'none', I); } finally { BLUR_CT = -1; SUBLOOP = null; } } else drawKB(ctx, sl.p, u, kbOf(slides, j), I * kbDurK(sl.dur)); } /* version 10.25 : amplitude selon la durée de la photo */ /* version 9.69 : chemin du flou */
     if (sl.over){ if (sl.nvc != null){ nvCrBg(ctx); ctx.globalAlpha = alpha * (1 - msm((t - sl.start - sl.nvc + 0.6) / 0.6)); } ctx.drawImage(sl.over, 0, 0); } /* version 10.24 : le générique s’efface, puis le logo animé arrive seul */
     if (sl.logo) logoAt(ctx, sl.logo, logoFade(t, lgEnd));
     if (sl.stamp) stampAt(ctx, sl.stamp, t - sl.start); /* lieu et date en tiroir sur chaque page de la vidéo enchaînée (9.10) */
@@ -5680,7 +5696,7 @@ function filmDraw0(ctx, slides, t){
   ctx.globalAlpha = 1;
 }
 function vbFilmSync(slides, t){ /* aperçu : la vidéo de la page affichée joue, les autres sont en pause */
-  slides.forEach(sl => { if (!sl.vid2) return; const s = sl.p.sub, v = s.img, on = t >= sl.start && t < sl.start + sl.dur, want = (s.vStart || 0) + Math.max(0, t - sl.start); /* seconde vidéo d’un plan partagé, toujours muette */
+  slides.forEach(sl => { if (!sl.vid2) return; const s = sl.p.sub, v = s.img, on = t >= sl.start && t < sl.start + sl.dur, want = (s.vStart || 0) + subLoopOf(s, t - sl.start).u; /* seconde vidéo d’un plan partagé, toujours muette ; version 10.86 : en boucle */
     if (on && v.paused){ if (want < (v.duration || 1e9) - 0.08){ try { v.muted = true; v.currentTime = want; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){} } }
     else if (on && !v.seeking && Math.abs(v.currentTime - want) > 0.5 && want < (v.duration || 1e9) - 0.08){ try { v.currentTime = want; } catch(e){} }
     else if (!on && !v.paused){ try { v.pause(); } catch(e){} } });
@@ -5919,7 +5935,7 @@ async function exportFilm(sheet){
         if (tt >= -0.05 && tt <= sl.dur + 0.05){ if (!sl.reader) sl.reader = await frameReader(sl.p.blob); if (!sl.fs) sl.fs = sl.p._fps || srcFps(sl.reader.d); sl.frame = await sl.reader.at(Math.round(((sl.p.vStart || 0) + Math.max(0, Math.min(sl.dur - 1 / sl.fs, tt))) * 1e6)) || sl.frame; /* version 9.97 : jamais l’image qui suit la fin choisie */ }
         else if (slides.mont && sl.reader && tt > sl.dur + 0.05){ try { sl.reader.close(); } catch(e){} sl.reader = null; } }
       if (slides.mont) for (const sl of slides){ if (!sl.vid2 || !sl.p.sub.blob) continue; const tt = n / fps - sl.start, s = sl.p.sub; /* seconde vidéo d’un plan partagé : figée sur sa dernière image si elle est plus courte que le plan */
-        if (tt >= -0.05 && tt <= sl.dur + 0.05){ if (!sl.reader2) sl.reader2 = await frameReader(s.blob); if (!sl.fs2) sl.fs2 = srcFps(sl.reader2.d); sl.frame2 = await sl.reader2.at(Math.round(((s.vStart || 0) + Math.max(0, Math.min(sl.dur - 1 / sl.fs2, tt))) * 1e6)) || sl.frame2; }
+        if (tt >= -0.05 && tt <= sl.dur + 0.05){ if (!sl.reader2) sl.reader2 = await frameReader(s.blob); if (!sl.fs2) sl.fs2 = srcFps(sl.reader2.d); sl.frame2 = await sl.reader2.at(Math.round(((s.vStart || 0) + loopLocal(s, tt, sl.fs2, sl.dur)) * 1e6)) || sl.frame2; /* version 10.86 : en boucle */ }
         else if (sl.reader2 && tt > sl.dur + 0.05){ try { sl.reader2.close(); } catch(e){} sl.reader2 = null; } }
       filmDraw(ox, slides, n / fps);
       const vf = new VideoFrame(out, { timestamp:Math.round(n * 1e6 / fps), duration:Math.round(1e6 / fps) });
