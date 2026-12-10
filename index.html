@@ -1127,6 +1127,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
                 <p class="note" id="mItvInfo"></p>
                 <textarea id="mItvTxt" rows="4" placeholder="Collez ici le bloc de sous-titres préparé pour cette vidéo"></textarea>
                 <div class="actions"><button id="mItvOk" class="small primary" type="button">Placer les sous-titres</button><button id="mItvDel" class="small" type="button">Retirer les sous-titres</button></div>
+                <div id="mItvList" class="itvList"></div>
               </div>
             </div>
           </div>
@@ -1506,7 +1507,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 264</p>
+      <p class="ver">Atelier Instantané · version 265</p>
     </div>
   </div>
 </div>
@@ -6064,7 +6065,23 @@ function montOneUI(k, p){
   { const yy = p.msy != null ? +p.msy : montSynY(); $('mSy').value = yy; $('cMsy').textContent = p.msy != null ? `${yy} px` : 'hauteur commune'; $('mSyComW').hidden = p.msy == null; } /* version 84 */
   { const L = itvList(p), v0 = p.vStart || 0, v1 = v0 + mDurOf(k), vis = L.filter(x => x.b > v0 && x.a < v1).length; /* version 264 */
     $('mItvInfo').textContent = L.length ? `${L.length} sous-titre${L.length > 1 ? 's' : ''} en place, dont ${vis} dans la partie gardée de la vidéo. Lisez le film pour vérifier le calage.` : 'Collez le bloc de sous-titres préparé pour cette vidéo, puis touchez « Placer les sous-titres ». Les horaires partent du début du fichier d’origine : vous pouvez couper la vidéo avant ou après.';
-    $('mItvDel').hidden = !L.length; }
+    $('mItvDel').hidden = !L.length; itvListUI(k, p); }
+}
+/* version 265 : une ligne par sous-titre ; le texte se corrige sur place (calage inchangé), l'horaire relance le film à ce passage */
+function itvListUI(k, p){
+  const box = $('mItvList'); if (!box) return; if (box.contains(document.activeElement) && box.dataset.k == k) return;
+  box.dataset.k = k; box.textContent = ''; const L = itvList(p), v0 = p.vStart || 0, v1 = v0 + mDurOf(k);
+  const fm = x => { const m = Math.floor(x / 60), r = x - m * 60; return m + ':' + r.toFixed(1).padStart(4, '0').replace('.', ','); };
+  L.forEach((c, i) => {
+    const off = c.b <= v0 || c.a >= v1, row = document.createElement('div'); row.className = 'itvRow' + (off ? ' off' : '');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'small itvT'; b.textContent = fm(c.a); b.setAttribute('aria-label', 'Revoir le passage à ' + fm(c.a));
+    b.title = off ? 'Passage coupé dans le montage' : 'Revoir ce passage'; b.disabled = off;
+    b.onclick = () => { try { const T = montTimes(), x = T.st[k]; if (!x) return; const t = x.start + Math.max(0, c.a - v0) + 0.05;
+      if (pvFilm()){ if (montPrep || filmBoot) return; if (!filmRun){ filmBoot = true; Promise.resolve($('filmPlay').onclick(null, t, false)).finally(() => { filmBoot = false; }); return; } if (!filmHeld) filmHold(); filmSeek(t); filmResume(); } } catch(e){} };
+    const ta = document.createElement('textarea'); ta.rows = 2; ta.value = c.t; ta.setAttribute('aria-label', 'Sous-titre ' + (i + 1));
+    ta.addEventListener('input', () => { c.t = ta.value; redraw(); scheduleSave(); });
+    row.append(b, ta); box.append(row);
+  });
 }
 $('mItvOk').addEventListener('click', () => { const L = itvParse($('mItvTxt').value); if (!L.length){ toast('Aucun sous-titre reconnu dans le bloc collé.'); return; } montSet(p => { p.itvSubs = L; }); $('mItvTxt').value = ''; fillEditor(); toast(`${L.length} sous-titres placés sur l’interview.`); });
 $('mItvDel').addEventListener('click', () => { montSet(p => { delete p.itvSubs; }); fillEditor(); toast('Sous-titres de l’interview retirés.'); });
@@ -13429,5 +13446,11 @@ html.sh,body.sh{background:#4D4D4D linear-gradient(165deg,#555555 0%,#4D4D4D 55%
 #qtChip .qtZap{color:transparent!important;text-shadow:0 0 0 #006B6B}
 #sh.side #pvBar #pvPlay::before,#sh.side #shDl::before{font-size:25px;width:30px;height:30px;line-height:30px}
 div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujours sur fond noir */
+/* version 265 : sous-titres d'interview modifiables un par un */
+.itvList{display:grid;gap:6px}
+.itvRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start}
+.itvRow .itvT{min-height:40px;padding:0 10px;border-radius:10px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.itvRow textarea{font-size:16px;line-height:1.3;min-height:40px;padding:8px;border-radius:10px;resize:vertical;width:100%}
+.itvRow.off{opacity:.45}
 </style>
 <script>/* fonctionnement sans réseau */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1')){addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}})}</script></body></html>
