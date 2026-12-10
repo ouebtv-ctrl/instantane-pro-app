@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Instantané To Go"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#FBF6EE"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>/* boutons de couleur des bandes : seul l’anneau marque le choix */#fbCol button,#fbCol button[aria-pressed="true"]{background:transparent!important;box-shadow:none!important;border-color:transparent!important}</style>
 <style id="aiBootCss">/* version 225 : au lancement, l’éditeur reste caché derrière le fond de l’accueil tant que la page d’accueil n’est pas prête */html.aiBoot,html.aiBoot body{background:#FBF6EE!important}html.aiBoot body>:not(#home){opacity:0!important;pointer-events:none!important}</style><script>try{if((sessionStorage.getItem('ai.home')||'on')!=='off'){document.documentElement.classList.add('aiBoot');setTimeout(function(){document.documentElement.classList.remove('aiBoot')},10000)}}catch(e){}</script></head><body>
-<title>Atelier Instantané</title>
+<title>Atelier Instantané</title><meta name="claude:search" content="Atelier personnel de création de visuels et de vidéos pour les réseaux sociaux : story, verbatim, carrousel, one-shot et WhatsApp. On importe photos et vidéos, on écrit titre et sous-titres, on monte une story en vignettes plein écran ou en écran partagé, puis on télécharge. Interface mobile translucide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;500;700;800;900&family=Inter+Tight:wght@600;700&display=swap">
@@ -1507,7 +1507,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 270</p>
+      <p class="ver">Atelier Instantané · version 271</p>
     </div>
   </div>
 </div>
@@ -11146,6 +11146,194 @@ start();
 claudeState = 'done'; /* version web : aucun appel à Claude */
 /* version 144 : un champ de texte touché pendant la saisie arrête la lecture et rend l’aperçu complet (titre, sous-titres, etc.) */
 addEventListener('pv-static', () => { try { if (playing) stopPlay(); if (pvHeld || (filmRun && filmHeld)) redraw(); } catch(e){} });
+/* ===== version 271 : montage en cartes dans la Story (alternance plein écran et écran partagé, vignette par vignette) =====
+   Aucun choix au départ : la première image, en plein écran, porte le titre ; une story sans ajout reste une story simple.
+   Dans Film, toutes les vignettes s’affichent en cartes, dans l’ordre du film ; « + Plein écran » et « + Écran partagé » ajoutent
+   la vignette suivante. Toucher une case sert seulement à choisir ou remplacer l’image ; « Découper » ouvre la découpe.
+   Sur une carte partagée, l’interrupteur « Interview : synthé et sous-titres » affiche le nom, la fonction et le bloc de sous-titres.
+   Les réglages détaillés de chaque vignette restent plus bas, dans « Vignettes du montage ». */
+{ let mcTry = 0; const mcBoot = () => { if (!document.getElementById('filmTop') || !document.getElementById('sh')){ if (++mcTry < 200) setTimeout(mcBoot, 50); return; } try { mcInit(); } catch(e){ try { logErr('montage en cartes : ' + ((e && e.message) || e), true); } catch(_){} } }; setTimeout(mcBoot, 0);
+function mcInit(){
+  const isSp0 = () => !!(pages[0] && pages[0].split);
+  function mcOn(){ try { if (!story() || !pages[0] || isSp0() || nvOn()) return false; return montOn() || pages.length === 1; } catch(e){ return false; } }
+  window.mcOn = mcOn;
+  const box = document.createElement('div'); box.id = 'mcBox'; box.hidden = true;
+  box.innerHTML = '<div id="mcHd"><b>Montage</b><span id="mcSum"></span></div><div id="mcList" role="list" aria-label="Vignettes de la story"></div>'
+    + '<div id="mcAdd"><button type="button" id="mcAddFull">+ Plein écran<small>une image ou vidéo</small></button><button type="button" id="mcAddSplit">+ Écran partagé<small>deux images ou vidéos</small></button></div>'
+    + '<button type="button" id="mcPlay" class="primary">▶ Lire le film</button>'
+    + '<input type="file" id="mcFFull" accept="image/*,video/*" multiple aria-label="Ajouter une vignette en plein écran">'
+    + '<input type="file" id="mcFSplit" accept="image/*,video/*" multiple aria-label="Ajouter une vignette en écran partagé">'
+    + '<input type="file" id="mcFRep" accept="image/*,video/*" aria-label="Choisir ou remplacer une image ou une vidéo">';
+  $('filmTop').prepend(box);
+  const list = $('mcList');
+  const fx = s => { try { return fmtS(s); } catch(e){ return Math.round(s) + ' s'; } };
+  const durOf = i => { const p = pages[i]; if (!p) return 0; try { if (montOn()) return mDurOf(i); } catch(e){} return isVid(p.img) ? (p.vDur || 0) : 0; };
+  const sel = () => { try { return filmK(); } catch(e){ return 0; } };
+  function refresh(k){ try { work[mode].pages = pages; if (k != null) filmEdit = k; filmStripUI(); filmInfo(); fillEditor(); redraw(); scheduleSave(); } catch(e){ try { logErr('montage en cartes : ' + ((e && e.message) || e), true); } catch(_){} } render(true); }
+  function ensureMont(){ const p = pages[0]; if (!p || p.mont) return; p.mont = true; if (!p.mtype) p.mtype = 'illu'; const c = $('montOn'); if (c) c.checked = true; }
+  function stopAll(){ try { filmStop(); } catch(e){} try { stopPlay(); } catch(e){} }
+  /* --- vignette : image de la carte (photo ou première image de la vidéo, cadrage de l’outil) */
+  let reT = 0; const again = () => { clearTimeout(reT); reT = setTimeout(() => render(true), 120); };
+  function thumb(q, w, h){
+    const c = document.createElement('canvas'), r = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(w * r); c.height = Math.round(h * r);
+    const g = c.getContext('2d'); g.fillStyle = '#17323d'; g.fillRect(0, 0, c.width, c.height);
+    let s = q && q.img; if (!s) return c;
+    if (isVid(s)){ const v = s; s = vidSrc(v); if (v.readyState < 2 && !v._mcW){ v._mcW = true; const go = () => { v._mcW = false; again(); }; v.addEventListener('loadeddata', go, { once:true }); v.addEventListener('seeked', go, { once:true }); } }
+    try { const iw = s.videoWidth || s.naturalWidth || s.width, ih = s.videoHeight || s.naturalHeight || s.height; if (iw && ih){
+      const k = Math.max(c.width / iw, c.height / ih) * Math.max(1, q.zoom || 1), dw = iw * k, dh = ih * k, cx = q.cx == null ? .5 : q.cx, cy = q.cy == null ? .5 : q.cy;
+      const x = Math.max(c.width - dw, Math.min(0, c.width / 2 - cx * dw)), y = Math.max(c.height - dh, Math.min(0, c.height / 2 - cy * dh)); g.drawImage(s, x, y, dw, dh); } } catch(e){}
+    return c;
+  }
+  const el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const btn = (txt, cls, fn, lbl) => { const b = el('button', cls, txt); b.type = 'button'; if (lbl) b.setAttribute('aria-label', lbl); b.onclick = e => { e.stopPropagation(); fn(e); }; return b; };
+  function pic(q, cls, w, h, empty, tags, onTap, lbl){
+    const b = el('button', 'mcPic ' + cls); b.type = 'button'; b.setAttribute('aria-label', lbl);
+    b.append(thumb(q, w, h)); if (!q || !q.img) b.append(el('span', 'mcEmpty', empty));
+    (tags || []).forEach(([t, c]) => b.append(el('span', 'mcTag' + (c ? ' ' + c : ''), t)));
+    b.onclick = e => { e.stopPropagation(); onTap(); }; return b;
+  }
+  /* --- une carte par vignette */
+  function card(p, i, n){
+    const sp = i > 0 && !!p.psp, mo = montOn(), v = isVid(p.img), it = mo && mType(p) === 'itv', d = durOf(i);
+    const c = el('div', 'mcCard' + (i === sel() ? ' sel' : '')); c.dataset.k = i; c.setAttribute('role', 'listitem');
+    const hd = el('div', 'mcHead'); hd.append(el('span', 'mcNum', i + 1), el('b', '', i === 0 ? 'Ouverture' : sp ? 'Écran partagé' : 'Plein écran'),
+      el('i', '', (i === 0 ? 'titre' : '') + (d ? (i === 0 ? ' · ' : '') + fx(d) : '')));
+    if (i > 0){ const up = btn('↑', 'ar', () => move(i, i - 1), `Monter la vignette ${i + 1}`); up.disabled = i === 1 && sp; hd.append(up); }
+    if (n > 1 && i < n - 1){ const dn = btn('↓', 'ar', () => move(i, i + 1), `Descendre la vignette ${i + 1}`); dn.disabled = i === 0 && !!(pages[1] && pages[1].psp); hd.append(dn); }
+    hd.onclick = () => choose(i); c.append(hd);
+    const W0 = Math.max(240, (list.clientWidth || 340) - 22);
+    if (!sp){
+      const tags = []; if (i === 0) tags.push(['Titre', 'k']); if (v) tags.push([vTag(p, it), i === 0 ? 'r' : '']);
+      c.append(pic(p, 'mcFull', W0, 128, i === 0 ? '+ Choisir l’image d’ouverture' : '+ Choisir l’image ou la vidéo', tags, () => pick(i, 'main'), `Vignette ${i + 1} : ${p.img ? 'remplacer l’image ou la vidéo' : 'choisir l’image ou la vidéo'}`));
+    } else {
+      const sub = p.sub || null, main = { q:p, h:'main', tag:v ? vTag(p, it) : 'Photo', empty:'+ Image ou vidéo principale' },
+        two = { q:sub, h:'sub', tag:sub && sub.img ? (isVid(sub.img) ? 'Vidéo muette · en boucle' : 'Photo') : '', empty:'+ Choisir la seconde image ou vidéo' };
+      const top = p.subTop ? two : main, bot = p.subTop ? main : two, box2 = el('div', 'mcSplit');
+      const half = (o, where) => pic(o.q, 'mcHalf', W0, 86, o.empty, o.tag ? [[where + ' · ' + o.tag]] : [], () => pick(i, o.h), `Vignette ${i + 1}, moitié ${where === 'Haut' ? 'du haut' : 'du bas'} : choisir ou remplacer`);
+      box2.append(half(top, 'Haut'), el('div', 'mcLineSp'), half(bot, 'Bas'), btn('⇅ Inverser', 'mcSwap', () => set(i, q => { q.subTop = !q.subTop; }), 'Inverser le haut et le bas'));
+      c.append(box2);
+    }
+    if (mo && (sp || v)){ /* interrupteur Interview : sur les cartes partagées, et sur les vidéos en plein écran */
+      const tg = el('div', 'mcTog'), lb = el('span', '', 'Interview : synthé et sous-titres'), sw = el('button', 'mcSw'); sw.type = 'button';
+      sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', it ? 'true' : 'false'); sw.setAttribute('aria-label', 'Interview : synthé et sous-titres'); sw.disabled = !v;
+      sw.onclick = e => { e.stopPropagation(); set(i, q => { q.mtype = it ? 'illu' : 'itv'; if (q.mtype === 'itv' && q.vSound === false) q.vSound = true; }); };
+      tg.append(lb, sw); c.append(tg);
+      if (!v) c.append(el('p', 'note', 'Pour une interview, la vidéo avec le son doit être l’image principale (touchez la case pour la remplacer).'));
+      if (it) c.append(itvBox(p, i));
+    }
+    const row = el('div', 'mcRow');
+    if (!sp) row.append(btn(p.img ? 'Remplacer' : 'Choisir', '', () => pick(i, 'main')));
+    if (v && typeof cutAble === 'function' && cutAble(p)) row.append(btn('✂ Découper', '', () => cut(i), `Découper la vignette ${i + 1}`));
+    row.append(el('span', 'sp'));
+    if (i > 0) row.append(btn('Supprimer', '', () => del(i), `Supprimer la vignette ${i + 1}`));
+    c.append(row);
+    return c;
+  }
+  function vTag(p, it){ return it ? 'Interview · avec le son' : p.vSound === false ? 'Vidéo · sans le son' : (montOn() ? 'Vidéo · son d’ambiance' : 'Vidéo · avec le son'); }
+  function itvBox(p, i){
+    const b = el('div', 'mcItv');
+    const fld = (t, key, ml, ph) => { const l = el('label', '', t), x = document.createElement('input'); x.type = 'text'; x.maxLength = ml; x.placeholder = ph; x.value = p[key] || '';
+      x.addEventListener('input', () => { const q = pages[i]; if (!q) return; q[key] = x.value; try { layersDirty = true; } catch(e){} try { filmInfo(); redraw(); scheduleSave(); } catch(e){} });
+      x.addEventListener('focus', () => { if (sel() !== i) choose(i, true); });
+      l.append(x); return l; };
+    b.append(fld('Nom de la personne (synthé)', 'msn', ($('mSn') || {}).maxLength || 40, 'Prénom NOM'), fld('Fonction', 'msf', ($('mSf') || {}).maxLength || 70, 'Fonction ou qualité'));
+    const L = itvList(p), ta = document.createElement('textarea'); ta.rows = 3; ta.placeholder = 'Collez ici le bloc de sous-titres préparé pour cette vidéo';
+    const r = el('div', 'mcRow'); r.style.marginTop = '0';
+    r.append(btn('Placer les sous-titres', 'primary', () => { const S = itvParse(ta.value); if (!S.length){ toast('Aucun sous-titre reconnu dans le bloc collé.'); return; } set(i, q => { q.itvSubs = S; }); toast(`${S.length} sous-titres placés sur l’interview.`); }));
+    if (L.length) r.append(btn('Retirer', '', () => { set(i, q => { delete q.itvSubs; }); toast('Sous-titres de l’interview retirés.'); }, 'Retirer les sous-titres'));
+    const l2 = el('label', '', 'Sous-titres de l’interview'); l2.append(ta);
+    let info = 'Les horaires partent du début du fichier d’origine : vous pouvez couper la vidéo avant ou après.';
+    if (L.length){ const v0 = p.vStart || 0, v1 = v0 + durOf(i), vis = L.filter(x => x.b > v0 && x.a < v1).length; info = `${L.length} sous-titre${L.length > 1 ? 's' : ''} en place, dont ${vis} dans la partie gardée. Pour les corriger un par un : « Vignettes du montage », plus bas.`; }
+    b.append(l2, r, el('p', 'note', info));
+    return b;
+  }
+  /* --- actions */
+  function choose(i, quiet){ stopAll(); filmEdit = i; try { filmStripUI(); fillEditor(); redraw(); } catch(e){} if (!quiet) render(true); }
+  function set(i, fn){ const q = pages[i]; if (!q) return; stopAll(); filmEdit = i; fn(q); refresh(i); }
+  function move(i, t){ const a = pages[i], b = pages[t]; if (!a || !b) return; if (t === 0 && a.psp) return; if (i === 0 && b.psp) return; try { planMove(i, t); } catch(e){ return; } render(true); scrollTo(t); }
+  function del(i){ if (i <= 0) return; try { planDel(i); } catch(e){ return; } render(true); }
+  function cut(i){ choose(i, true); try { cutOpen(i); } catch(e){} }
+  let rep = null; const fR = $('mcFRep');
+  function pick(i, h){ rep = { i, h }; choose(i, true); const p = pages[i]; fR.accept = (h === 'sub' || montOn() || i === 0) ? 'image/*,video/*' : 'image/*'; fR.value = ''; fR.click(); }
+  fR.addEventListener('change', async () => {
+    const f = (fR.files || [])[0], r = rep; fR.value = ''; rep = null; if (!f || !r) return; const p = pages[r.i]; if (!p) return; stopAll();
+    try {
+      if (r.h === 'sub'){ if (!p.sub) p.sub = blankSub(); await setPhoto(p.sub, f); p.psp = true; }
+      else { const m = await loadMedia(f), vv = m.media === 'video' || isVid(m.img);
+        if (vv && r.i > 0 && !montOn()) ensureMont();
+        Object.assign(p, { img:m.img, url:m.url, blob:m.blob }, vOf(m), { cx:.5, cy:.5, zoom:1, blurs:[], lock:false });
+        if (vv){ clampV(p); if (montOn()) p.vDur = Math.min(MONT_VMAX, p.vDur || MONT_VMAX); } autoWin(p); }
+    } catch(e){ toast('Ce fichier n’a pas pu être lu. Essayez un JPG, un PNG ou un MP4 (H.264).'); return; }
+    refresh(r.i);
+  });
+  function newPage(m, extra){ const vv = m.media === 'video' || isVid(m.img);
+    const q = Object.assign(blankOne(), { img:m.img, url:m.url, blob:m.blob }, vOf(m), vv ? { theme:'', text:'', hl:'', narr:[], mtype:'illu' } : { b1:'', b2:'', b3:'' }, extra || {});
+    if (vv){ clampV(q); q.vDur = Math.min(MONT_VMAX, q.vDur || MONT_VMAX); } else autoWin(q); return q; }
+  function room(){ return montMax() - pages.length; }
+  const full = () => { const x = (montMax ? montMax() : 15); toast(`${x} vignettes au maximum dans un montage.`); };
+  async function addFull(files){
+    if (!files.length || !story()) return; stopAll(); const had = !!pages[0].img; let last = -1, bad = 0;
+    for (const f of files){
+      let m; try { m = await loadMedia(f); } catch(e){ bad++; continue; }
+      if (!pages[0].img){ const vv = m.media === 'video' || isVid(m.img); Object.assign(pages[0], { img:m.img, url:m.url, blob:m.blob }, vOf(m), { cx:.5, cy:.5, zoom:1, blurs:[], lock:false });
+        if (vv) clampV(pages[0]); else autoWin(pages[0]); last = 0; continue; }
+      ensureMont(); if (room() <= 0){ full(); break; }
+      pages.push(newPage(m)); last = pages.length - 1;
+    }
+    if (bad) toast(`${bad} fichier${bad > 1 ? 's' : ''} n’${bad > 1 ? 'ont' : 'a'} pas pu être lu${bad > 1 ? 's' : ''}.`);
+    if (last >= 0){ refresh(last); if (had || last > 0) scrollTo(last); }
+  }
+  async function addSplit(files){
+    if (!files.length || !story()) return;
+    if (!pages[0].img){ toast('Choisissez d’abord l’image d’ouverture : elle est toujours en plein écran, avec le titre.'); return; }
+    ensureMont(); if (room() <= 0){ full(); return; } stopAll();
+    let F = files.slice(0, 2); if (files.length > 2) toast('Deux images ou vidéos au plus dans un écran partagé : les deux premières sont gardées.');
+    if (F.length === 2 && isVideoFile(F[1]) && !isVideoFile(F[0])) F = [F[1], F[0]]; /* la vidéo, avec son son, prend la place principale */
+    let m; try { m = await loadMedia(F[0]); } catch(e){ toast('Ce fichier n’a pas pu être lu. Essayez un JPG, un PNG ou un MP4 (H.264).'); return; }
+    const vv = m.media === 'video' || isVid(m.img), q = newPage(m, { psp:true, sub:blankSub(), subTop:false, mtype:vv ? 'itv' : 'illu' });
+    if (F[1]){ try { await setPhoto(q.sub, F[1]); } catch(e){ toast('La seconde image n’a pas pu être lue : touchez la case du bas pour en choisir une autre.'); } }
+    pages.push(q); const k = pages.length - 1; refresh(k); scrollTo(k);
+    if (!F[1]) toast('Touchez la case du bas pour choisir la seconde image ou vidéo.');
+  }
+  const fF = $('mcFFull'), fS = $('mcFSplit');
+  $('mcAddFull').onclick = () => { fF.value = ''; fF.click(); };
+  $('mcAddSplit').onclick = () => { if (!pages[0] || !pages[0].img){ toast('Choisissez d’abord l’image d’ouverture : elle est toujours en plein écran, avec le titre.'); return; } fS.value = ''; fS.click(); };
+  fF.addEventListener('change', () => { const L = Array.from(fF.files || []); fF.value = ''; addFull(L); });
+  fS.addEventListener('change', () => { const L = Array.from(fS.files || []); fS.value = ''; addSplit(L); });
+  $('mcPlay').onclick = () => { const b = $('filmPlay'); if (b && !b.disabled) b.click(); setTimeout(syncPlay, 60); };
+  function syncPlay(){ const b = $('filmPlay'), m = $('mcPlay'); if (!b || !m) return; const t = b.textContent || '';
+    const tx = /^▶/.test(t) ? '▶ Lire le film' : t; if (m.textContent !== tx) m.textContent = tx; m.disabled = !!b.disabled;
+    const show = (() => { try { return montPv(); } catch(e){ return false; } })(); if (m.hidden === show) m.hidden = !show; }
+  function scrollTo(k){ requestAnimationFrame(() => { const c = list.querySelector(`.mcCard[data-k="${k}"]`); if (c) try { c.scrollIntoView({ block:'nearest', behavior:'smooth' }); } catch(e){} }); }
+  /* --- affichage */
+  let sig = '';
+  function render(force){
+    const on = mcOn(); document.body.classList.toggle('mcOn', on); document.body.classList.toggle('mcMo', on && montOn()); if (box.hidden === on) box.hidden = !on;
+    if (!on) return; syncPlay();
+    const n = pages.length, cur = sel();
+    const s = [n, cur, montOn() ? 1 : 0, list.clientWidth].concat(pages.map((p, i) => [p.url || '', p.psp ? 1 : 0, p.sub && p.sub.url || '', p.subTop ? 1 : 0, mType(p), p.vStart || 0, Math.round(durOf(i) * 10), itvList(p).length, p.vSound === false ? 0 : 1].join('|'))).join(';');
+    const tot = (() => { try { return montPv() ? montTimes().total : durOf(0); } catch(e){ return 0; } })();
+    const sm = `${n} vignette${n > 1 ? 's' : ''}${tot ? ' · ' + fx(tot) : ''}`; if ($('mcSum').textContent !== sm) $('mcSum').textContent = sm;
+    if (!force && s === sig) return;
+    if (list.contains(document.activeElement) && !force) return; /* pas de reconstruction pendant la saisie */
+    if (list.contains(document.activeElement) && document.activeElement.matches('input,textarea')){ list.querySelectorAll('.mcCard').forEach(c => c.classList.toggle('sel', +c.dataset.k === cur)); return; }
+    sig = s; list.textContent = ''; pages.forEach((p, i) => list.append(card(p, i, n)));
+  }
+  window.mcRender = render;
+  /* ouvrir le montage en cartes depuis le bandeau des plans (le « + ») */
+  window.mcOpen = function(k){
+    const b = document.querySelector('#shTools [data-tool="film"]'), sh = $('sh');
+    if (b && !(b.getAttribute('aria-pressed') === 'true' && sh && sh.dataset.state !== 'closed')) b.click();
+    setTimeout(() => { render(true); if (k != null && k >= 0) scrollTo(k); else { const a = $('mcAdd'); if (a) try { a.scrollIntoView({ block:'nearest', behavior:'smooth' }); } catch(e){} } }, 120);
+  };
+  { const f0 = filmStripUI; filmStripUI = function(){ const r = f0.apply(this, arguments); try { render(); } catch(e){} return r; }; }
+  { const f1 = filmInfo; filmInfo = function(){ const r = f1.apply(this, arguments); try { render(); } catch(e){} return r; }; }
+  document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => setTimeout(() => { try { render(true); } catch(e){} }, 0)));
+  setInterval(() => { try { render(); } catch(e){} }, 800);
+  setTimeout(() => render(true), 300);
+}
+}
+
 /* ===== version 161 : arrivée en grand, bandeau des plans de la story, barre de lecture symétrique, découpes affinées ===== */
 {
 /* --- découpes : la fin du segment est calée sur l’heure exacte de la dernière image gardée (et non arrondie à la grille de 30 ou 60 i/s).
@@ -11204,7 +11392,7 @@ function plansUI(force){
   const cur = filmK(), mo = montOn(), n = pages.length, tot = montPv() ? montTimes().total : ((tlData() || {}).D || 0), nv = pages.filter(p => isVid(p.img)).length;
   const sig = [n, cur, mo ? 1 : 0, Math.round(tot * 100)].concat(pages.map((p, i) => [p.url || '', p.vStart || 0, Math.round(planDur(i) * 100), mType(p)].join('|'))).join(';');
   $('plHd').textContent = `${mo ? 'Montage' : 'Film'} · ${n} ${mo ? 'plans' : 'photos'} · ${clock(tot)}`;
-  $('plHelp').textContent = nv ? 'Touchez un plan pour le découper' : 'Touchez une photo pour la cadrer';
+  $('plHelp').textContent = nv ? (window.mcOn && window.mcOn() ? 'Touchez un plan pour le choisir' : 'Touchez un plan pour le découper') : 'Touchez une photo pour la cadrer';
   if (D) return; /* pas de reconstruction pendant un glissement */
   if (sig !== plSig || force || plBlank){
     plSig = sig; plBlank = false; row.textContent = '';
@@ -11230,10 +11418,10 @@ document.querySelectorAll('.modes button').forEach(b => b.addEventListener('clic
 setInterval(() => { try { plansUI(); } catch(e){} }, 700);
 /* toucher : choisir le plan (photo à cadrer) ou ouvrir Découper (vidéo) ; appui long : soulever, glisser, ou Remplacer / Retirer */
 function planTap(k){
-  if (k === 'add'){ filmStop(); stopPlay(); filmEdit = pages.length - 1; $('filmAdd').click(); return; } /* les plans ajoutés se placent à la fin */
+  if (k === 'add'){ filmStop(); stopPlay(); if (window.mcOn && window.mcOn() && window.mcOpen){ window.mcOpen(-1); return; } filmEdit = pages.length - 1; $('filmAdd').click(); return; } /* version 271 : le « + » ouvre le montage en cartes */ /* les plans ajoutés se placent à la fin */
   k = +k; const p = pages[k]; if (!p) return;
   filmStop(); stopPlay(); filmEdit = k; filmStripUI(); fillEditor(); redraw();
-  if (isVid(p.img) && cutAble(p)) cutOpen(k);
+  /* version 271 : toucher un plan le choisit seulement ; la découpe s’ouvre avec « Découper » (montage en cartes, dans Film) */
 }
 function menuOpen(k){
   menu.dataset.k = k; $('plMenuT').textContent = `Plan ${k + 1}`; menu.hidden = false;
@@ -13405,6 +13593,56 @@ body.homeOn{overflow:hidden}
   if (st !== 'off'){ show(); } /* version 236 : l’accueil reste affiché jusqu’au choix de l’utilisateur, Story ne s’ouvre plus seule après 8 secondes, pour laisser voir l’exemple */ requestAnimationFrame(() => document.documentElement.classList.remove('aiBoot')); /* version 225 : l’accueil est prêt, le voile de lancement se retire */ /* rechargement de la page pendant la séance (iPhone) : on reste dans l’éditeur */
 })();
 </script>
+<style id="mcCss">
+/* ===== montage en cartes (Story, alternance plein écran et écran partagé) ===== */
+#mcBox{display:grid;gap:12px;order:-1}
+#mcBox[hidden]{display:none!important}
+body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display:none!important}
+#mcHd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 2px}
+#mcHd b{font-size:17px}
+#mcHd span{font-size:14px;opacity:.85}
+#mcList{display:grid;gap:12px}
+.mcCard{border-radius:16px;padding:10px;background:var(--mcCard,rgba(255,255,255,.5));border:1px solid var(--mcLine,rgba(255,255,255,.85));box-shadow:0 3px 8px rgba(22,73,107,.12)}
+.mcCard.sel{border-color:var(--mcK,#FFC301);box-shadow:0 0 0 2px var(--mcK,#FFC301),0 3px 8px rgba(22,73,107,.12)}
+.mcHead{display:flex;align-items:center;gap:8px;margin:0 0 8px;cursor:pointer}
+.mcNum{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--mcK,#FFC301);color:var(--mcKInk,#141412);font-weight:800;font-size:14px;line-height:26px;text-align:center}
+.mcHead b{font-size:15px}
+.mcHead i{font-style:normal;font-size:13px;margin-left:auto;opacity:.8;text-align:right}
+#shDrawer .mcHead button.ar{flex:0 0 auto;min-width:40px;min-height:36px;padding:2px 0;font-size:17px;font-weight:700}
+#shDrawer .mcPic{position:relative;display:block;width:100%;min-height:0;padding:0;border-radius:10px;overflow:hidden;background:#17323d;border:0;box-shadow:none}
+#shDrawer .mcPic canvas{display:block;width:100%;height:100%}
+#shDrawer .mcFull{height:128px}
+.mcSplit{position:relative;border-radius:10px;overflow:hidden;display:grid}
+#shDrawer .mcHalf{height:86px;border-radius:0}
+.mcLineSp{height:5px;background:var(--mcK,#FFC301)}
+.mcTag{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);background:rgba(0,0,0,.66);color:#fff;font-size:12px;font-weight:600;line-height:1.25;padding:3px 8px;border-radius:7px;text-align:left;pointer-events:none}
+.mcTag.k{background:var(--mcK,#FFC301);color:var(--mcKInk,#141412);font-weight:800}
+.mcTag.r{left:auto;right:8px}
+.mcEmpty{position:absolute;inset:0;display:grid;place-content:center;color:#fff;font-weight:700;font-size:14px;text-align:center;padding:6px;border:2px dashed rgba(255,255,255,.75);border-radius:inherit;pointer-events:none}
+#shDrawer .mcSwap{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-height:34px;padding:5px 11px;font-size:13px;font-weight:700;border-radius:17px;background:#11262f!important;color:var(--mcK,#FFC301)!important;border:1px solid var(--mcK,#FFC301);box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.mcTog{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:6px 6px 6px 10px;border-radius:10px;background:var(--mcSub,rgba(22,73,107,.1));font-size:14px;font-weight:600}
+#shDrawer .mcSw{flex:0 0 auto;width:52px;min-height:32px;height:32px;padding:0;border-radius:16px;position:relative;background:#9fb4c0;border:0;box-shadow:inset 0 1px 2px rgba(0,0,0,.2)}
+#shDrawer .mcSw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
+#shDrawer .mcSw[aria-checked="true"]{background:var(--mcOn,#007D92)}
+#shDrawer .mcSw[aria-checked="true"]::after{left:23px}
+#shDrawer .mcSw:disabled{opacity:.45}
+.mcItv{display:grid;gap:8px;margin-top:8px}
+.mcItv label{display:grid;gap:3px;font-size:13px;font-weight:600}
+.mcItv textarea{min-height:70px;font-size:14px}
+.mcItv .note,.mcCard .note{margin:0;font-size:13px}
+.mcRow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.mcRow .sp{flex:1 1 auto}
+#shDrawer .mcRow button{min-height:40px;padding:6px 11px;font-size:14px}
+#shDrawer .mcRow button.ar{min-width:44px;padding:6px 0;font-size:17px;font-weight:700}
+#mcAdd{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#shDrawer #mcAdd button{min-height:66px;padding:8px 6px;border-radius:14px;font-size:16px;font-weight:800;line-height:1.2;border:2px solid var(--mcK,#FFC301);background:var(--mcAddBg,rgba(255,255,255,.55));color:var(--mcAddInk,#124965)!important}
+#shDrawer #mcAdd button{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#shDrawer #mcAdd button small{display:block;font-size:12px;font-weight:500;margin-top:2px;opacity:.85}
+#shDrawer #mcPlay{min-height:52px;font-size:17px;border-radius:14px}
+#mcBox input[type=file]{display:none}
+#mcHd{color:#fff}
+#shDrawer #mcAdd button{background:rgba(0,62,80,.5)!important;color:#fff!important}
+</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
 <style>/* version 257 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}
