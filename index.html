@@ -1364,7 +1364,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
               <div id="synTime" style="display:grid;gap:10px">
                 <label class="f"><span class="row">Apparition <span class="count" id="cSynAt"></span></span><input id="synAt" type="range" min="0" max="55" step="0.5"></label>
                 <div class="actions" id="synAtAuto" hidden><button class="small" type="button">Apparition automatique</button></div>
-                <label class="f"><span class="row">Durée à l’écran <span class="count" id="cSynD"></span></span><input id="synDur" type="range" min="2" max="15" step="0.5"></label>
+                <label class="f"><span class="row">Durée à l’écran <span class="count" id="cSynD"></span></span><input id="synDur" type="range" min="2" max="8" step="0.5"></label>
               </div>
               <label class="f"><span class="row">Position (à gauche : plus haut, à droite : plus bas) <span class="count" id="cSynY"></span></span><input id="synY" type="range" min="300" max="1680" step="2"></label>
               <p class="note" id="synNote"></p>
@@ -1507,7 +1507,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 267</p>
+      <p class="ver">Atelier Instantané · version 268</p>
     </div>
   </div>
 </div>
@@ -4434,6 +4434,7 @@ function narrOf(p){ return p && Array.isArray(p.narr) ? p.narr : []; }
 /* version 24 : position réglable (comme le titre, au milieu, ou au curseur) */
 function narrBottom(p, L){
   const y = p && p.narrY;
+  if (isSplit(p)){ const cy = hTop(p) + LINE / 2; return L ? Math.round(cy + Math.round(L.size * 1.16) * L.lines.length / 2) : Math.round(cy); } /* version 268 : écran partagé, le sous-titre toujours centré sur la ligne de séparation, quelle que soit sa place */
   if (y === 'mid' && L){ const bh = Math.round(L.size * 1.16); return Math.round(H / 2 + bh * L.lines.length / 2); }
   if (typeof y === 'number' && isFinite(y)) return y;
   return isSplit(p) ? geo().base : titleBottom(p);
@@ -4570,7 +4571,8 @@ function renderOne0(ctx, p){
   return L;
 }
 /* synthé : nom en blanc sur fond couleur commune, fonction en noir sur fond blanc, aligné à gauche */
-function synCfg(p){ return Object.assign({ on:false, n:'', fn:'', at:null, dur:5, y:null }, (p && p.syn) || {}); }
+function synCfg(p){ const c = Object.assign({ on:false, n:'', fn:'', at:null, dur:5, y:null }, (p && p.syn) || {}); c.dur = Math.min(SYN_MAX, +c.dur || 5); return c; } /* version 268 : synthé 8 s au plus */
+const SYN_MAX = 8;
 function moreOnNow(){ return !!(settings[moreOnKey()] && (settings[moreKey()] || '').trim()); }
 function synAuto(p){ const D = (p && p.vDur) || 15; return moreOnNow() && D <= MORE_SHORT ? TITLE_HOLD + TITLE_FADE : 1; }
 function synAtOf(p){ const c = synCfg(p); return c.at == null ? synAuto(p) : c.at; }
@@ -5406,7 +5408,8 @@ function montSynY(){ const v = +settings.montSynY; return isFinite(v) && v ? Mat
 const msm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 function montSynCanvas(p){
   const n = String(p.msn || '').trim(), fn = String(p.msf || '').trim(); if (!n && !fn) return null;
-  const yy = Math.min(p.msy != null ? Math.max(460, Math.min(1680, +p.msy)) : montSynY(), moreLineTop(pages[0]) - GAP_MORE); /* version 84 : hauteur propre à la vignette, sinon hauteur commune ; version 267 : jamais sur la ligne de « Plus d’infos » */
+  let yy = Math.min(p.msy != null ? Math.max(460, Math.min(1680, +p.msy)) : montSynY(), moreLineTop(pages[0]) - GAP_MORE);
+  if (planSp(p) && mType(p) === 'itv') yy = Math.min(itvSpTop(p) - GAP_SUB, moreLineTop(pages[0]) - GAP_MORE); /* version 268 : vignette d’interview partagée, synthé juste au-dessus des sous-titres posés sur la ligne */ /* version 84 : hauteur propre à la vignette, sinon hauteur commune ; version 267 : jamais sur la ligne de « Plus d’infos » */
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const q = { syn:{ n, fn, y:yy } }; drawSyn(c.getContext('2d'), q);
   mx.font = f(500, 32); const nf = fn ? synWrap(fn, zoneX().r - cartX() - 40).length : 0;
@@ -5429,6 +5432,7 @@ function montTimes(){
     let b = a + 0.75 * x.dur;
     if (k < n - 1) b = Math.min(b, x.start + x.dur - f0 - 0.3);
     if (b - a < 1.5){ a = x.start + (k > 0 ? f0 : 0) + 0.3; b = Math.max(b, Math.min(a + 1.5, x.start + x.dur - 0.2)); } /* version 267 : plus coupé par « Plus d’infos » (chacun sa ligne) ; sur un plan court, il arrive plus tôt */
+    b = Math.min(b, a + SYN_MAX); /* version 268 : synthé 8 s au plus, de l’arrivée au départ */
     if (b - a >= 1.2) syn.push({ k, a, b });
   });
   return { st, total, tEnd, tFade, mA, mB, syn, me };
@@ -5539,6 +5543,7 @@ function itvMoreTop(){
     const p0 = pages[0], G = geo(), B = titleBottom(p0), Bm = isSplit(p0) ? G.base : ovOn() ? Math.max(G.base, B) : B;
     const ty = Bm + 118 + Math.min(0, H - 26 - (Bm + 118 + 18 + HAND_S)); return ty - 40; } catch(e){ return Infinity; }
 }
+function itvSpTop(p){ const sz = Math.round(54 * narrSz() * ITV_K / 2) * 2; return Math.round(hTop(p) + LINE / 2 - Math.round(sz * 1.16)); } /* haut de deux lignes de sous-titres centrées sur la ligne de séparation */
 function itvSubDraw(ctx, slides, t, cut){
   const n = slides.length; let k = 0; while (k < n - 1 && t >= slides[k + 1].start) k++;
   const sl = slides[k]; if (!sl || !sl.p || !sl.vid || !sl.itv) return; const L0 = itvList(sl.p); if (!L0.length) return;
@@ -5548,6 +5553,7 @@ function itvSubDraw(ctx, slides, t, cut){
   const L = itvLayout(ctx, String(c.t).trim()); let bottom = moreLineTop(pages[0]) - GAP_MORE; if (sl.syn){ const nm = String(sl.p.msn || '').trim(); let nn = 0; if (nm){ mx.font = f(800, 44); nn = synWrap(nm, zoneX().r - cartX() - 40).length; } bottom = sl.syn.cut - nn * Math.round(44 * 1.32) - GAP_SUB; } /* au-dessus du nom et de la fonction */
   if (montTitleA(slides, t) > 0.02){ try { bottom = Math.min(bottom, titleBlockTop(ctx, pages[0]) - 24); } catch(e){} }
   bottom = Math.min(bottom, (tall() ? SAFE_B : H) - 24); /* version 266 */
+  if (planSp(sl.p)){ const cy = hTop(sl.p) + LINE / 2; bottom = Math.min((tall() ? SAFE_B : H) - 24, Math.round(cy + Math.round(L.size * 1.16) * L.lines.length / 2)); } /* version 268 : vignette en écran partagé, sous-titres centrés sur sa ligne de séparation, jamais sur le synthé */
   ctx.save(); ctx.globalAlpha = a; drawOvNarr(ctx, L, bottom); ctx.restore();
 }
 /* lecture du bloc collé : « 0:16,9 → 0:20,3 | texte » (une ligne par sous-titre) ou fichier SRT */
@@ -7961,7 +7967,7 @@ function narrUI(force){
   $('narrTitle').hidden = narrPv < 0;
   { const ref = S[narrPv] && String(S[narrPv].text || '').trim() ? S[narrPv] : S.find(x => String(x.text || '').trim());
     const yv = narrBottom(p, ref ? layoutNarr(mx, ref) : null);
-    $('narrYr').value = yv; $('cNarrY').textContent = p.narrY === 'mid' ? 'au milieu' : typeof p.narrY === 'number' ? `${yv} px` : 'comme le titre'; }
+    $('narrYr').value = yv; $('cNarrY').textContent = isSplit(p) ? 'sur la ligne de séparation' : p.narrY === 'mid' ? 'au milieu' : typeof p.narrY === 'number' ? `${yv} px` : 'comme le titre'; }
   if (!force && list.contains(document.activeElement) && list.children.length === S.length){
     [...list.children].forEach((row, i) => { row.classList.toggle('on', i === narrPv); const l = row.querySelector('.atl'); if (l) l.textContent = narrLabel(p, i, D); });
     return;
@@ -10798,7 +10804,8 @@ function flashAutoAt(D){
   } catch(e){ flAutoV = []; } finally { flAutoBusy = false; }
   return flAutoV;
 }
-function flashOf(){ const p = pages[0]; if (!p) return null; const F = flashRaw(); if (F && !F.auto) return F; const on = F ? !!F.on : true; return { on, auto:true, at:on ? flashAutoAt(flashD()) : [] }; }
+function spProj(){ try { return story() && (isSplit(pages[0]) || pages.some(q => planSp(q))); } catch(e){ return false; } } /* version 268 : sujet avec écran partagé (story partagée ou vignette partagée dans un film) */
+function flashOf(){ const p = pages[0]; if (!p) return null; if (spProj()) return null; /* version 268 : pas d’animation « Instantané » avec l’écran partagé */ const F = flashRaw(); if (F && !F.auto) return F; const on = F ? !!F.on : true; return { on, auto:true, at:on ? flashAutoAt(flashD()) : [] }; }
 function flashGet(){ return flashOf(); }
 function flashTake(){ const p = pages[0]; if (!p) return null; const F = flashRaw(); if (F && !F.auto){ F.v = 132; return F; } const A = flashOf(); p.flash = { v:132, on:true, auto:false, at:A.at.slice() }; return p.flash; }
 function flashSetAuto(on){ const p = pages[0]; if (!p) return null; p.flash = { v:132, on:!!on, auto:true, at:[] }; flAutoK = ''; return flashOf(); }
@@ -11296,10 +11303,12 @@ function evLayer(){ /* version 249 : modèle d’Eric : bandes blanches pleines 
   evCache = { key, cv }; return cv;
 }
 const EV_WIN = 1.0, EV_WOUT = 1.0; /* version 251 : entrée et sortie de l’événement en balayage doux, 1 s chacune */
+const EV_SPLIT = 8;
 function evPh(t, E){
   if (!(t >= 0) || E === undefined) return null;
   const a = EV_A + EV_GAP, b = Math.max(0, +E || 0) - EV_B - EV_GAP; if (!(b - a >= 4) || t < a || t > b) return null;
   let s = a, e = b; if (evCfg().mode === 'inter'){ s = a + Math.floor((t - a) / EV_PER) * EV_PER; e = Math.min(s + EV_SHOW, b); if (e - s < 3 || t > e) return null; }
+  if (evCfg().mode !== 'inter' && spProj()){ e = Math.min(e, s + EV_SPLIT); if (t > e) return null; } /* version 268 : écran partagé, l’événement 8 s au plus pour ne pas cacher le visage */
   let ui = (t - s) / EV_WIN, uo = (e - t) / EV_WOUT;
   const F = flashOf(); if (F && F.on && flashCfg().pos === 'coin'){ const T = flashLen(); F.at.forEach(m => { if (t < m) uo = Math.min(uo, (m - 0.15 - t) / EV_WOUT); else ui = Math.min(ui, (t - (m + T + 0.1)) / EV_WIN); }); } /* le flash « Instantané » passe : l’événement sort, puis revient */
   if (ui <= 0 || uo <= 0) return null;
@@ -11311,6 +11320,7 @@ function evK(t, E){
   if (!(t >= 0) || E === undefined) return 0;
   const a = EV_A + EV_GAP, b = Math.max(0, +E || 0) - EV_B - EV_GAP; if (!(b - a >= 4) || t < a || t > b) return 0;
   let s = a, e = b; if (evCfg().mode === 'inter'){ s = a + Math.floor((t - a) / EV_PER) * EV_PER; e = Math.min(s + EV_SHOW, b); if (e - s < 3 || t > e) return 0; } /* 7 s visibles, retour toutes les 20 s */
+  if (evCfg().mode !== 'inter' && spProj()){ e = Math.min(e, s + EV_SPLIT); if (t > e) return 0; } /* version 268 */
   let k = Math.min(sClamp((t - s) / EV_IN), sClamp((e - t) / EV_OUT));
   const F = flashOf(); if (F && F.on && flashCfg().pos === 'coin'){ const T = flashLen(); F.at.forEach(m => { const d = t < m ? (m - 0.15 - t) / 0.4 : (t - (m + T + 0.1)) / EV_IN; k = Math.min(k, sClamp(d)); }); } /* le flash « Instantané » passe, l’événement s’efface puis revient */
   return k;
