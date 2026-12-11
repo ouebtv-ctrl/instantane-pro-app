@@ -1507,7 +1507,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 271</p>
+      <p class="ver">Atelier Instantané · version 272</p>
     </div>
   </div>
 </div>
@@ -11735,6 +11735,83 @@ function qtClose(){ $('qtBox').hidden = true; document.body.classList.remove('qt
   };
   window.qtOpen = qtOpen;
 }
+/* ===== version 272 : Story, volet Texte et Titre ⚡ (dossier du 11 décembre 2026)
+   1. En tête du volet Texte, en Story : « À l’écran », puis « Modifier le titre » (même fenêtre que le double toucher sur le titre)
+      et « Sous-titres narratifs » (ouvre leur liste existante). « Article source et génération » est replié par défaut en Story,
+      rouvert comme avant dans les autres ateliers. Les paroles d’interview restent sur la carte du plan dans Film.
+   2. Titre ⚡ : dès qu’un bloc collé est reconnu, le texte brut et ses commandes (Coller, Effacer) se replient pour remonter
+      les propositions ; « Afficher ou remplacer le bloc » les rouvre sans perdre le bloc. Bloc vide ou non reconnu : champ ouvert,
+      message visible. Aucun titre n’est posé avant « Valider », et une sélection devenue obsolète n’est jamais appliquée. */
+{
+  /* ---------- 1. volet Texte ---------- */
+  let scrTry = 0;
+  const scrBoot = () => { const T = $('shP-texte'), g = $('axGenBody'); if (!T || !g || !T.querySelector('.shHead')){ if (++scrTry < 200) setTimeout(scrBoot, 50); return; } try { scrInit(T, g); } catch(e){ try { logErr('volet Texte : ' + ((e && e.message) || e), true); } catch(_){} } };
+  setTimeout(scrBoot, 0);
+  function scrInit(T, g){
+    const box = document.createElement('div'); box.id = 'scrBox'; box.className = 'ax'; box.hidden = true;
+    box.innerHTML = '<strong class="scrH">À l’écran</strong>'
+      + '<button type="button" class="axH scrBtn" id="scrTit" aria-haspopup="dialog"><span class="axT"><span class="axL">Modifier le titre</span><small id="scrTitS"></small></span></button>'
+      + '<button type="button" class="axH scrBtn" id="scrNarr"><span class="axT"><span class="axL">Sous-titres narratifs</span><small id="scrNarrS"></small></span></button>';
+    T.querySelector('.shHead').after(box);
+    const sum = (id, t) => { const e = $(id); t = t || ''; if (e && e.textContent !== t) e.textContent = t; };
+    const toFirst = () => { /* le titre et les sous-titres narratifs sont portés par la première vignette */
+      try { stopPlay(); } catch(_){} try { if (typeof filmStop === 'function') filmStop(); } catch(_){}
+      let ch = false; if (sel !== 0){ sel = 0; ch = true; } try { if (montOn() && filmK()){ filmEdit = 0; filmStripUI(); ch = true; } } catch(_){}
+      if (ch){ try { fillEditor(); } catch(_){} layersDirty = true; redraw(); }
+    };
+    $('scrTit').onclick = () => { if (!story() || !pages[0]) return; toFirst(); if (isEnd(sel)) return; try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch(_){} qeOpen(pages[sel]); };
+    $('scrNarr').onclick = () => {
+      if (!story() || !pages[0]) return; toFirst(); try { narrUI(true); } catch(_){}
+      const nb = $('narrBox'), sx = nb && nb.closest('.ax'), h = sx && sx.querySelector(':scope>.axH');
+      if (h && h.getAttribute('aria-expanded') !== 'true') h.click();
+      setTimeout(() => { const t = $('narrBox'); if (t && !t.hidden) try { t.scrollIntoView({ block:'start', behavior:'smooth' }); } catch(_){} }, 60);
+    };
+    /* « Article source et génération » : replié par défaut en Story ; rouvert dans les autres ateliers si le repli venait de là */
+    const gh = g.previousElementSibling; let auto = false, mine = false;
+    if (gh) gh.addEventListener('click', () => { if (!mine) auto = false; });
+    const genFold = () => { if (!gh) return; const open = gh.getAttribute('aria-expanded') === 'true';
+      if (story()){ if (open && !auto && !genFold.done){ mine = true; gh.click(); mine = false; auto = true; } genFold.done = true; }
+      else { if (auto && !open){ mine = true; gh.click(); mine = false; } auto = false; genFold.done = false; } };
+    const upd = () => {
+      const on = story() && !!pages[0]; if (box.hidden === on) box.hidden = !on; genFold(); if (!on) return;
+      const p = pages[0], t = String(p.text || '').replace(/\s+/g, ' ').trim(), a = String(p.ovAcc || '').trim();
+      sum('scrTitS', t ? (a && !p.ovAccOff ? a + ' · ' : '') + t : 'Aucun titre pour l’instant');
+      const n = (Array.isArray(p.narr) ? p.narr : []).filter(x => String((x && x.text) || '').trim()).length;
+      sum('scrNarrS', n ? `${n} sous-titre${n > 1 ? 's' : ''}` : 'Aucun sous-titre pour l’instant');
+    };
+    upd(); setInterval(upd, 600);
+    document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => setTimeout(upd, 0)));
+    document.addEventListener('input', () => setTimeout(upd, 0));
+  }
+
+  /* ---------- 2. Titre ⚡ : replier le bloc reconnu ---------- */
+  const qb = $('qtBox'), qi = $('qtIn'), qp = $('qtPaste');
+  if (qb && qi && qp){
+    const row = qp.closest('.actions');
+    const sh = document.createElement('button'); sh.type = 'button'; sh.id = 'qtShow'; sh.className = 'small'; sh.hidden = true; sh.textContent = 'Afficher ou remplacer le bloc';
+    row.before(sh);
+    let want = false, pasted = false, sig = '';
+    const ps = o => o ? JSON.stringify([o.acc || '', o.tit || '', o.b || []]) : '';
+    const fold = () => { const ok = !!qi.value.trim() && qtProps.length > 0, f = want && ok;
+      row.hidden = f; qi.hidden = f; sh.hidden = !f; sh.setAttribute('aria-expanded', f ? 'false' : 'true'); };
+    const r0 = qtRender; qtRender = function(){ if (pasted){ want = true; pasted = false; } const r = r0.apply(this, arguments); sig = qtSel >= 0 ? ps(qtProps[qtSel]) + JSON.stringify(qtProps.subs || []) : ''; fold(); return r; };
+    const o0 = qtOpen; qtOpen = function(){ want = !!qi.value.trim(); return o0.apply(this, arguments); }; window.qtOpen = qtOpen;
+    qi.addEventListener('paste', () => { pasted = true; setTimeout(() => { pasted = false; }, 1500); });
+    qb.addEventListener('input', e => { if (e.target !== qi) return; if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop') pasted = true; else { pasted = false; want = false; } }, true);
+    qp.addEventListener('click', () => { pasted = true; setTimeout(() => { pasted = false; }, 4000); }, true);
+    $('qtClear').addEventListener('click', () => { want = false; pasted = false; }, true);
+    sh.onclick = () => { want = false; fold(); try { qi.focus({ preventScroll:true }); } catch(_){ qi.focus(); } };
+    /* « Valider » : le bloc est relu ; si le choix ne correspond plus au texte, rien n’est posé */
+    const ok0 = $('qtOk').onclick;
+    $('qtOk').onclick = function(){
+      const P = qtParse(qi.value), n = P[qtSel], o = qtProps[qtSel];
+      if (qtSel < 0 || !o || !n || ps(n) !== ps(o) || ps(o) + JSON.stringify(qtProps.subs || []) !== sig || JSON.stringify(P.subs || []) !== JSON.stringify(qtProps.subs || [])){
+        qtSel = -1; qtRender(); toast('Le bloc a changé : touchez à nouveau le titre que vous gardez.'); return; }
+      return ok0.apply(this, arguments);
+    };
+  }
+}
+
 /* ===== Version web (Netlify) d'Instantané To Go (Atelier perso) =====
    Inséré par build_netlify_perso.py à la fin de l'index.html de la version Claude.
    Aucun appel à Claude : les boutons qui appelaient Claude copient une demande
@@ -13593,6 +13670,16 @@ body.homeOn{overflow:hidden}
   if (st !== 'off'){ show(); } /* version 236 : l’accueil reste affiché jusqu’au choix de l’utilisateur, Story ne s’ouvre plus seule après 8 secondes, pour laisser voir l’exemple */ requestAnimationFrame(() => document.documentElement.classList.remove('aiBoot')); /* version 225 : l’accueil est prêt, le voile de lancement se retire */ /* rechargement de la page pendant la séance (iPhone) : on reste dans l’éditeur */
 })();
 </script>
+<style id="scrCss">
+/* volet Texte de Story : « À l’écran » en tête */
+#scrBox{gap:8px;margin:2px 0 12px}
+#scrBox[hidden]{display:none!important}
+#scrBox .scrH{font-size:16px;font-weight:800;margin:2px 2px 0}
+#scrBox .scrBtn{min-height:54px!important}
+/* Titre ⚡ : bloc replié */
+#qtShow{width:100%;justify-content:center}
+#qtShow[hidden],#qtIn[hidden]{display:none!important}
+</style>
 <style id="mcCss">
 /* ===== montage en cartes (Story, alternance plein écran et écran partagé) ===== */
 #mcBox{display:grid;gap:12px;order:-1}
