@@ -34,7 +34,7 @@ def build(src_dir, out_dir):
     s = open(os.path.join(src_dir, 'index.html'), encoding='utf-8').read()
 
     # 6. écran d'accueil de l'iPhone
-    head = ('<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">'
+    head = ('<meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">'
             '<link rel="manifest" href="manifest.webmanifest">'
             '<link rel="apple-touch-icon" href="icone-180.png">'
             '<link rel="icon" type="image/png" href="icone-192.png">'
@@ -43,7 +43,7 @@ def build(src_dir, out_dir):
             f'<meta name="apple-mobile-web-app-title" content="{NOM}">'
             '<meta name="apple-mobile-web-app-status-bar-style" content="default">'
             f'<meta name="theme-color" content="{FOND}">')
-    s = rep(s, '<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">', head)
+    s = rep(s, '<meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">', head)
 
     # 1. Article source et génération
     s = rep(s, 'Claude n’utilise que ces faits.', 'Votre IA n’utilisera que ces faits.')
