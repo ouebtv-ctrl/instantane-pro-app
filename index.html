@@ -1507,7 +1507,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 273</p>
+      <p class="ver">Atelier Instantané · version 274</p>
     </div>
   </div>
 </div>
@@ -4287,8 +4287,8 @@ function layoutOvNarr(ctx, s){
   for (;;){ ctx.font = `${wt} ${sz}px ${OVF}`; L = ovWrap(ctx, s.text, sz, maxw - 2 * Math.round(sz * 0.2)); if (L.length <= mx2 || sz <= min) break; sz -= 2; }
   return { size:sz, lines:L.map(t => ({ str:t })), tooMany:L.length > mx2, ov:true, max:mx2 };
 }
-function drawOvNarr(ctx, L, bottom){
-  const wt = ovW(), sz = L.size, h = Math.round(sz * 1.16), ZC = zoneX().cx, col = ACC(), white = settings.narrBg === 'blanc', a = Math.max(0.3, Math.min(1, +settings.narrOp || 1));
+function drawOvNarr(ctx, L, bottom, opItv){ /* version 274 : opItv, fond des sous-titres d’interview (75 %) */
+  const wt = ovW(), sz = L.size, h = Math.round(sz * 1.16), ZC = zoneX().cx, col = ACC(), white = settings.narrBg === 'blanc', a = opItv != null ? opItv : Math.max(0.3, Math.min(1, +settings.narrOp || 1));
   let y = Math.round(bottom - h * L.lines.length); const top = y; ctx.font = `${wt} ${sz}px ${OVF}`;
   const G = L.lines.map((l, i) => { const tw = ovTw(ctx, l.str, sz), pad = Math.round(sz * 0.2), x = Math.round(ZC - tw / 2 - pad);
     ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#000'; rBand(ctx, x, y, Math.round(tw + 2 * pad), h + (i < L.lines.length - 1 ? 1 : 0), h); ctx.restore();
@@ -5550,7 +5550,7 @@ function montSlides(){
 /* version 264 : sous-titres d’interview. Chaque vignette d’interview garde ses sous-titres (p.itvSubs : a, b en secondes depuis le début du fichier d’origine, t le texte).
    L’heure du fichier se déduit du début de l’extrait (vStart) : les coupes faites avant ou après le collage sont respectées, et ce qui est coupé ne s’affiche pas.
    Style des sous-titres narratifs (blanc sur noir, opacité des sous-titres), un peu plus grand ; au-dessus du synthé de la vignette, et du titre tant qu’il est affiché. */
-const ITV_K = 1.22, ITV_FADE = 0.12; const itvCache = new Map();
+const ITV_K = 1.22, ITV_FADE = 0.12, ITV_OP = 0.75; /* version 274 : fond des sous-titres d’interview à 75 % (narratifs inchangés) */ const itvCache = new Map();
 function itvList(p){ return p && Array.isArray(p.itvSubs) ? p.itvSubs : []; }
 function itvLayout(ctx, txt){
   const key = txt + '|' + ovW() + '|' + narrSz(); let L = itvCache.get(key); if (L) return L;
@@ -5590,7 +5590,7 @@ function itvSubDraw(ctx, slides, t, cut){
   if (montTitleA(slides, t) > 0.02){ try { bottom = Math.min(bottom, titleBlockTop(ctx, pages[0]) - 24); } catch(e){} }
   bottom = Math.min(bottom, (tall() ? SAFE_B : H) - 24); /* version 266 */
   if (planSp(sl.p)){ const cy = hTop(sl.p) + LINE / 2; bottom = Math.min((tall() ? SAFE_B : H) - 24, Math.round(cy + Math.round(L.size * 1.16) * L.lines.length / 2)); } /* version 268 : vignette en écran partagé, sous-titres centrés sur sa ligne de séparation, jamais sur le synthé */
-  ctx.save(); ctx.globalAlpha = a; drawOvNarr(ctx, L, bottom); ctx.restore();
+  ctx.save(); ctx.globalAlpha = a; drawOvNarr(ctx, L, bottom, ITV_OP); ctx.restore(); /* version 274 : fond à 75 % */
 }
 /* lecture du bloc collé : « 0:16,9 → 0:20,3 | texte » (une ligne par sous-titre) ou fichier SRT */
 function itvParse(txt){
@@ -5749,6 +5749,7 @@ function filmDraw(ctx, slides, t){ filmDraw0(ctx, slides, t); fbFilm(ctx, slides
 function filmDraw0(ctx, slides, t){
   const { f } = filmCfg(), n = slides.length, I = kbAmt();
   let k = 0; while (k < n - 1 && t >= slides[k + 1].start - (f ? 0 : 1e-6)) k++; /* version 150 : coupe franche, pas d’image de trop au raccord */
+  const solo = !!filmRun && slides === filmSlidesLive && slides.mont && filmPlanK >= 0 && filmPlanK < n && slides[filmPlanK].p === pages[filmPlanK]; if (solo) k = filmPlanK; /* « Lire ce plan » : ce plan seul, sans le plan d’avant ni celui d’après */
   const w = t - slides[k].start;
   const ease = a => a * a * (3 - 2 * a);
   const lastS = slides[n - 1], lgEnd = lastS && lastS.credits ? lastS.start : (sigOn() && sigFits(slides.total) ? slides.total - sigCfg().dur : 0); /* version 60 : fin du logo du coin */
@@ -5763,7 +5764,7 @@ function filmDraw0(ctx, slides, t){
   } finally { ctx = c0; } };
   const black = a => { ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, a)); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); };
   ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  if (k > 0 && w < f){
+  if (!solo && k > 0 && w < f){
     const a = ease(w / f), tr = trOf(slides, k);
     if (tr === 'noir'){ if (w / f < 0.5){ one(k - 1, 1); black(w / f * 2); } else { one(k, 1); black((1 - w / f) * 2); } }
     else if (tr === 'gauche'){ one(k - 1, 1, -a * W); one(k, 1, (1 - a) * W); }
@@ -11201,7 +11202,7 @@ function mcInit(){
     if (i > 0){ const up = btn('↑', 'ar', () => move(i, i - 1), `Monter la vignette ${i + 1}`); up.disabled = i === 1 && sp; hd.append(up); }
     if (n > 1 && i < n - 1){ const dn = btn('↓', 'ar', () => move(i, i + 1), `Descendre la vignette ${i + 1}`); dn.disabled = i === 0 && !!(pages[1] && pages[1].psp); hd.append(dn); }
     hd.onclick = () => choose(i); c.append(hd);
-    if (i === sel()) c.append(el('p', 'mcSelTag', `Plan ${i + 1} · carte sélectionnée`)); /* version 273 : sélection signalée */
+    if (i === sel()) c.append(el('p', 'mcSelTag', `Plan ${i + 1} · ${i === 0 ? 'Ouverture' : sp ? 'Écran partagé' : 'Plein écran'} · sélectionné`)); /* version 274 : numéro et type */ /* version 273 : sélection signalée */
     let itv = null; /* version 273 : interrupteur Interview remonté sous l’en-tête, avant les images (même interrupteur, mêmes conditions) */
     if (mo && (sp || v)){
       const tg = el('div', 'mcTog'), lb = el('span', '', 'Interview : synthé et sous-titres'), sw = el('button', 'mcSw'); sw.type = 'button';
@@ -11233,6 +11234,20 @@ function mcInit(){
     return c;
   }
   function vTag(p, it){ return it ? 'Interview · avec le son' : p.vSound === false ? 'Vidéo · sans le son' : (montOn() ? 'Vidéo · son d’ambiance' : 'Vidéo · avec le son'); }
+  function planPlayIso(k){ /* l’extrait découpé du plan seul, de son début à sa fin, sans l’image du plan d’avant ni celle du suivant */
+    if (!story() || !montOn() || montPrep || filmBoot) return;
+    if (filmRun && filmPlanK === k && !filmPlanDone){ if (filmHeld) filmResume(); else filmHold(); try { planBtnUI(); } catch(_){} return; }
+    if (filmRun) filmStop();
+    let T = null; try { T = montTimes(); } catch(_){} const x = T && T.st[k]; if (!x) return;
+    const a = x.start, e = x.start + x.dur - 0.06; /* tout l’extrait découpé, de son début à sa fin ; l’image du plan seul (voir filmDraw0) */
+    filmPlanK = k; filmPlanDone = false; filmPlanEnd = Math.max(a + 0.5, e);
+    $('filmPlay').onclick(null, a);
+  }
+  function lpSync(){ /* libellé de « Lire ce plan » selon la lecture en cours */
+    list.querySelectorAll('button[data-pp]').forEach(x => { const k = pages.indexOf(x._p), on = filmRun && filmPlanK === k && k >= 0;
+      const t = on ? (filmPlanDone ? '▶ Relire ce plan' : filmHeld ? '▶ Reprendre' : '❚❚ Pause') : '▶ Lire ce plan'; if (x.textContent !== t) x.textContent = t;
+      x.classList.toggle('primary', on && !filmHeld && !filmPlanDone); x.disabled = !!montPrep; }); }
+  setInterval(lpSync, 250);
   function itvBox(p, i){
     const b = el('div', 'mcItv');
     const fld = (t, key, ml, ph) => { const l = el('label', '', t), x = document.createElement('input'); x.type = 'text'; x.maxLength = ml; x.placeholder = ph; x.value = p[key] || '';
@@ -11248,6 +11263,9 @@ function mcInit(){
     let info = 'Les horaires partent du début du fichier d’origine : vous pouvez couper la vidéo avant ou après.';
     if (L.length){ const v0 = p.vStart || 0, v1 = v0 + durOf(i), vis = L.filter(x => x.b > v0 && x.a < v1).length; info = `${L.length} sous-titre${L.length > 1 ? 's' : ''} en place, dont ${vis} dans la partie gardée. Pour les corriger un par un : « Vignettes du montage », plus bas.`; }
     b.append(l2, r, el('p', 'note', info));
+    /* version 274 : « Lire ce plan » : l’extrait découpé de ce plan seulement (même lecture que « Lire le plan »), rejouable ; la carte reste choisie */
+    const P = p, lp = btn('▶ Lire ce plan', 'mcPlayPlan', () => { const k = pages.indexOf(P); if (k < 0) return; if (filmK() !== k){ try { filmStop(); } catch(_){} filmEdit = k; try { filmStripUI(); fillEditor(); } catch(_){} } planPlayIso(k); setTimeout(lpSync, 50); }, 'Lire ce plan seulement');
+    lp.dataset.pp = '1'; lp._p = P; b.append(lp); setTimeout(lpSync, 0);
     return b;
   }
   /* --- actions */
@@ -11284,7 +11302,7 @@ function mcInit(){
       pages.push(newPage(m)); last = pages.length - 1;
     }
     if (bad) toast(`${bad} fichier${bad > 1 ? 's' : ''} n’${bad > 1 ? 'ont' : 'a'} pas pu être lu${bad > 1 ? 's' : ''}.`);
-    if (last >= 0){ refresh(last); if (had || last > 0) scrollTo(last); }
+    if (last >= 0){ refresh(last); if (had || last > 0){ scrollTo(last); if (last > 0) added(last); } }
   }
   async function addSplit(files){
     if (!files.length || !story()) return;
@@ -11295,12 +11313,25 @@ function mcInit(){
     let m; try { m = await loadMedia(F[0]); } catch(e){ toast('Ce fichier n’a pas pu être lu. Essayez un JPG, un PNG ou un MP4 (H.264).'); return; }
     const vv = m.media === 'video' || isVid(m.img), q = newPage(m, { psp:true, sub:blankSub(), subTop:false, mtype:vv ? 'itv' : 'illu' });
     if (F[1]){ try { await setPhoto(q.sub, F[1]); } catch(e){ toast('La seconde image n’a pas pu être lue : touchez la case du bas pour en choisir une autre.'); } }
-    pages.push(q); const k = pages.length - 1; refresh(k); scrollTo(k);
+    pages.push(q); const k = pages.length - 1; refresh(k); scrollTo(k); added(k);
     if (!F[1]) toast('Touchez la case du bas pour choisir la seconde image ou vidéo.');
   }
   const fF = $('mcFFull'), fS = $('mcFSplit');
-  $('mcAddFull').onclick = () => { fF.value = ''; fF.click(); };
-  $('mcAddSplit').onclick = () => { if (!pages[0] || !pages[0].img){ toast('Choisissez d’abord l’image d’ouverture : elle est toujours en plein écran, avec le titre.'); return; } fS.value = ''; fS.click(); };
+  let fromMenu = false; /* version 274 : ajout lancé depuis le « + » sous l’aperçu */
+  const okSplit = () => { if (!pages[0] || !pages[0].img){ toast('Choisissez d’abord l’image d’ouverture : elle est toujours en plein écran, avec le titre.'); return false; } return true; };
+  $('mcAddFull').onclick = () => { fromMenu = false; fF.value = ''; fF.click(); };
+  $('mcAddSplit').onclick = () => { fromMenu = false; if (!okSplit()) return; fS.value = ''; fS.click(); };
+  const mn = document.createElement('div'); mn.id = 'mcMenu'; mn.hidden = true; mn.setAttribute('role', 'dialog'); mn.setAttribute('aria-label', 'Ajouter un plan');
+  mn.innerHTML = '<div class="mcMenuIn"><b>Ajouter un plan</b><button type="button" id="mcMFull">Plein écran<small>une image ou vidéo</small></button><button type="button" id="mcMSplit">Écran partagé<small>deux images ou vidéos</small></button><button type="button" id="mcMNo">Annuler</button></div>';
+  document.body.append(mn);
+  const mClose = () => { mn.hidden = true; };
+  mn.addEventListener('click', e => { if (e.target === mn) mClose(); });
+  $('mcMNo').onclick = mClose;
+  $('mcMFull').onclick = () => { mClose(); fromMenu = true; fF.value = ''; fF.click(); };
+  $('mcMSplit').onclick = () => { mClose(); if (!okSplit()) return; fromMenu = true; fS.value = ''; fS.click(); };
+  window.mcAddMenu = () => { stopAll(); mn.hidden = false; try { $('mcMFull').focus({ preventScroll:true }); } catch(_){} };
+  const kindOf = k => k === 0 ? 'Ouverture' : pages[k] && pages[k].psp ? 'Écran partagé' : 'Plein écran';
+  const added = k => { toast(`Plan ${k + 1} · ${kindOf(k)} ajouté`); if (fromMenu){ fromMenu = false; window.mcOpen(k); } };
   fF.addEventListener('change', () => { const L = Array.from(fF.files || []); fF.value = ''; addFull(L); });
   fS.addEventListener('change', () => { const L = Array.from(fS.files || []); fS.value = ''; addSplit(L); });
   $('mcPlay').onclick = () => { const b = $('filmPlay'); if (b && !b.disabled) b.click(); setTimeout(syncPlay, 60); };
@@ -11323,6 +11354,14 @@ function mcInit(){
     sig = s; list.textContent = ''; pages.forEach((p, i) => list.append(card(p, i, n)));
   }
   window.mcRender = render;
+  { /* version 274 : « Télécharger le montage » (la commande existante, déplacée) en tête de Publier, avant les vérifications, en Story avec montage */
+    const b = $('btnVbFilm'), P = $('shP-publier'), hd = P && P.querySelector('.shHead');
+    if (b && P && hd){ const mark = document.createComment('place de btnVbFilm'); b.before(mark);
+      const top = document.createElement('div'); top.id = 'dlTop'; top.className = 'actions'; top.hidden = true; hd.after(top);
+      const dl = () => { let want = false; try { want = story() && montOn() && pages.length >= 2; } catch(_){}
+        if (want && b.parentNode !== top) top.append(b); else if (!want && b.parentNode === top) mark.after(b); if (top.hidden === want) top.hidden = !want; };
+      dl(); setInterval(dl, 500); }
+  }
   { /* version 273 : ouvrir Film sur le plan choisi sous l’aperçu ; défilement seul, une fois, sans lecture, découpe ni remplacement */
     const fb = document.querySelector('#shTools [data-tool="film"]');
     if (fb) fb.addEventListener('click', () => {
@@ -11435,7 +11474,7 @@ document.querySelectorAll('.modes button').forEach(b => b.addEventListener('clic
 setInterval(() => { try { plansUI(); } catch(e){} }, 700);
 /* toucher : choisir le plan (photo à cadrer) ou ouvrir Découper (vidéo) ; appui long : soulever, glisser, ou Remplacer / Retirer */
 function planTap(k){
-  if (k === 'add'){ filmStop(); stopPlay(); if (window.mcOn && window.mcOn() && window.mcOpen){ window.mcOpen(-1); return; } filmEdit = pages.length - 1; $('filmAdd').click(); return; } /* version 271 : le « + » ouvre le montage en cartes */ /* les plans ajoutés se placent à la fin */
+  if (k === 'add'){ filmStop(); stopPlay(); if (window.mcOn && window.mcOn() && window.mcAddMenu){ window.mcAddMenu(); return; } /* version 274 : choix direct Plein écran ou Écran partagé */ filmEdit = pages.length - 1; $('filmAdd').click(); return; } /* version 271 : le « + » ouvre le montage en cartes */ /* les plans ajoutés se placent à la fin */
   k = +k; const p = pages[k]; if (!p) return;
   filmStop(); stopPlay(); filmEdit = k; filmStripUI(); fillEditor(); redraw();
   /* version 271 : toucher un plan le choisit seulement ; la découpe s’ouvre avec « Découper » (montage en cartes, dans Film) */
@@ -13707,6 +13746,17 @@ body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display
 #mcHd span{font-size:14px;opacity:.85}
 #mcList{display:grid;gap:12px}
 .mcCard{border-radius:16px;padding:10px;background:var(--mcCard,rgba(255,255,255,.5));border:1px solid var(--mcLine,rgba(255,255,255,.85));box-shadow:0 3px 8px rgba(22,73,107,.12)}
+#mcMenu{position:fixed;inset:0;z-index:60;display:grid;place-items:end center;background:rgba(0,0,0,.35);padding:0 12px calc(var(--tb,84px) + 18px)}
+#mcMenu[hidden]{display:none!important}
+.mcMenuIn{width:min(420px,100%);display:grid;gap:10px;padding:14px;border-radius:18px;background:var(--mcMenuBg,#fff);color:var(--mcMenuInk,#0B3550);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.mcMenuIn b{font-size:17px;padding:2px 4px}
+.mcMenuIn button{min-height:60px;border-radius:14px;border:2px solid var(--accent,#FFC301);background:var(--mcMenuBtn,rgba(255,195,0,.12));color:inherit;font:800 17px/1.2 inherit;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mcMenuIn button small{font-size:12px;font-weight:500;margin-top:2px;opacity:.85}
+.mcMenuIn #mcMNo{min-height:46px;border:0;background:transparent;font-weight:700}
+#shDrawer .mcItv .mcPlayPlan{min-height:46px;width:100%;font-weight:800}
+#dlTop{margin:0 0 10px}
+#dlTop[hidden]{display:none!important}
+#dlTop #btnVbFilm{width:100%;min-height:50px;font-size:16px}
 .mcSelTag{margin:-2px 0 8px;padding:5px 10px;border-radius:8px;background:var(--mcSelBg,#FFF1C2);color:var(--mcSelInk,#3d2f00);font-size:13px;font-weight:700}
 .mcCard.sel{border-color:var(--mcK,#FFC301);box-shadow:0 0 0 2px var(--mcK,#FFC301),0 3px 8px rgba(22,73,107,.12)}
 .mcHead{display:flex;align-items:center;gap:8px;margin:0 0 8px;cursor:pointer}
