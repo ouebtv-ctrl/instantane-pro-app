@@ -1312,7 +1312,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.89</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.90</p>
     </div>
   </div>
 </div>
@@ -10392,6 +10392,16 @@ function mcInit(){
     if (i > 0){ const up = btn('↑', 'ar', () => move(i, i - 1), `Monter la vignette ${i + 1}`); up.disabled = i === 1 && sp; hd.append(up); }
     if (n > 1 && i < n - 1){ const dn = btn('↓', 'ar', () => move(i, i + 1), `Descendre la vignette ${i + 1}`); dn.disabled = i === 0 && !!(pages[1] && pages[1].psp); hd.append(dn); }
     hd.onclick = () => choose(i); c.append(hd);
+    if (i === sel()) c.append(el('p', 'mcSelTag', `Plan ${i + 1} · carte sélectionnée`)); /* version 10.90 : sélection signalée */
+    let itv = null; /* version 10.90 : interrupteur Interview remonté sous l’en-tête, avant les images (même interrupteur, mêmes conditions) */
+    if (mo && (sp || v)){
+      const tg = el('div', 'mcTog'), lb = el('span', '', 'Interview : synthé et sous-titres'), sw = el('button', 'mcSw'); sw.type = 'button';
+      sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', it ? 'true' : 'false'); sw.setAttribute('aria-label', 'Interview : synthé et sous-titres'); sw.disabled = !v;
+      sw.onclick = e => { e.stopPropagation(); set(i, q => { q.mtype = it ? 'illu' : 'itv'; if (q.mtype === 'itv' && q.vSound === false) q.vSound = true; }); };
+      tg.append(lb, sw); c.append(tg);
+      if (!v) c.append(el('p', 'note', 'Pour une interview, la vidéo avec le son doit être l’image principale (touchez la case pour la remplacer).'));
+      if (it) itv = itvBox(p, i);
+    }
     const W0 = Math.max(240, (list.clientWidth || 340) - 22);
     if (!sp){
       const tags = []; if (i === 0) tags.push(['Titre', 'k']); if (v) tags.push([vTag(p, it), i === 0 ? 'r' : '']);
@@ -10404,14 +10414,7 @@ function mcInit(){
       box2.append(half(top, 'Haut'), el('div', 'mcLineSp'), half(bot, 'Bas'), btn('⇅ Inverser', 'mcSwap', () => set(i, q => { q.subTop = !q.subTop; }), 'Inverser le haut et le bas'));
       c.append(box2);
     }
-    if (mo && (sp || v)){ /* interrupteur Interview : sur les cartes partagées, et sur les vidéos en plein écran */
-      const tg = el('div', 'mcTog'), lb = el('span', '', 'Interview : synthé et sous-titres'), sw = el('button', 'mcSw'); sw.type = 'button';
-      sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', it ? 'true' : 'false'); sw.setAttribute('aria-label', 'Interview : synthé et sous-titres'); sw.disabled = !v;
-      sw.onclick = e => { e.stopPropagation(); set(i, q => { q.mtype = it ? 'illu' : 'itv'; if (q.mtype === 'itv' && q.vSound === false) q.vSound = true; }); };
-      tg.append(lb, sw); c.append(tg);
-      if (!v) c.append(el('p', 'note', 'Pour une interview, la vidéo avec le son doit être l’image principale (touchez la case pour la remplacer).'));
-      if (it) c.append(itvBox(p, i));
-    }
+    if (itv) c.append(itv); /* nom, fonction et sous-titres horodatés : sur la même carte, après les images */
     const row = el('div', 'mcRow');
     if (!sp) row.append(btn(p.img ? 'Remplacer' : 'Choisir', '', () => pick(i, 'main')));
     if (v && typeof cutAble === 'function' && cutAble(p)) row.append(btn('✂ Découper', '', () => cut(i), `Découper la vignette ${i + 1}`));
@@ -10511,6 +10514,20 @@ function mcInit(){
     sig = s; list.textContent = ''; pages.forEach((p, i) => list.append(card(p, i, n)));
   }
   window.mcRender = render;
+  { /* version 10.90 : ouvrir Film sur le plan choisi sous l’aperçu ; défilement seul, une fois, sans lecture, découpe ni remplacement */
+    const fb = document.querySelector('#shTools [data-tool="film"]');
+    if (fb) fb.addEventListener('click', () => {
+      const k0 = sel(), P = pages[k0]; if (!mcOn() || !montOn() || !P || k0 <= 0) return;
+      let n = 0; const bd = $('shBody');
+      const go = () => {
+        const sh = $('sh'); if (fb.getAttribute('aria-pressed') !== 'true' || !sh || sh.dataset.state === 'closed' || !bd) return;
+        render(); const k = pages.indexOf(P), c = k >= 0 ? list.querySelector(`.mcCard[data-k="${k}"]`) : null;
+        if (!c || !c.offsetHeight){ if (++n < 30) setTimeout(go, 60); return; }
+        bd.scrollTop += c.getBoundingClientRect().top - bd.getBoundingClientRect().top - 8;
+      };
+      setTimeout(go, 150);
+    });
+  }
   /* ouvrir le montage en cartes depuis le bandeau des plans (le « + ») */
   window.mcOpen = function(k){
     const b = document.querySelector('#shTools [data-tool="film"]'), sh = $('sh');
@@ -12517,6 +12534,7 @@ body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display
 #mcHd span{font-size:14px;opacity:.85}
 #mcList{display:grid;gap:12px}
 .mcCard{border-radius:16px;padding:10px;background:var(--mcCard,rgba(255,255,255,.5));border:1px solid var(--mcLine,rgba(255,255,255,.85));box-shadow:0 3px 8px rgba(22,73,107,.12)}
+.mcSelTag{margin:-2px 0 8px;padding:5px 10px;border-radius:8px;background:var(--mcSelBg,#FFF1C2);color:var(--mcSelInk,#3d2f00);font-size:13px;font-weight:700}
 .mcCard.sel{border-color:var(--mcK,#FFC301);box-shadow:0 0 0 2px var(--mcK,#FFC301),0 3px 8px rgba(22,73,107,.12)}
 .mcHead{display:flex;align-items:center;gap:8px;margin:0 0 8px;cursor:pointer}
 .mcNum{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--mcK,#FFC301);color:var(--mcKInk,#141412);font-weight:800;font-size:14px;line-height:26px;text-align:center}
