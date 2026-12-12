@@ -1315,7 +1315,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.92</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.95</p>
     </div>
   </div>
 </div>
@@ -4645,7 +4645,7 @@ const STAMP_SHOW = 7, STAMP_FADE = 4;
 function stampPh(t, E){
   if (!(t >= 0)) return ['on', -1];
   if (E !== undefined){ /* version 10.31 : 10 s au début, puis une seule fois 10 s juste avant la fin, mêmes entrées et sorties en poussière */
-    const ev = evCfg().on, A = ev ? EV_A : STAMP_A, B = Math.max(0, +E || 0), a = B - (ev ? EV_B : STAMP_B); /* version 10.70 : avec un événement, 6 s au début et 6 s avant la fin */
+    const ev = evCfg().on, A = ev ? EV_A : STAMP_A, B = Math.max(0, (+E || 0) - STAMP_GAP), a = B - (ev ? EV_B : STAMP_B); /* version 10.93 : le lieu et la date sortent 1,5 s avant l'assombrissement de la fin */ /* version 10.70 : avec un événement, 6 s au début et 6 s avant la fin */
     if (t < STAMP_IN) return ['in', t / STAMP_IN];
     if (t < A - STAMP_OUT) return ['on', t];
     if (t < A) return ['out', (t - (A - STAMP_OUT)) / STAMP_OUT];
@@ -4661,7 +4661,7 @@ function stampPh(t, E){
   if (c < P - STAMP_IN) return ['off', 0];
   return ['in', (c - (P - STAMP_IN)) / STAMP_IN];
 }
-const STAMP_A = 10, STAMP_B = 10;
+const STAMP_A = 10, STAMP_B = 10, STAMP_GAP = 1.5;
 function stampAlpha(t){ return phA(stampPh(t)); }
 let stampCache = null;
 function stampLayer(T){
@@ -5179,7 +5179,7 @@ function fillEditor(){ try { fxUI(); } catch(e){} try { endUI(); } catch(e){}
   $('pageFields').hidden = end; $('endNote').hidden = !end;
   $('pageActs').hidden = !multi();
   $('carFields').hidden = !car(); $('oneFields').hidden = car() || (vb() && (sel > 0 || coverOff()));
-  $('hPage').textContent = vb() ? (sel === 0 ? (coverOff() ? 'Page 1 · couverture masquée' : 'Page 1 · couverture') : `Page ${sel + 1} · verbatim`) : wa() ? 'Visuel WhatsApp' : story() ? 'Visuel story' : !car() ? 'Visuel one-shot' : end ? 'Page de fin' : (sel === 0 ? 'Page 1 · couverture' : `Page ${sel + 1}`);
+  $('hPage').textContent = vb() ? (sel === 0 ? (coverOff() ? 'Page 1 · couverture masquée' : 'Page 1 · couverture') : `Page ${sel + 1} · verbatim`) : wa() ? 'Visuel WhatsApp' : story() ? 'Visuel story' : !car() ? 'Visuel one-shot' : end ? 'Page de fin' : innerWidth < 900 ? (sel === 0 ? 'Couverture' : `Page ${sel + 1}`) /* version 10.94 */ : (sel === 0 ? 'Page 1 · couverture' : `Page ${sel + 1}`);
   if (end){ $('btnBlur').disabled = true; $('btnUnblur').disabled = true; vidUI(); refineShow(); lockUI(); return; }
   const p = pages[sel];
   if (car()){
@@ -7209,7 +7209,7 @@ $('fbOut').addEventListener('change', e => fbSet(b => { b.out = e.target.value; 
 $('fbT0').addEventListener('input', e => fbSet(b => { b.t0 = parseFloat(e.target.value) || 0; }));
 $('fbD').addEventListener('input', e => fbSet(b => { b.d = parseFloat(e.target.value) || 0; }));
 document.addEventListener('pointerdown', e => { /* une bande libre se déplace au doigt dans l’aperçu */
-  if (e.target !== stage || bigOpen || playing || blurMode || pts.size || isEnd(sel)) return; const p = fbP(); if (!p || (filmRun && !filmHeld)) return;
+  if (e.target !== stage || (bigOpen && !story()) || playing || blurMode || pts.size || isEnd(sel)) return; const p = fbP(); if (!p || (filmRun && !filmHeld)) return;
   const L = fbList(p), c = toCanvas(e);
   for (let i = L.length - 1; i >= 0; i--){ const B = FB_BOX[i]; if (!B) continue;
     const ux = c.x - B.cx, uy = c.y - B.cy, lx = ux * Math.cos(-B.a) - uy * Math.sin(-B.a), ly = ux * Math.sin(-B.a) + uy * Math.cos(-B.a);
@@ -7221,7 +7221,7 @@ window.addEventListener('pointermove', e => { if (!fbDrag || fbDrag.id !== e.poi
 { const end = e => { if (!fbDrag || fbDrag.id !== e.pointerId) return; fbDrag = null; scheduleSave(); }; window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end); }
 let spDrag = null;
 document.addEventListener('pointerdown', e => { /* version 10.2 : la poignée de la ligne se déplace au doigt */
-  if (e.target !== stage || bigOpen || playing || blurMode || pts.size || isEnd(sel) || !splitEd()) return;
+  if (e.target !== stage || (bigOpen && !story()) || playing || blurMode || pts.size || isEnd(sel) || !splitEd()) return;
   const c = toCanvas(e); if (Math.abs(c.y - (hTop() + LINE / 2)) > 90 || Math.abs(c.x - (W - 96)) > 170) return;
   e.stopPropagation(); e.preventDefault(); spDrag = e.pointerId;
 }, true);
@@ -7272,7 +7272,7 @@ document.addEventListener('pointerdown', e => {
     if (m.ax == null){ m.ax = Math.round(W / 2); m.ay = Math.round(c.y); }
     mvDrag = { p:q.p, k:'narr', film:true, t0:performance.now(), x0:e.clientX, y0:e.clientY, mx:0 }; mvPts.clear(); mvPts.set(e.pointerId, c); mvBase(); return; }
   if (mvDrag){ e.stopPropagation(); e.preventDefault(); mvDrag.multi = true; if (mvPts.size < 2){ mvPts.set(e.pointerId, toCanvas(e)); mvBase(); } return; } /* deuxième doigt : pincer pour la taille */
-  if (fbDrag || spDrag !== null || bigOpen || playing || blurMode || pts.size || isEnd(sel) || (filmRun && !filmHeld)) return;
+  if (fbDrag || spDrag !== null || (bigOpen && !story()) || playing || blurMode || pts.size || isEnd(sel) || (filmRun && !filmHeld)) return;
   const p = pages[sel]; if (!p) return; const c = toCanvas(e), k = mvHit(p, c) || qnHitPaused(p, c); if (!k) return; /* version 10.40 : sous-titre affiché dans la vidéo en pause */
   e.stopPropagation(); e.preventDefault(); const m = mvGet(p, k);
   if (m.ax == null){ const r = MVREC[k], b = r ? mvBox(mvMask(r, true)) : null; m.ax = b ? Math.round(b.x + b.w / 2) : Math.round(W / 2); m.ay = b ? Math.round(b.y + b.h / 2) : Math.round(H / 2); }
@@ -7923,7 +7923,8 @@ function vidUI(){
   const p = curVid(), box = $('vidFields');
   const mp = pvFilm(); box.hidden = !p; $('pvBar').hidden = !p && !mp; if (!mp) $('pvSound').hidden = false;
   if (!blurMode) $('hint').textContent = p ? 'Faites glisser l’image dans l’aperçu pour recadrer la vidéo. Un flou peut n’apparaître qu’à un moment de la vidéo : réglez-le dans « Flouter une zone ».' : 'Faites glisser la photo dans l’aperçu pour la recadrer.';
-  $('btnOne').textContent = p ? 'Télécharger la vidéo' : multi() ? 'Télécharger cette page' : 'Télécharger l’image';
+  $('btnOne').textContent = p ? 'Télécharger la vidéo' : multi() ? (car() && innerWidth < 900 && !isEnd(sel) ? `Télécharger la page ${sel + 1}` : 'Télécharger cette page') : 'Télécharger l’image';
+  dlLbl277(); /* version 10.94 */
   if (!p){ if (mp) montPvUI(); return; }
   clampV(p); const d = vidLen(p);
   $('vInfo').textContent = `Vidéo de ${fmtS(d)}`;
@@ -8854,7 +8855,7 @@ async function dbDo(dmode, fn, store){
   const db = await idb(); store = store || 'drafts';
   return new Promise((res, rej) => { const tx = db.transaction(store, dmode); const st = tx.objectStore(store); const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); });
 }
-const FIELDS = ['kbF','nv','nvn','nvc','nvr','nvx','nvChk','nvWait','nvFmt','nvMig','mv','noTit','fbOff','fb','mtr','psp','spR','tTilt','solo','soloD','vfmt','dyAlt','coverOff','swipe','tag','waPost','waLink','text','hl','b1','b2','b3','dy','credit','alt','cx','cy','zoom','blurs','neutral','media','vStart','vDur','vSound','mid','lock','ts','kb','tr','win','rs','rsSrc','split','subTop','syn','spDy','spKB','cur','spTr','narr','verb','mont','mtype','mcut','mdur','msn','msf','msy','itvSubs','ad','rot'];
+const FIELDS = ['kbF','nv','nvn','nvc','nvr','nvx','nvChk','nvWait','nvFmt','nvMig','mv','noTit','fbOff','fb','mtr','psp','spR','tTilt','solo','soloD','vfmt','dyAlt','coverOff','swipe','tag','waPost','waLink','text','hl','b1','b2','b3','dy','credit','alt','cx','cy','zoom','blurs','neutral','media','vStart','vDur','vSound','mid','lock','ts','kb','tr','win','rs','rsSrc','split','subTop','syn','spDy','spKB','cur','spTr','narr','verb','mont','mtype','mcut','mdur','msn','msf','msy','itvSubs','ad','rot','capPark'];
 const SUBK = ['ad','rot','cx','cy','zoom','blurs','media','vStart','vDur','vSound','mid','lock','win','rs','rsSrc','cur','kb','tr'];
 /* version 6.7 : chaque photo et chaque vidéo est rangée une seule fois dans le navigateur (en données brutes, plus fiable sur iPhone) ;
    le travail en cours et les brouillons ne gardent que leur référence */
@@ -10014,6 +10015,76 @@ const IAX = (() => {
   }
   return { modes, titles, titleNode, has, plan, fill, setTitle, placeDate };
 })();
+
+/* ===== version 10.94 : échange de deux vignettes du carrousel au doigt =====
+   entre deux pages intérieures, chaque photo emporte sa légende (étiquette, titre, texte) ;
+   avec la couverture, seule la photo bouge : le titre et le résumé de la page 1 restent en place,
+   la légende de la photo qui arrive en couverture est gardée de côté (capPark) et revient si la photo repart dans une page intérieure */
+const TXT277 = ['tag', 'text', 'hl', 'ts', 'mv'], POS277 = ['swipe']; /* POS277 : réglages liés à la place de la page, qui ne bougent pas */
+function swap277(i, j){
+  if (!car() || i === j || isEnd(i) || isEnd(j) || !pages[i] || !pages[j]) return false;
+  stopPlay();
+  const a = Math.min(i, j), b = Math.max(i, j), keep = POS277.map(k => [pages[a][k], pages[b][k]]);
+  if (a > 0){ [pages[a], pages[b]] = [pages[b], pages[a]]; }
+  else {
+    const C = pages[0], P = pages[b];
+    const txt = o => { const t = {}; TXT277.forEach(k => { if (o[k] !== undefined) t[k] = o[k]; }); return t; };
+    const bare = o => { const q = Object.assign({}, o); TXT277.forEach(k => { delete q[k]; }); delete q.capPark; return q; };
+    const park = C.capPark || { tag:'', text:'', hl:'' };
+    pages[0] = Object.assign(bare(P), txt(C), { capPark:txt(P) });
+    pages[b] = Object.assign(bare(C), park);
+  }
+  POS277.forEach((k, n) => { const [x, y] = keep[n]; if (x === undefined) delete pages[a][k]; else pages[a][k] = x; if (y === undefined) delete pages[b][k]; else pages[b][k] = y; });
+  layersDirty = true; select(j, true); scheduleSave();
+  return a > 0 ? 'pages' : 'cover';
+}
+/* libellés des téléchargements du carrousel, avec les vrais chiffres (iPhone) */
+function dlLbl277(){
+  const b = $('btnAll'); if (!b) return;
+  const n = [...Array(total()).keys()].filter(i => !vbSkip(i)).length;
+  const t = car() && innerWidth < 900 ? `Télécharger les ${n} pages` : multi() ? 'Tout télécharger' : b.textContent;
+  if (b.textContent !== t) b.textContent = t;
+  document.body.classList.toggle('dl277', car() && innerWidth < 900);
+}
+addEventListener('resize', () => { try { vidUI(); } catch(e){} });
+/* aperçu agrandi de la Story : contour discret autour du bloc touché (jamais dessiné dans l’image) */
+let bs277 = null;
+function bsBox277(){
+  if (!bs277) return null;
+  if (bs277.k === 'stamp'){ try { return stampBox(); } catch(e){ return null; } }
+  const p = pages[sel], m = p && p.mv && p.mv[bs277.k];
+  if (mvDrag && mvDrag.k === bs277.k && bs277.b0 && m){ const z = (m.s || 1) / (bs277.s0 || 1), ax = m.ax, ay = m.ay, B = bs277.b0;
+    return { x:ax + (m.dx || 0) + z * (B.x - ax - bs277.dx0), y:ay + (m.dy || 0) + z * (B.y - ay - bs277.dy0), w:B.w * z, h:B.h * z }; }
+  const r = MVREC && MVREC[bs277.k]; if (!r || r.p !== p || !mvVis(bs277.k, p)) return null;
+  try { return mvBox(mvMask(r)); } catch(e){ return null; }
+}
+function bsShow277(){
+  const el = $('bigSel277'); if (!el) return;
+  const B = bigOpen && story() ? bsBox277() : null;
+  if (!B){ el.hidden = true; return; }
+  const r = stage.getBoundingClientRect(), v = $('bigView').getBoundingClientRect(), k = r.width / stage.width, pad = 5;
+  el.hidden = false; el.style.left = Math.round(r.left - v.left + B.x * k - pad) + 'px'; el.style.top = Math.round(r.top - v.top + B.y * k - pad) + 'px';
+  el.style.width = Math.round(B.w * k + 2 * pad) + 'px'; el.style.height = Math.round(B.h * k + 2 * pad) + 'px';
+}
+let bsRaf277 = 0; const bsSoon277 = () => { if (!bsRaf277) bsRaf277 = requestAnimationFrame(() => { bsRaf277 = 0; bsShow277(); }); };
+document.addEventListener('pointerdown', e => {
+  if (!bigOpen || !story() || e.target !== stage) return;
+  if (mvDrag && !mvDrag.film){ const r = MVREC && MVREC[mvDrag.k]; let b0 = null; try { b0 = r ? mvBox(mvMask(r)) : null; } catch(_){}
+    bs277 = { k:mvDrag.k, b0, dx0:mvDrag.dx0 || 0, dy0:mvDrag.dy0 || 0, s0:mvDrag.s0 || 1 }; bsSoon277(); return; }
+  let S = null; try { S = stampBox(); } catch(_){}
+  if (S){ const r = stage.getBoundingClientRect(), sx = stage.width / r.width, x = (e.clientX - r.left) * sx, y = (e.clientY - r.top) * sx, M = 24;
+    if (x >= S.x - M && x <= S.x + S.w + M && y >= S.y - M && y <= S.y + S.h + M){ bs277 = { k:'stamp' }; bsSoon277(); return; } }
+  bs277 = null; bsSoon277();
+}, true);
+window.addEventListener('pointermove', () => { if (bs277 && bigOpen) bsSoon277(); }, { passive:true });
+window.addEventListener('pointerup', () => { if (bs277 && bigOpen) setTimeout(() => { if (bs277) bs277.b0 = null; bsShow277(); }, 30); });
+window.AX277 = {
+  mode:() => mode, sel:() => sel, total:() => total(), count:() => pages.length, isEnd:i => isEnd(i), multi:() => multi(), story:() => story(), car:() => car(),
+  bigOpen:() => bigOpen, select:i => { select(i); try { bigNav(); } catch(e){} }, swap:swap277, bigNav:() => { try { bigNav(); } catch(e){} },
+  bsHide:() => { bs277 = null; bsShow277(); }, dlLbl:dlLbl277,
+  ratio:() => stage.width / stage.height, toast:m => toast(m)
+};
+
 /* ---------- Import IA : tiroir, vérification, remplissage, annulation (commun aux deux outils, l’adaptateur IAX décrit chaque outil) ---------- */
 const IA_NAMES = { story:'Story', verbatim:'Verbatim', carrousel:'Carrousel', oneshot:'One-shot', whatsapp:'WhatsApp' };
 const IA_FOR = { story:'la Story', verbatim:'le Verbatim', carrousel:'le Carrousel', oneshot:'le One-shot', whatsapp:'le WhatsApp' };
@@ -10084,7 +10155,7 @@ function iaOnInput(){
     if (r.fatal){ $('iaSeen').textContent = r.errs[0]; $('iaSeen').className = 'note err'; }
     else { $('iaSeen').textContent = iaSeen(r) + (r.errs.length ? ` ${r.errs.length} ligne${r.errs.length > 1 ? 's' : ''} à revoir.` : ''); $('iaSeen').className = 'note' + (r.errs.length ? ' err' : ''); }
   }, 250);
-  iaStale();
+  iaStale(); try { iaDestSoon277(); } catch(e){}
 }
 $('iaText').addEventListener('input', iaOnInput);
 $('iaClear').onclick = () => { $('iaText').value = ''; iaOnInput(); $('iaText').focus(); };
@@ -10184,6 +10255,38 @@ $('iaUndo').onclick = async () => {
 };
 iaPrefs();
 window.addEventListener('ia-open', () => { iaHasUI(); });
+/* ===== version 10.94 : destination de l’Import IA =====
+   depuis le Carrousel, « Carrousel » est proposé à la place de « Story » tant qu’aucune destination n’a été choisie ;
+   un bloc qui ne contient qu’un carrousel rend cette destination évidente, sans jamais décocher un choix fait à la main. Rien n’est enregistré ni appliqué. */
+let iaPick277 = false, iaProp277 = false, iaDT277 = 0;
+{ const dn = document.createElement('p'); dn.className = 'note'; dn.id = 'iaDestNote'; dn.hidden = true; $('iaFmts').after(dn); }
+iaBox.addEventListener('change', e => { if (e.isTrusted && e.target.matches('#iaFmts input')){ iaPick277 = true; iaProp277 = false; iaDest277(); } }, true);
+['iaAll', 'iaNone'].forEach(id => $(id).addEventListener('click', e => { if (e.isTrusted){ iaPick277 = true; iaProp277 = false; setTimeout(iaDest277, 0); } }));
+const iaModes277 = () => IAX.modes.filter(m => { const c = document.querySelector(`[data-iam="${m}"]`); return c && c.checked; });
+const iaDefault277 = () => { const f = settings.iaFmts || { story:true }; return IAX.modes.filter(m => f[m]).join() === 'story'; };
+const iaMine277 = () => iaPick277 || !iaDefault277();
+function iaSet277(list){ IAX.modes.forEach(m => { const c = document.querySelector(`[data-iam="${m}"]`); if (c) c.checked = list.includes(m); }); iaStale(); iaBox.dispatchEvent(new Event('change')); }
+function iaOnly277(D){ return !!D && D.car.length > 0 && !D.titres.length && !D.subs.length && !D.vbs.length && !(D.syn.nom || D.syn.fonction) && !Object.keys(D.wa).length && !D.nar.length; }
+function iaDest277(){
+  const n = $('iaDestNote'); if (!n) return; let msg = '', hint = false;
+  const v = $('iaText').value, fm = iaModes277();
+  if (v.trim()){ let r = null; try { r = iaParse(v); } catch(e){}
+    if (r && !r.fatal && iaOnly277(r.D)){
+      if (fm.includes('carrousel')) msg = 'Ce bloc ne contient qu’un Carrousel.';
+      else if (!iaMine277()){ iaSet277(['carrousel']); iaProp277 = true; msg = 'Ce bloc ne contient qu’un Carrousel : destination Carrousel.'; }
+      else { msg = 'Ce bloc ne contient qu’un Carrousel : cochez « Carrousel » pour le remplir.'; hint = true; } } }
+  if (!msg && iaProp277 && fm.join() === 'carrousel') msg = 'Destination proposée : Carrousel, l’atelier ouvert.';
+  if (n.textContent !== msg) n.textContent = msg; n.hidden = !msg; n.classList.toggle('err', hint);
+  const cl = document.querySelector('[data-iam="carrousel"]'); if (cl && cl.closest('label')) cl.closest('label').classList.toggle('iaHint277', hint);
+}
+function iaDestSoon277(){ clearTimeout(iaDT277); iaDT277 = setTimeout(iaDest277, 280); }
+window.addEventListener('ia-open', () => {
+  if (!iaPick277){
+    if (mode === 'carrousel' && !iaMine277() && iaModes277().join() === 'story'){ iaSet277(['carrousel']); iaProp277 = true; }
+    else if (mode !== 'carrousel' && iaProp277){ iaPrefs(); iaProp277 = false; iaStale(); iaBox.dispatchEvent(new Event('change')); }
+  }
+  iaDest277();
+});
 
 /* adaptateur de l’Atelier Pro pour « Affiner avec Claude » (sous-titres narratifs, pages intérieures du carrousel) */
 const TXA = {
@@ -11142,7 +11245,9 @@ ${src.slice(0, 30000)}`;
     x.onclick = () => { endTyping(); if (wide()) return; setState('closed'); show(null); }; }
   sizeBtns();
   $('shBigBtn').onclick = () => $('btnBig').click();
-  $('btnBig').addEventListener('click', () => { endTyping(); if (!wide() && state !== 'closed'){ setState('closed'); show(null); } });
+  let bigBack277 = null; /* version 10.94 : fermer l’aperçu agrandi ramène au même écran */
+  $('btnBig').addEventListener('click', () => { endTyping(); bigBack277 = null; if (!wide() && state !== 'closed'){ bigBack277 = { tool, state, top:body.scrollTop }; setState('closed'); show(null); } });
+  $('bigClose').addEventListener('click', () => { const b = bigBack277; bigBack277 = null; if (!b || wide() || !b.tool) return; show(b.tool); setState(b.state); requestAnimationFrame(() => { body.scrollTop = b.top; }); });
   /* glisser la poignée : vers le haut = grand ouvert, vers le bas = mi-hauteur puis fermé */
   let gy = null;
   $('shGrip').addEventListener('pointerdown', e => { gy = e.clientY; $('shGrip').setPointerCapture(e.pointerId); });
@@ -11157,6 +11262,7 @@ ${src.slice(0, 30000)}`;
   /* dimensions : zone visible réelle (clavier compris), taille de l’aperçu */
   const stage = $('stage'), main = $('shMain');
   function layout(){
+    if (document.body.classList.contains('big') && window.bigFit277 && window.bigFit277()) return; /* version 10.94 */
     const vv = window.visualViewport, vt = vv ? vv.offsetTop : 0, vh = vv ? vv.height : innerHeight;
     const typing = document.body.classList.contains('typing');
     let dh = 0;
@@ -12702,4 +12808,356 @@ body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display
 .itvRow.off{opacity:.45}
 </style>
 
+<script>
+/* ===== version 10.95 : retouches de l’interface iPhone (Import IA et volet Texte du carrousel, échange de vignettes au doigt,
+   libellés des téléchargements, commandes de la Story sous forme d’icônes libellées, aperçu agrandi, fond photo de l’atelier).
+   Les commandes existantes sont déplacées ou relayées, jamais recréées ; rien ne change sur un grand écran (Mac). ===== */
+(function(){
+  const $ = id => document.getElementById(id);
+  const AX = window.AX277; if (!AX) return;
+  const PERSO = false;
+  const phone = () => innerWidth < 900;
+  const tool = () => { const b = document.querySelector('#shTools button[aria-pressed="true"]'); return b ? b.dataset.tool : null; };
+  const toast = m => AX.toast(m);
+  const css = document.createElement('style'); css.id = 'ui277Css';
+  css.textContent = `
+#stBar277{display:none}
+@media (max-width:899px){
+  /* Import IA : collage, destination et choix du remplissage côte à côte */
+  #iaFmtBox[hidden],#iaKeepBox[hidden],#iaBox .ax[hidden]{display:none!important}
+  #iaDest277{display:grid;gap:8px;margin-top:-4px}
+  #iaDest277 .iaDL{font-size:14px;font-weight:800}
+  #iaDest277 #iaFmts{display:flex!important;flex-wrap:wrap;gap:8px}
+  #iaDest277 #iaFmts label.check{margin:0;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:20px;border:2px solid rgba(29,55,66,.25);background:rgba(255,255,255,.7);font-weight:700;font-size:15px}
+  #iaDest277 #iaFmts label.check:has(input:checked){border-color:#007A97;background:#E3F4F7}
+  #iaDest277 #iaFmts label.check input{width:18px;height:18px;margin:0}
+  #iaDest277 #iaFmts .iaSm{font-size:11px;font-weight:600;opacity:.8}
+  #iaDest277 #iaFmts .iaSm:empty{display:none}
+  #iaDest277 #iaFmts .iaSm:not(:empty){font-size:0}
+  #iaDest277 #iaFmts .iaSm:not(:empty)::after{content:"déjà rempli";font-size:11px}
+  #iaDest277 #iaFmts label.iaHint277{border-color:#D99A1E;box-shadow:0 0 0 3px rgba(242,193,78,.45)}
+  #iaDest277 #iaDestNote{margin:0;font-weight:700}
+  #iaKeep277{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #iaKeep277 label.check{margin:0;display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border-radius:12px;border:2px solid rgba(29,55,66,.25);background:rgba(255,255,255,.7);font-weight:700;font-size:14px;line-height:1.2}
+  #iaKeep277 label.check:has(input:checked){border-color:#007A97;background:#E3F4F7}
+  #iaKeep277 input{flex:0 0 auto;width:18px;height:18px;margin:0}
+  #iaPasteRow277{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  #iaPasteRow277 .note{margin:0;flex:1 1 160px}
+  /* volet Texte du carrousel : « Couverture » ou « Page 2 », puis les champs, la génération repliée dessous */
+  .ax.flat277>.axH{display:none!important}
+  .ax.flat277>.axB,.ax.flat277>.axB[hidden]{display:grid!important}
+  body.car277 #hPage{display:block;font-size:20px;font-weight:900;margin:4px 2px 2px}
+  /* échange de vignettes au doigt */
+  #strip .thumb.lift277{transform:scale(1.12);box-shadow:0 0 0 3px #FFC83D,0 8px 18px rgba(0,0,0,.35);z-index:3}
+  #strip .thumb.drop277{box-shadow:0 0 0 3px #fff,0 0 0 6px #007A97}
+  #ghost277{position:fixed;z-index:80;pointer-events:none;border-radius:10px;overflow:hidden;opacity:.92;box-shadow:0 10px 24px rgba(0,0,0,.45);transform:translate(-50%,-60%) scale(1.15)}
+  #ghost277 canvas{display:block;width:100%;height:100%}
+  #strip{-webkit-touch-callout:none}
+  .toast{pointer-events:none} /* un message affiché ne bloque plus les vignettes qu’il recouvre */
+  /* Publier : sous « Télécharger les N pages » */
+  .dlCol277{display:grid;gap:4px;order:1}
+  .dlCol277 #btnAll{width:100%}
+  .dlCol277 .note{order:2;margin:0;font-size:13px;text-align:center}
+  body:not(.dl277) .dlCol277 .note{display:none}
+  /* Story, volet Texte : commandes libellées dans le volet, « Conforme » devient un état */
+  body.stTx277 #sh.side #fit,body.stTx277 #sh.side #shGuide,body.stTx277 #sh.side #shBlur{display:none!important}
+  #stBar277{display:none;margin:0 0 10px;padding:4px 0 0}
+  body.stTx277 #stBar277{display:block}
+  #stState277{margin:0 2px 8px;font-size:14px;font-weight:700}
+  #stState277[hidden]{display:none}
+  #stRow277{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  #ovInkSeg{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #shDrawer #stRow277 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:6px 4px;border-radius:14px;font-size:13px;font-weight:700;line-height:1.15;text-align:center}
+  #stRow277 button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #stRow277 button small{display:block;font-size:11px;font-weight:600;opacity:.85}
+  #stMore277{display:grid;gap:8px;margin:8px 0 0;padding:10px;border-radius:14px;background:rgba(0,122,151,.08)}
+  #stMore277[hidden]{display:none!important}
+  #stMore277 .note{margin:0;font-size:13px}
+  .ok277{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800;vertical-align:middle;background:#DDF3E4;color:#14532D}
+  .ok277.bad{background:#FFF1C2;color:#5A3D00}
+  /* aperçu agrandi : le visuel aussi grand que possible, commandes sous l’image */
+  body.big277 #bigView{z-index:70;padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(10px + env(safe-area-inset-bottom,0px));gap:10px;justify-content:center}
+  body.big277 #bigView .bigTitle{display:none}
+  body.big277 #bigView #stage{max-width:none!important;max-height:none!important;border-radius:2px}
+  #bigCtl277{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:560px}
+  #bigView #bigCtl277 button{min-height:48px}
+  #bigView #bigCtl277 #bigClose{min-width:0;flex:1 1 auto}
+  #bigView #bigCtl277 #bigPrev,#bigView #bigCtl277 #bigNext{min-width:46px;padding:0;justify-content:center;text-align:center}
+  #bigView #bigPg277{flex:0 0 auto;padding:0 14px;font-weight:800}
+  #bigView #bigPg277[aria-expanded="true"]{box-shadow:0 0 0 2px #FFC83D}
+  #bigPages277{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:4px 2px;-webkit-overflow-scrolling:touch}
+  #bigPages277[hidden]{display:none!important}
+  #bigView #bigPages277 button{position:relative;flex:0 0 auto;padding:0;border-radius:8px;overflow:hidden;border:2px solid rgba(255,255,255,.7);min-height:0;background:#222}
+  #bigView #bigPages277 button.on{border-color:#FFC83D;box-shadow:0 0 0 2px #FFC83D}
+  #bigPages277 canvas{display:block;width:54px}
+  #bigPages277 b{position:absolute;left:4px;top:4px;min-width:20px;height:20px;border-radius:10px;background:#FFC83D;color:#3A2A00;font-size:12px;line-height:20px;text-align:center}
+  #bigSel277{position:absolute;z-index:3;pointer-events:none;border:1.5px dashed rgba(255,255,255,.9);border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+  #bigSel277[hidden]{display:none}
+  body.big277.ro277 #bigView #stage{cursor:default}
+  /* fond photo de l’atelier et liseré blanc autour de l’aperçu réduit (interface seulement, jamais dans un export) */
+  body.sh.bg277::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(12,16,22,.42),rgba(12,16,22,.42)),url("") center 38%/cover no-repeat}
+  body.sh.bg277 #shMain #stage{box-shadow:0 0 0 1px rgba(255,255,255,.95)}
+  body.sh.bg277.typing #shMain #stage{box-shadow:none}
+}`;
+  if (!PERSO) css.textContent = css.textContent.replace(/body\.sh\.bg277[^\n]*\n/g, '');
+  document.head.append(css);
+
+  /* ---------- 1. Import IA ---------- */
+  (function(){
+    const box = $('iaBox'), fm = $('iaFmts'), text = $('iaText'); if (!box || !fm || !text) return;
+    const fmSec = fm.closest('.ax'), keepBox = $('iaKeepBox'), keepSec = keepBox && keepBox.querySelector('.ax');
+    const comSec = $('iaF-place') && $('iaF-place').closest('.ax');
+    const lbl = text.closest('label'), pasteNote = lbl && lbl.nextElementSibling && lbl.nextElementSibling.matches('p.note') ? lbl.nextElementSibling : null;
+    const pasteAct = $('iaClear') && $('iaClear').closest('.actions'), allAct = $('iaAll') && $('iaAll').closest('.actions');
+    const dest = document.createElement('div'); dest.id = 'iaDest277'; dest.innerHTML = '<span class="iaDL">Destination</span>';
+    const keep = document.createElement('div'); keep.id = 'iaKeep277';
+    const keepL = document.createElement('span'); keepL.className = 'iaDL'; keepL.textContent = 'Si un champ contient déjà du texte'; keepL.style.cssText = 'font-size:14px;font-weight:800';
+    const keepW = document.createElement('div'); keepW.style.cssText = 'display:grid;gap:6px'; keepW.append(keepL, keep);
+    const row = document.createElement('div'); row.id = 'iaPasteRow277';
+    const home = { fm:document.createComment('iaFmts'), radios:[], note:document.createComment('note'), act:document.createComment('act'), all:document.createComment('all'), seen:document.createComment('seen') };
+    const seen = $('iaSeen'), fmBox = $('iaFmtBox');
+    let on = false;
+    const RL = [...box.querySelectorAll('input[name=iaKeep]')].map(r => r.closest('label'));
+    const radios = () => RL;
+    const relabel = (go) => radios().forEach(l => { const v = l.querySelector('input').value, tn = [...l.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+      if (!tn) return; if (go){ if (!l._t277) l._t277 = tn.textContent; tn.textContent = v === 'keep' ? ' Remplir seulement les champs vides' : ' Remplacer'; } else if (l._t277) tn.textContent = l._t277; });
+    function apply(){
+      const want = phone();
+      if (want === on) return; on = want;
+      if (want){
+        fm.before(home.fm); dest.append(fm); const dn = $('iaDestNote'); if (dn) dest.append(dn);
+        radios().forEach(l => { const c = document.createComment('r'); l.before(c); home.radios.push([c, l]); keep.append(l); });
+        relabel(true);
+        if (pasteNote){ pasteNote.before(home.note); row.append(pasteNote); }
+        if (pasteAct){ pasteAct.before(home.act); row.append(pasteAct); }
+        if (allAct && comSec){ allAct.before(home.all); comSec.querySelector('.axB').append(allAct); }
+        if (seen){ seen.before(home.seen); lbl.after(seen); (seen).after(dest, keepW, row); } else lbl.after(dest, keepW, row);
+        if (fmSec) fmSec.hidden = true; if (keepSec) keepSec.hidden = true;
+        if (fmBox) fmBox.hidden = true; if (keepBox) keepBox.hidden = true;
+        if (comSec && $('iaCheck')){ $('iaCheck').before(comSec); }
+      } else {
+        home.fm.replaceWith(fm); const dn = $('iaDestNote'); if (dn) fm.after(dn);
+        home.radios.forEach(([c, l]) => c.replaceWith(l)); home.radios = []; relabel(false);
+        if (pasteNote && home.note.parentNode) home.note.replaceWith(pasteNote);
+        if (pasteAct && home.act.parentNode) home.act.replaceWith(pasteAct);
+        if (allAct && home.all.parentNode) home.all.replaceWith(allAct);
+        if (seen && home.seen.parentNode) home.seen.replaceWith(seen);
+        if (comSec && fmBox) fmBox.append(comSec);
+        dest.remove(); keepW.remove(); row.remove();
+        if (fmSec) fmSec.hidden = false; if (keepSec) keepSec.hidden = false;
+        if (fmBox) fmBox.hidden = false; if (keepBox) keepBox.hidden = false;
+      }
+    }
+    apply(); addEventListener('resize', apply);
+  })();
+
+  /* ---------- 1. volet Texte du carrousel ---------- */
+  (function(){
+    const gen = $('axGenBody') && $('axGenBody').closest('.ax'), cf = $('carFields'), tit = cf && cf.closest('.ax'), hp = $('hPage');
+    if (!gen || !tit || !hp) return;
+    let flat = false;
+    function sync(){
+      const want = phone() && AX.car();
+      document.body.classList.toggle('car277', want);
+      if (want === flat) return; flat = want;
+      if (want){ hp.after(tit); tit.after(gen); tit.classList.add('flat277'); }
+      else { tit.classList.remove('flat277'); gen.after(tit); }
+    }
+    function fold(){ const h = gen.querySelector(':scope>.axH'); if (h && h.getAttribute('aria-expanded') === 'true') h.click(); }
+    function toHead(){ const b = $('shBody'); if (!b || tool() !== 'texte') return; const top = hp.getBoundingClientRect().top - b.getBoundingClientRect().top + b.scrollTop - 6; b.scrollTo({ top:Math.max(0, top), behavior:'smooth' }); }
+    sync(); if (flat) fold();
+    setInterval(sync, 600); addEventListener('resize', sync);
+    window.addEventListener('mode277', () => { sync(); if (flat) fold(); });
+    $('strip').addEventListener('click', e => { const t = e.target.closest('.thumb'); if (!t || t.classList.contains('add') || e.target.closest('.addimg')) return; sync(); if (!flat) return; fold(); setTimeout(toHead, 60); });
+    document.addEventListener('click', e => { const b = e.target.closest('#shTools button[data-tool="texte"]'); if (b) setTimeout(() => { sync(); if (flat){ fold(); toHead(); } }, 60); });
+  })();
+
+  /* ---------- 2. échange de deux vignettes au doigt (appui long, puis glisser) ---------- */
+  (function(){
+    const strip = $('strip'); if (!strip) return;
+    let lp = null, dr = null, ghost = null, scrollRaf = 0;
+    const items = () => [...strip.querySelectorAll('.thumb:not(.add)')];
+    const clearLp = () => { if (lp){ clearTimeout(lp.t); lp = null; } };
+    function start(){
+      const L = items(), i = L.indexOf(lp.el); if (i < 0 || AX.isEnd(i)){ clearLp(); return; }
+      dr = { i, el:lp.el, x:lp.x, y:lp.y, over:-1 }; clearLp();
+      dr.el.classList.add('lift277');
+      const cv = dr.el.querySelector('canvas'), r = dr.el.getBoundingClientRect();
+      ghost = document.createElement('div'); ghost.id = 'ghost277'; ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+      if (cv){ const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; try { c.getContext('2d').drawImage(cv, 0, 0); } catch(_){} ghost.append(c); }
+      document.body.append(ghost); place(dr.x, dr.y);
+      try { navigator.vibrate && navigator.vibrate(12); } catch(_){}
+    }
+    function place(x, y){
+      if (!dr) return; dr.x = x; dr.y = y; if (ghost){ ghost.style.left = x + 'px'; ghost.style.top = y + 'px'; }
+      const L = items(); let over = -1;
+      L.forEach((el, k) => { const r = el.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top - 40 && y <= r.bottom + 40 && !AX.isEnd(k)) over = k; });
+      if (over !== dr.over){ L.forEach((el, k) => el.classList.toggle('drop277', k === over && k !== dr.i)); dr.over = over; }
+      const sr = strip.getBoundingClientRect(), edge = 36, v = x < sr.left + edge ? -8 : x > sr.right - edge ? 8 : 0;
+      cancelAnimationFrame(scrollRaf); if (v){ const go = () => { if (!dr) return; strip.scrollLeft += v; place(dr.x, dr.y); }; scrollRaf = requestAnimationFrame(go); }
+    }
+    function finish(ok){
+      cancelAnimationFrame(scrollRaf);
+      if (!dr) return; const d = dr; dr = null;
+      if (ghost){ ghost.remove(); ghost = null; }
+      items().forEach(el => el.classList.remove('lift277', 'drop277'));
+      strip._skip277 = Date.now();
+      if (!ok || d.over < 0 || d.over === d.i) return;
+      const a = Math.min(d.i, d.over), b = Math.max(d.i, d.over), k = AX.swap(d.i, d.over);
+      if (k === 'cover') toast(`Photo de couverture échangée avec la page ${b + 1} : titre et résumé de couverture inchangés.`);
+      else if (k) toast(`Pages ${a + 1} et ${b + 1} échangées, chaque photo avec sa légende.`);
+    }
+    strip.addEventListener('touchstart', e => {
+      if (!phone() || !AX.car() || e.touches.length !== 1) { clearLp(); return; }
+      const el = e.target.closest('.thumb'); if (!el || el.classList.contains('add')) return;
+      const t = e.touches[0]; clearLp(); lp = { el, x:t.clientX, y:t.clientY, t:setTimeout(start, 420) };
+    }, { passive:true });
+    strip.addEventListener('touchmove', e => {
+      const t = e.touches[0]; if (!t) return;
+      if (dr){ e.preventDefault(); place(t.clientX, t.clientY); return; }
+      if (lp && Math.hypot(t.clientX - lp.x, t.clientY - lp.y) > 8) clearLp();
+    }, { passive:false });
+    strip.addEventListener('touchend', () => { clearLp(); finish(true); });
+    strip.addEventListener('touchcancel', () => { clearLp(); finish(false); });
+    strip.addEventListener('contextmenu', e => { if (phone() && AX.car()) e.preventDefault(); });
+    strip.addEventListener('click', e => { if (strip._skip277 && Date.now() - strip._skip277 < 500){ e.stopPropagation(); e.preventDefault(); } }, true);
+  })();
+
+  /* ---------- 2. Publier : note sous « Télécharger les N pages » ---------- */
+  (function(){
+    const all = $('btnAll'); if (!all) return;
+    let col = null;
+    function sync(){
+      if (phone() && !col){ col = document.createElement('div'); col.className = 'dlCol277'; all.before(col); col.append(all); const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Un fichier par page, pas une vidéo'; col.append(n); }
+      AX.dlLbl();
+    }
+    sync(); addEventListener('resize', sync); window.addEventListener('mode277', sync);
+  })();
+
+  /* ---------- 3. Story, tous les onglets (version 278) : « Agrandir l’aperçu », « Repères », « Plus » en tête du volet ouvert, à la place des ronds des côtés ;
+       « Conforme » affiché comme un état (près du titre dans Texte, en tête du volet ailleurs) ; dans Film, les ronds de lecture (Lire, Découper, Télécharger, Frise) restent près de l’image ---------- */
+  (function(){
+    if (!$('shP-texte')) return;
+    const IC = {
+      big:'<svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>',
+      guide:'<svg viewBox="0 0 24 24"><path d="M8 3v18M16 3v18M3 8h18M3 16h18"/></svg>',
+      more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>'
+    };
+    const bar = document.createElement('div'); bar.id = 'stBar277';
+    const state = document.createElement('p'); state.id = 'stState277'; state.textContent = 'Texte à l’écran ';
+    const row = document.createElement('div'); row.id = 'stRow277';
+    row.innerHTML = `<button type="button" data-a="big">${IC.big}<span>Agrandir l’aperçu</span></button><button type="button" data-a="guide" aria-pressed="false">${IC.guide}<span>Repères<small>désactivés</small></span></button><button type="button" data-a="more" aria-expanded="false">${IC.more}<span>Plus</span></button>`;
+    const more = document.createElement('div'); more.id = 'stMore277'; more.hidden = true;
+    more.innerHTML = '<button type="button" class="small" data-a="blur">Flouter une zone</button><p class="note" id="stBlurNote277"></p>';
+    bar.append(state, row, more); $('shP-texte').prepend(bar);
+    const pill = document.createElement('span'); pill.className = 'ok277'; pill.setAttribute('role', 'status');
+    const closeMore = () => { more.hidden = true; row.querySelector('[data-a=more]').setAttribute('aria-expanded', 'false'); };
+    row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
+      if (a === 'big'){ const x = $('shBigBtn'); if (x) x.click(); }
+      else if (a === 'guide'){ const g = $('btnGuides'); if (g) g.click(); setTimeout(sync, 0); }
+      else if (a === 'more'){ more.hidden = !more.hidden; b.setAttribute('aria-expanded', !more.hidden); sync(); } });
+    more.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'blur'){ const x = $('btnBlur'); if (x && !x.disabled) x.click(); closeMore(); } });
+    const openPane = () => [...document.querySelectorAll('#shBody > .shPane, .shPane')].find(p => !p.hidden && p.offsetParent !== null) || null;
+    let lastPane = null;
+    function sync(){
+      const pane = openPane(), on = phone() && AX.story() && !!pane;
+      document.body.classList.toggle('stTx277', on);
+      if (on && bar.parentNode !== pane){ pane.prepend(bar); }
+      if (pane !== lastPane){ lastPane = pane; closeMore(); }
+      const g = $('btnGuides'), gOn = !!(g && g.getAttribute('aria-pressed') === 'true'), gb = row.querySelector('[data-a=guide]');
+      if (gb.getAttribute('aria-pressed') !== String(gOn)) gb.setAttribute('aria-pressed', gOn); gb.classList.toggle('on', gOn);
+      const gt = gOn ? 'activés' : 'désactivés'; if (gb.querySelector('small').textContent !== gt) gb.querySelector('small').textContent = gt; gb.disabled = !g;
+      const bl = $('btnBlur'), bb = more.querySelector('[data-a=blur]'); bb.disabled = !bl || bl.disabled;
+      const bt = bb.disabled ? 'Ajoutez d’abord une photo ou une vidéo pour flouter une zone.' : ''; if ($('stBlurNote277').textContent !== bt) $('stBlurNote277').textContent = bt;
+      const fi = $('fit'), bad = !!(fi && fi.classList.contains('bad')), t = bad ? '⚠ À revoir' : '✓ Conforme';
+      if (pill.textContent !== t) pill.textContent = t; pill.classList.toggle('bad', bad); pill.title = fi ? fi.textContent : '';
+      const h = $('scrBox') && $('scrBox').querySelector('.scrH'), inTexte = on && pane && pane.id === 'shP-texte' && h && h.offsetParent !== null;
+      const home = inTexte ? h : state; if (on && pill.parentNode !== home) home.append(pill); if (!on && pill.parentNode) pill.remove();
+      state.hidden = !!inTexte;
+    }
+    sync(); setInterval(sync, 500); addEventListener('resize', sync);
+    document.addEventListener('click', () => setTimeout(sync, 0));
+  })();
+
+  /* ---------- 4. aperçu agrandi : le visuel aussi grand que possible, « Pages », lecture seule hors Story ---------- */
+  (function(){
+    const bv = $('bigView'), close = $('bigClose'), nav = $('bigNav'); if (!bv || !close) return;
+    const ctl = document.createElement('div'); ctl.id = 'bigCtl277';
+    const pg = document.createElement('button'); pg.type = 'button'; pg.id = 'bigPg277'; pg.className = 'small'; pg.setAttribute('aria-expanded', 'false');
+    const pages = document.createElement('div'); pages.id = 'bigPages277'; pages.hidden = true;
+    const selBox = document.createElement('div'); selBox.id = 'bigSel277'; selBox.hidden = true; bv.append(selBox);
+    const home = { prev:document.createComment('p'), next:document.createComment('n'), close:document.createComment('c'), bv:document.createComment('bv') };
+    let moved = false;
+    function arrange(){
+      const want = phone();
+      if (want && !moved){ moved = true; const P = $('bigPrev'), N = $('bigNext');
+        P.before(home.prev); N.before(home.next); close.before(home.close);
+        ctl.append(P, pg, N, close); bv.append(pages, ctl);
+        bv.before(home.bv); document.body.append(bv); } /* au-dessus de la barre du haut, du volet et des outils */
+      else if (!want && moved){ moved = false; home.prev.replaceWith($('bigPrev')); home.next.replaceWith($('bigNext')); home.close.replaceWith(close); ctl.remove(); pages.remove(); home.bv.replaceWith(bv); }
+    }
+    function navSync(){
+      const multi = AX.multi() && AX.total() > 1;
+      [$('bigPrev'), $('bigNext'), pg].forEach(b => { if (b && moved && b.hidden !== !multi) b.hidden = !multi; });
+      if (moved && nav && !nav.hidden) nav.hidden = true;
+      const t = multi ? `Pages · ${AX.sel() + 1}/${AX.total()}` : ''; if (pg.textContent !== t) pg.textContent = t;
+      if (!multi && !pages.hidden){ pages.hidden = true; pg.setAttribute('aria-expanded', 'false'); }
+    }
+    function thumbs(){
+      pages.textContent = '';
+      const src = [...document.querySelectorAll('#strip .thumb:not(.add) canvas')];
+      src.forEach((cv, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = i === AX.sel() ? 'on' : ''; b.setAttribute('aria-label', 'Page ' + (i + 1));
+        const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; try { c.getContext('2d').drawImage(cv, 0, 0); } catch(_){}
+        const n = document.createElement('b'); n.textContent = AX.isEnd(i) ? 'fin' : i + 1; b.append(c, n);
+        b.onclick = () => { AX.select(i); pages.hidden = true; pg.setAttribute('aria-expanded', 'false'); navSync(); AX.bsHide(); requestAnimationFrame(fit); };
+        pages.append(b); });
+    }
+    pg.onclick = () => { const open = pages.hidden; if (open) thumbs(); pages.hidden = !open; pg.setAttribute('aria-expanded', open); requestAnimationFrame(fit); };
+    function fit(){
+      if (!phone() || bv.hidden) return false;
+      const st = $('stage'); if (!st || st.parentElement !== bv) return false;
+      const vv = window.visualViewport, vw = vv ? vv.width : innerWidth, vh = vv ? vv.height : innerHeight, cs = getComputedStyle(bv);
+      const gap = parseFloat(cs.rowGap) || 10, padV = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), padH = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      let other = 0; [...bv.children].forEach(c => { if (c !== st && c.offsetParent !== null && !/^(absolute|fixed)$/.test(getComputedStyle(c).position)) other += c.offsetHeight + gap; });
+      const r = AX.ratio(), aw = Math.max(80, vw - padH), ah = Math.max(80, vh - padV - other); let w = Math.floor(Math.min(aw, ah * r)), h = Math.round(w / r); if (h > ah){ h = Math.floor(ah); w = Math.round(h * r); }
+      if (st.style.width !== w + 'px') st.style.width = w + 'px'; if (st.style.height !== h + 'px') st.style.height = h + 'px';
+      st.style.maxWidth = 'none'; st.style.maxHeight = 'none';
+      return true;
+    }
+    window.bigFit277 = fit;
+    const ob = new MutationObserver(() => {
+      const open = document.body.classList.contains('big');
+      document.body.classList.toggle('big277', open && phone());
+      document.body.classList.toggle('ro277', open && phone() && !AX.story());
+      if (open){ arrange(); navSync(); requestAnimationFrame(fit); setTimeout(fit, 120); }
+      else { pages.hidden = true; pg.setAttribute('aria-expanded', 'false'); AX.bsHide(); }
+    });
+    ob.observe(document.body, { attributes:true, attributeFilter:['class'] });
+    if (nav) new MutationObserver(navSync).observe(nav, { attributes:true, childList:true, subtree:true, characterData:true });
+    addEventListener('resize', () => { arrange(); if (document.body.classList.contains('big')) fit(); });
+    if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (document.body.classList.contains('big')) fit(); });
+    arrange();
+    /* hors Story, l’aperçu agrandi se regarde seulement : aucun recadrage ni déplacement au doigt */
+    const ro = e => { if (document.body.classList.contains('ro277') && e.target === $('stage')){ e.stopPropagation(); if (e.cancelable) e.preventDefault(); } };
+    ['pointerdown', 'pointermove', 'click', 'wheel', 'touchstart', 'gesturestart', 'dblclick'].forEach(k => window.addEventListener(k, ro, { capture:true, passive:false }));
+  })();
+
+  /* ---------- 6. Perso : photo du coucher de soleil en fond de l’atelier, liseré blanc autour de l’aperçu réduit ---------- */
+  if (PERSO) (function(){
+    const KEY = 'ax277.fond';
+    const get = () => { try { return localStorage.getItem(KEY) !== 'uni'; } catch(e){ return true; } };
+    const set = v => { try { localStorage.setItem(KEY, v ? 'photo' : 'uni'); } catch(e){} };
+    const apply = () => document.body.classList.toggle('bg277', get() && phone());
+    const pane = $('shP-reglages'), o = $('oLogo'), host = pane || (o && o.closest('label') && o.closest('label').parentElement);
+    if (host){ const l = document.createElement('label'); l.className = 'check'; l.id = 'oFondL277'; l.style.cssText = 'margin:2px 4px 12px;font-weight:700'; l.innerHTML = '<input id="oFond277" type="checkbox"> Photo du coucher de soleil en fond de l’atelier (décochée : fond uni)';
+      const first = pane && pane.querySelector(':scope>.ax'); if (first) first.before(l); else host.append(l);
+      const c = l.querySelector('input'); c.checked = get(); c.addEventListener('change', () => { set(c.checked); apply(); }); }
+    apply(); addEventListener('resize', apply);
+  })();
+
+  /* changement d’atelier : les blocs ci-dessus se recalent */
+  { let m = AX.mode(); setInterval(() => { const k = AX.mode(); if (k !== m){ m = k; window.dispatchEvent(new Event('mode277')); } }, 300); }
+})();
+
+</script>
 <script>/* fonctionnement sans réseau */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1')){addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}})}</script></body></html>
