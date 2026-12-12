@@ -1315,7 +1315,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.03</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.04</p>
     </div>
   </div>
 </div>
@@ -4139,7 +4139,8 @@ function narrPlanFix(n, a, b){
 }
 function narrTimes(p, D){
   if (nvOn()){ const I = narrCfg(p).items; return nvTimes().map((x, k) => x ? { it:I[k], a:x.from, b:x.to } : null).filter(Boolean); } /* version 10.25 : Narration visuelle, répartition d’office */
-  if (montOn() && pages.length >= 2){ const it = narrItems(p); return montNarrPlan(it.length).map(([x, y], k) => ({ it:it[k], a:x, b:y })); }
+  if (montOn() && pages.length >= 2){ if (narrPP()){ const I = narrCfg(p).items, out = []; montNarrPlan(I.length).forEach(([x, y], k) => { if (I[k] && String(I[k].t || '').trim()) out.push({ it:I[k], a:x, b:y }); }); return out; } /* version 11.04 : un sous-titre par plan, à sa place dans la liste ; une ligne vide laisse son plan sans sous-titre (comme dans le To Go) */
+    const it = narrItems(p); return montNarrPlan(it.length).map(([x, y], k) => ({ it:it[k], a:x, b:y })); }
   const items = narrItems(p), n = items.length;
   if (!n) return [];
   return narrPlanS(n, D).map(([x, y], k) => ({ it:items[k], a:x, b:y })); /* version 10.46 */
@@ -10149,6 +10150,244 @@ function state279(){
     if (last && now - last.t < 450 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 60){ last = null; cut279(); }
     else last = { t:now, x:e.clientX, y:e.clientY };
   }, true);
+}
+/* ===== version 11.04 : « Coller le bloc IA » élément par élément (Story, Verbatim, One-shot, WhatsApp, Carrousel), même principe que le To Go 286, avec les champs du Pro =====
+   Sur le terrain : un petit bloc de l’Assistant JRI pour la seule page ou le seul plan choisi. Le collage ne passe ni par « Article source et génération »
+   ni par l’Import IA global. Rien n’est écrit si une valeur dépasse sa limite, si le bloc ne correspond pas à l’élément choisi, ou tant que le
+   remplacement d’un texte déjà saisi n’est pas confirmé. Seul l’élément choisi change ; les autres pages, les autres plans et les exports restent tels quels. */
+{
+const BL_KEYS = { /* clé du bloc (sans accent, en majuscules) : nom affiché */
+  'ETIQUETTE':'Étiquette', 'THEMATIQUE':'Thématique', 'TITRE':'Titre', 'TEXTE':'Texte', 'ACCROCHE':'Accroche', 'COULEUR':'Couleur',
+  'SOUS TITRE':'Sous-titre', 'CITATION':'Citation', 'NOM':'Nom', 'FONCTION':'Fonction', 'POST':'Titre du post', 'LIEN':'Lien', 'LEGENDE':'Légende',
+  'BANDE1':'Bande 1', 'BANDE2':'Bande 2', 'BANDE3':'Bande 3' };
+const BL_PRO = {}; /* dans le Pro, les clés propres au To Go sont listées type par type (other) */
+const BL_TYPES = {
+  'STORY PLAN':{ m:'story', lbl:'Story, plan', keys:['SOUS TITRE', 'COULEUR', 'BANDE1', 'BANDE2', 'BANDE3'], other:['TITRE', 'ACCROCHE'] },
+  'CARROUSEL COUVERTURE':{ m:'carrousel', lbl:'Carrousel, couverture', keys:['ETIQUETTE', 'TITRE', 'COULEUR'], other:['TEXTE'] },
+  'CARROUSEL PAGE':{ m:'carrousel', lbl:'Carrousel, page intérieure', keys:['TEXTE', 'COULEUR'], soft:['ETIQUETTE'], other:['TITRE'] },
+  'VERBATIM COUVERTURE':{ m:'verbatim', lbl:'Verbatim, couverture', keys:['BANDE1', 'BANDE2', 'BANDE3'], other:['THEMATIQUE', 'TITRE', 'COULEUR'] },
+  'VERBATIM':{ m:'verbatim', lbl:'Verbatim, témoignage', keys:['CITATION', 'NOM', 'FONCTION', 'COULEUR'] },
+  'ONE SHOT':{ m:'oneshot', lbl:'One-shot', keys:['BANDE1', 'BANDE2', 'BANDE3'], other:['THEMATIQUE', 'ACCROCHE', 'TITRE', 'COULEUR'] },
+  'WHATSAPP':{ m:'whatsapp', lbl:'WhatsApp', keys:['ETIQUETTE', 'TITRE', 'COULEUR', 'POST', 'LIEN', 'LEGENDE'], other:['ACCROCHE'] }
+};
+const BL_ALIAS = { 'CARROUSEL COUV':'CARROUSEL COUVERTURE', 'CAROUSEL COUVERTURE':'CARROUSEL COUVERTURE', 'CAROUSEL PAGE':'CARROUSEL PAGE', 'ONESHOT':'ONE SHOT',
+  'VERBATIM PAGE':'VERBATIM', 'VERBATIM TEMOIGNAGE':'VERBATIM', 'TEMOIGNAGE':'VERBATIM', 'STORY':'STORY PLAN', 'PLAN':'STORY PLAN', 'WA':'WHATSAPP' };
+const blNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[-_’'.]/g, ' ').replace(/\s+/g, ' ').trim();
+function blKey(k){ k = blNorm(k).replace(/\s+(\d)$/, '$1'); if (k === 'SOUSTITRE') k = 'SOUS TITRE'; if (k === 'MOTS EN COULEUR' || k === 'COULEURS') k = 'COULEUR'; if (k === 'RUBRIQUE') k = 'ETIQUETTE'; if (k === 'TITRE DU POST' || k === 'POST COURT') k = 'POST'; return k; }
+function blClean(s){ return String(s || '').replace(/ | /g, ' ').replace(/(\p{L})'(?=\p{L})/gu, '$1’').replace(/[ \t]*—[ \t]*/g, ', ').replace(/–/g, '-').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim(); }
+const blOne = s => blClean(s).replace(/\s+/g, ' ');
+const blMulti = new Set(['LEGENDE']);
+/* lecture du bloc : « TYPE: … » puis « CLÉ: valeur », une clé par ligne ; la légende du WhatsApp peut tenir sur plusieurs lignes */
+function blParse(raw){
+  const out = { type:'', f:{}, errs:[], info:[] }; let last = '', gap = false, n = 0;
+  String(raw || '').replace(/\r/g, '').split('\n').forEach(line => { n++;
+    const l = line.replace(/ | /g, ' ').trim();
+    if (/^```/.test(l)) return;
+    if (!l){ gap = true; return; }
+    const m = l.match(/^([A-Za-zÀ-ÿ’' _-]{2,24}?\d?)\s*:\s*(.*)$/);
+    const k = m ? blKey(m[1]) : '';
+    if (m && k === 'TYPE'){ const t = blNorm(m[2]); out.type = BL_TYPES[t] ? t : (BL_ALIAS[t] || t); last = ''; gap = false; return; }
+    if (m && (BL_KEYS[k] || BL_PRO[k])){
+      if (BL_PRO[k]){ out.info.push(`${BL_PRO[k]} : clé propre à Instantané Pro, ignorée ici.`); last = ''; return; }
+      if (k in out.f){ out.errs.push(`${BL_KEYS[k]} : clé en double.`); last = ''; return; }
+      out.f[k] = m[2]; last = k; gap = false; return; }
+    if (last){ out.f[last] += blMulti.has(last) ? (gap ? '\n\n' : '\n') + l : ' ' + l; gap = false; return; }
+    out.errs.push(`Ligne ${n} : « ${l.slice(0, 40)}${l.length > 40 ? '…' : ''} » n’est rattachée à aucune clé connue.`);
+  });
+  if (!out.type) out.errs.unshift('Le bloc doit commencer par une ligne « TYPE: … » (par exemple « TYPE: CARROUSEL PAGE »).');
+  else if (!BL_TYPES[out.type]) out.errs.unshift(`TYPE « ${out.type} » inconnu.`);
+  return out;
+}
+/* élément choisi dans l’application, et ce qu’il accepte */
+function blStoryPlan(){
+  const P = { mont:false, k:0, j:-1, why:'' };
+  if (!(montOn() && pages.length >= 2)) return P;
+  P.mont = true; P.k = filmK(); const n = pages.length, k = P.k;
+  if (nvOn()){ P.why = 'la Narration visuelle répartit les sous-titres d’office, sans les lier aux plans'; return P; }
+  if (!narrPP()){ P.why = 'cochez « Un sous-titre par photo » (carte Film) pour lier un sous-titre à un plan'; return P; }
+  if (k === 0){ P.why = 'le plan 1 est réservé au titre'; return P; }
+  if (k === n - 1){ P.why = 'le dernier plan est réservé à « Plus d’infos » et à la fin'; return P; }
+  if (mType(pages[k]) === 'itv'){ P.why = 'plan d’interview : pas de sous-titre narratif'; return P; }
+  let T = null, S = []; try { T = montTimes(); S = montNarrSlots(); } catch(e){}
+  const x = T && T.st[k]; if (x){ P.j = S.findIndex(([a]) => a >= x.start && a < x.start + x.dur); }
+  if (P.j < 0) P.why = 'plan trop court pour un sous-titre';
+  else if (P.j >= 8){ P.why = '8 sous-titres au maximum dans la story'; P.j = -1; }
+  return P;
+}
+function blTarget(){
+  if (!pages || !pages.length) return null;
+  if (wa()) return { m:'whatsapp', type:'WHATSAPP', lbl:'Visuel WhatsApp', i:0 }; /* dans le Pro, le WhatsApp passe par les champs du carrousel : il est testé d’abord */
+  if (car()){ if (isEnd(sel)) return { m:'carrousel', none:'la page de fin n’a pas de texte : choisissez une autre page' };
+    return sel === 0 ? { m:'carrousel', type:'CARROUSEL COUVERTURE', lbl:'Couverture', i:0 } : { m:'carrousel', type:'CARROUSEL PAGE', lbl:`Page ${sel + 1}`, i:sel }; }
+  if (vb()) return sel === 0 ? { m:'verbatim', type:'VERBATIM COUVERTURE', lbl:'Page 1 · couverture', i:0 } : { m:'verbatim', type:'VERBATIM', lbl:`Page ${sel + 1} · verbatim`, i:sel };
+  if (story()){ const P = blStoryPlan();
+    if (!P.mont){ /* film de photos sans montage : les sous-titres se suivent dans l’ordre, sans lien avec un plan */ const S = narrCfg(pages[0]).items; let j = S.findIndex(s => !String((s && s.t) || '').trim()); if (j < 0) j = S.length; return { m:'story', type:'STORY PLAN', lbl:`Story · sous-titre ${j + 1} (à la suite)`, i:0, j, plan:P }; }
+    return { m:'story', type:'STORY PLAN', lbl:`Plan ${P.k + 1}${P.k === 0 ? ' · ouverture' : ''}`, i:0, j:P.j, plan:P }; }
+  if (wa()) return { m:'whatsapp', type:'WHATSAPP', lbl:'Visuel WhatsApp', i:0 };
+  if (mode === 'oneshot') return { m:'oneshot', type:'ONE SHOT', lbl:'Visuel one-shot', i:0 };
+  return null;
+}
+const blTypeName = t => t === 'ONE SHOT' ? 'ONE-SHOT' : t;
+const blIsHint = v => { v = String(v || '').trim(); if (!v || v === 'Guyane') return true; /* « Guyane » : étiquette proposée d’office sur une couverture neuve */ try { if (HINT_TXT.has(v)) return true; const ls = v.split('\n').map(x => x.trim()).filter(Boolean); if (ls.length && ls.every(x => HINT_TXT.has(x))) return true; } catch(e){} return false; };
+function blParts(v){ return String(v || '').split(/[\/;]/).map(x => x.trim().replace(/^[«"“”»\s]+|[«"“”»\s]+$/g, '')).filter(Boolean); }
+/* préparation : vérifie tout, et décrit chaque changement sans rien écrire */
+function blPlan(raw){
+  const B = blParse(raw), T = blTarget(), R = { B, T, ch:[], errs:[...B.errs], info:[...B.info], ok:false };
+  if (!T) { R.errs.push('Ouvrez une Story, un Verbatim, un One-shot, un WhatsApp ou un Carrousel.'); return R; }
+  if (T.none){ R.errs.push(`Destination : ${T.none}.`); return R; }
+  if (R.errs.length && !BL_TYPES[B.type]) return R;
+  const ty = BL_TYPES[B.type];
+  if (ty.m !== T.m){ R.errs.push(`Ce bloc est un bloc ${blTypeName(B.type)} : il ne va pas dans ${LE[T.m]}.`); return R; }
+  if (B.type !== T.type){ R.errs.push(B.type === 'CARROUSEL COUVERTURE' ? 'Bloc de couverture : choisissez la page 1 (Couverture).' : B.type === 'CARROUSEL PAGE' ? 'Bloc de page intérieure : choisissez une page à partir de la page 2.' : B.type === 'VERBATIM COUVERTURE' ? 'Bloc de couverture : choisissez la page 1 du Verbatim.' : 'Bloc de témoignage : choisissez une page de verbatim (à partir de la page 2).'); return R; }
+  const F = {}; Object.keys(B.f).forEach(k => { F[k] = blMulti.has(k) ? blClean(B.f[k]) : blOne(B.f[k]); });
+  if (ty.keys.includes('ETIQUETTE') && ('THEMATIQUE' in F) && !('ETIQUETTE' in F)){ F.ETIQUETTE = F.THEMATIQUE; delete F.THEMATIQUE; } /* WhatsApp du Pro : « thématique » vaut « étiquette » (fond jaune) */
+  (ty.other || []).forEach(k => { if (k in F){ R.info.push(`${BL_KEYS[k]} : propre à Instantané To Go pour ce format, ignorée ici.`); delete F[k]; } });
+  Object.keys(F).forEach(k => { if (!ty.keys.includes(k) && !(ty.soft || []).includes(k)) R.errs.push(`${BL_KEYS[k]} : cette clé n’existe pas dans un bloc ${blTypeName(B.type)}.`); });
+  (ty.soft || []).forEach(k => { if (k in F) R.info.push(`${BL_KEYS[k]} : non utilisée sur une page intérieure, l’étiquette et son affichage ne changent pas.`); });
+  ty.keys.forEach(k => { if ((k in F) && !F[k]) R.info.push(`${BL_KEYS[k]} : vide dans le bloc, le champ ne change pas.`); });
+  const p = pages[T.i], has = k => !!F[k] && ty.keys.includes(k);
+  const len = (name, v, max) => { const n = String(v).length; if (n > max) R.errs.push(`${name} : ${n}/${max}`); return n; };
+  const add = (name, old, nv, set) => { if (String(old || '').trim() === String(nv).trim()) return; R.ch.push({ name:nv === '' ? name + ' (retirés : absents du nouveau texte)' : name, old:blIsHint(old) ? '' : String(old || '').trim(), nv, set, silent:nv === '' && blIsHint(old) }); };
+  const hlOf = (text, raw, name, max) => { const P = blParts(raw), bad = P.filter(x => !text.toLocaleLowerCase('fr-FR').includes(x.toLocaleLowerCase('fr-FR')));
+    if (bad.length) R.errs.push(`Couleur : « ${bad[0]} » ne figure pas dans ${name}.`); if (max && P.length > max) R.errs.push(`Couleur : ${P.length}/${max} passages.`); return P; };
+  const hlNl = (text, raw, name) => hlOf(text, raw, name, 3).join('\n');
+  const hlStale = (old, text, sep) => old && String(old).split(sep).map(x => x.trim()).filter(Boolean).some(x => !text.toLocaleLowerCase('fr-FR').includes(x.toLocaleLowerCase('fr-FR')));
+  if (T.m === 'carrousel'){
+    const cover = T.i === 0, tk = cover ? 'TITRE' : 'TEXTE', tn = cover ? 'Titre à la une' : 'Sous-titre narratif';
+    if (!has(tk) && !has('ETIQUETTE') && !has('COULEUR')) R.errs.push(cover ? 'Le bloc ne contient ni titre ni étiquette.' : 'Le bloc ne contient pas de TEXTE (le texte de la page).');
+    if (cover && has('ETIQUETTE')){ len('Étiquette', F.ETIQUETTE, 30); add('Étiquette', p.tag, F.ETIQUETTE, q => { q.tag = F.ETIQUETTE; }); }
+    if (has(tk)){ len(tn, F[tk], maxcOf(p)); add(tn, p.text, F[tk], q => { q.text = F[tk]; }); }
+    const tt = has(tk) ? F[tk] : String(p.text || '');
+    if (has('COULEUR')){ const v = hlNl(tt, F.COULEUR, 'le texte'); add('Passages en jaune', p.hl, v, q => { q.hl = v; }); }
+    else if (has(tk) && hlStale(p.hl, tt, '\n')) add('Passages en jaune', p.hl, '', q => { q.hl = ''; });
+  }
+  if (T.m === 'verbatim' && T.i > 0){
+    const c = verbCfg(p);
+    if (!has('CITATION') && !has('NOM') && !has('FONCTION')) R.errs.push('Le bloc ne contient ni citation, ni nom, ni fonction.');
+    const cit = has('CITATION') ? F.CITATION.replace(/^[«"“\s]+|[»"”\s]+$/g, '') : c.t;
+    if (has('CITATION')){ len('Citation', cit, VB_MAXC); add('Citation', c.t, cit, q => { q.t = cit; }); }
+    if (has('NOM')){ len('Nom', F.NOM, 40); add('Nom', c.n, F.NOM, q => { q.n = F.NOM; }); }
+    if (has('FONCTION')){ len('Fonction', F.FONCTION, 90); add('Fonction', c.fn, F.FONCTION, q => { q.fn = F.FONCTION; }); }
+    if (has('COULEUR')){ const P = hlOf(cit, F.COULEUR, 'la citation'), v = P.join(' / '); len('Passages en jaune', v, 120); add('Passages en jaune', c.hl, v, q => { q.hl = v; }); }
+    else if (has('CITATION') && hlStale(c.hl, cit, '/')) add('Passages en jaune', c.hl, '', q => { q.hl = ''; });
+  }
+  const bands = () => { /* titre en trois bandes : donné en entier, une bande absente du bloc reste vide */
+    if (!['BANDE1', 'BANDE2', 'BANDE3'].some(has)) return false;
+    if (!has('BANDE1')) R.errs.push('Bande 1 : obligatoire pour changer le titre.');
+    const mx = bandMax(p); ['b1', 'b2', 'b3'].forEach((f, i) => { const k = 'BANDE' + (i + 1), v = has(k) ? F[k] : ''; if (v) len(`Bande ${i + 1}`, v, mx); add(`Bande ${i + 1}`, p[f], v, q => { q[f] = v; }); });
+    return true; };
+  if ((T.m === 'verbatim' && T.i === 0) || T.m === 'oneshot'){ if (!bands()) R.errs.push('Le bloc ne contient pas de titre en bandes (BANDE1, BANDE2, BANDE3).'); }
+  if (T.m === 'whatsapp'){
+    if (!ty.keys.some(k => has(k))) R.errs.push('Le bloc ne contient aucun champ du WhatsApp.');
+    if (has('ETIQUETTE')){ len('Étiquette', F.ETIQUETTE, 30); add('Étiquette', p.tag, F.ETIQUETTE, q => { q.tag = F.ETIQUETTE; }); }
+    if (has('TITRE')){ len('Titre', F.TITRE, maxcOf(p)); add('Titre', p.text, F.TITRE, q => { q.text = F.TITRE; }); }
+    const tt = has('TITRE') ? F.TITRE : String(p.text || '');
+    if (has('COULEUR')){ const v = hlNl(tt, F.COULEUR, 'le titre'); add('Passages en jaune', p.hl, v, q => { q.hl = v; }); }
+    else if (has('TITRE') && hlStale(p.hl, tt, '\n')) add('Passages en jaune', p.hl, '', q => { q.hl = ''; });
+    if (has('POST')){ const v = F.POST.replace(/^\*+|\*+$/g, '').trim(); len('Titre du post', v, 150); add('Titre du post', p.waPost, v, q => { q.waPost = v; }); }
+    if (has('LIEN')){ const v = F.LIEN.replace(/\s+/g, ''); len('Lien', v, 200); if (!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v)) R.errs.push(`Lien : « ${v.slice(0, 40)} » n’est pas une adresse.`); add('Lien', p.waLink, v, q => { q.waLink = v; }); }
+    else R.info.push('Lien : absent du bloc, le lien en place est gardé.');
+    if (has('LEGENDE')){ len('Texte sous le post', F.LEGENDE, 2200); add('Texte sous le post', caption, F.LEGENDE, q => { q.__cap = F.LEGENDE; }); }
+  }
+  if (T.m === 'story'){
+    const P = T.plan, S = narrCfg(p).items;
+    if (!has('SOUS TITRE') && !['BANDE1', 'BANDE2', 'BANDE3'].some(has)) R.errs.push('Le bloc ne contient ni sous-titre ni titre en bandes.');
+    if (has('COULEUR') && !has('SOUS TITRE')) R.errs.push('Couleur : elle porte sur le sous-titre, absent du bloc.');
+    if (has('SOUS TITRE')){
+      if (P.mont && T.j < 0) R.errs.push(`Plan ${P.k + 1} : ${P.why}. Le sous-titre n’est pas placé.`);
+      else if (!P.mont && T.j >= 8) R.errs.push('8 sous-titres au maximum dans la story.');
+      else {
+        const j = T.j, old = S[j] ? String(S[j].t || '') : '', v = F['SOUS TITRE'];
+        len('Sous-titre', v, 100);
+        const hl = has('COULEUR') ? hlOf(v, F.COULEUR, 'le sous-titre').join(' / ') : (S[j] && S[j].hl && !hlStale(S[j].hl, v, '/') ? S[j].hl : '');
+        if (String(old).trim() !== v.trim()) R.ch.push({ name:'Sous-titre', old:blIsHint(old) ? '' : old.trim(), nv:v, set:q => { const c = narrCfg(q), I = c.items.slice(); while (I.length <= j) I.push({ t:'', hl:'' }); I[j] = Object.assign({}, I[j], { t:v, hl }); c.items = I; c.on = true; q.narr = c; } });
+      }
+    }
+    if (!P.mont && has('SOUS TITRE')) R.info.push('Story sans montage : les sous-titres se suivent dans l’ordre, sans lien avec un plan. Pour lier chaque sous-titre à son plan, cochez « Montage » dans Film.');
+    if (bands() && !(P.mont && P.k === 0)) R.info.push('Titre : il s’affiche à l’ouverture de la story (plan 1).');
+  }
+  R.ok = !R.errs.length;
+  if (R.ok && !R.ch.length) R.info.push('Rien ne change : les champs contiennent déjà ces textes.');
+  return R;
+}
+function blApply(R){
+  const T = R.T, p = pages[T.i]; let cap = null;
+  if (T.m === 'verbatim' && T.i > 0){ const c = verbCfg(p); R.ch.forEach(x => x.set(c)); c.on = true; p.verb = c; }
+  else { R.ch.forEach(x => x.set(p)); if ('__cap' in p){ cap = p.__cap; delete p.__cap; } }
+  if (cap !== null){ caption = cap; try { $('caption').value = caption; } catch(e){} }
+  try { if (T.m === 'story') narrPeek = -1; } catch(e){}
+  layersDirty = true;
+  try { fillEditor(); } catch(e){} try { counts(); } catch(e){} try { verbUI(); } catch(e){} try { narrUI(); } catch(e){} try { waShortUI(); } catch(e){} try { if (vb()) drawThumb(sel); } catch(e){}
+  try { buildStrip(); } catch(e){} redraw(); try { scheduleChecks(); } catch(e){}
+  scheduleSave(); clearTimeout(saveT); saveCurrent().catch(() => { scheduleSave(); }); /* enregistré tout de suite dans le brouillon du format en cours (sans attendre 0,9 s), pour qu’un changement de format juste après ne le perde pas */
+}
+/* ---------- interface : une section « Coller le bloc IA » sous le formulaire de l’élément choisi ---------- */
+function blBuild(){
+  const T0 = document.getElementById('shP-texte'); if (!T0 || $('blSec')) return;
+  const css = document.createElement('style');
+  css.textContent = `#blSec .blDest{font-weight:700;font-size:16px}
+#blSec textarea{min-height:96px;font-size:16px}
+#blSec .blMsg{margin:0;display:grid;gap:4px;font-size:14px;line-height:1.35}
+#blSec .blMsg .e{color:#B42318;font-weight:600}
+#blSec .blMsg .o{color:#0B6E4F;font-weight:600}
+#blSec .blConf{display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(255,195,0,.16);border:1px solid rgba(180,120,0,.35)}
+#blSec .blConf[hidden]{display:none}
+#blSec .blConf ul{margin:0;padding-left:18px;font-size:14px}`;
+  document.head.append(css);
+  const s = document.createElement('div'); s.className = 'ax'; s.id = 'blSec';
+  s.innerHTML = `<button type="button" class="axH" aria-expanded="true" aria-controls="blBody"><span class="axT"><span class="axL">Coller le bloc IA</span><small id="blSum"></small></span><span class="axW" hidden>À vérifier</span></button>
+<div class="axB" id="blBody" style="display:grid;gap:10px">
+  <div class="blDest">Destination : <span id="blDest">…</span></div>
+  <label class="f"><span class="row">Bloc de l’Assistant JRI pour cet élément <span class="count" id="blCnt"></span></span>
+    <textarea id="blIn" rows="4" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="TYPE: CARROUSEL PAGE&#10;TEXTE: …&#10;COULEUR: …"></textarea></label>
+  <div class="actions"><button id="blPaste" class="small" type="button">Coller</button><button id="blGo" class="small primary" type="button" disabled>Appliquer</button><button id="blClr" class="small" type="button">Effacer</button></div>
+  <div class="blConf" id="blConf" hidden><strong>Remplacer le texte déjà saisi ?</strong><ul id="blOld"></ul><div class="actions"><button id="blYes" class="small primary" type="button">Remplacer</button><button id="blNo" class="small" type="button">Annuler</button></div></div>
+  <div class="blMsg" id="blMsg" aria-live="polite"></div>
+</div>`;
+  const h = s.querySelector('.axH'), b = s.querySelector('.axB');
+  h.addEventListener('click', () => { const on = h.getAttribute('aria-expanded') !== 'true'; h.setAttribute('aria-expanded', on); b.hidden = !on; });
+  const inp = s.querySelector('#blIn'), go = s.querySelector('#blGo'), msg = s.querySelector('#blMsg'), conf = s.querySelector('#blConf');
+  let pend = null, done = '';
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+  const show = (R) => {
+    const L = [];
+    if (done) L.push(`<span class="o">${esc(done)}</span>`);
+    if (R){
+      if (R.B.type && BL_TYPES[R.B.type] && R.ok) L.push(`<span class="o">Bloc reconnu : ${esc(BL_TYPES[R.B.type].lbl)}${R.ch.length ? ' · ' + esc(R.ch.filter(x => !x.silent).map(x => x.nv === '' ? x.name : `${x.name} ${String(x.nv).length} car.`).join(', ')) : ''}.</span>`);
+      if (R.errs.length) L.push(`<span class="e">Rien n’est changé. ${esc(R.errs.join(' · '))}</span>`);
+      R.info.forEach(x => L.push(`<span>${esc(x)}</span>`));
+    }
+    msg.innerHTML = L.join('');
+  };
+  const check = () => { conf.hidden = true; pend = null; const v = inp.value.trim(); s.querySelector('#blCnt').textContent = v ? `${v.length} car.` : '';
+    if (!v){ go.disabled = true; show(null); return null; } done = ''; const R = blPlan(inp.value); go.disabled = !R.ok || !R.ch.length; show(R); return R; };
+  const dest = () => { let T = null; try { T = blTarget(); } catch(e){}
+    const t = T ? (T.none ? '—' : T.lbl) : '—'; const d = s.querySelector('#blDest'); if (d.textContent !== t) d.textContent = t;
+    const sum = s.querySelector('#blSum'), st = T && !T.none ? `${t} · bloc ${blTypeName(T.type)}` : ''; if (sum.textContent !== st) sum.textContent = st;
+    const lb = T && !T.none ? `Appliquer à ${t}` : 'Appliquer'; if (go.textContent !== lb) go.textContent = lb;
+    s.hidden = !T; return T; };
+  let lastKey = '';
+  const keyOf = T => T ? [mode, sel, T.lbl, T.j].join('|') : '';
+  const sync = () => { const T = dest(); place();
+    const key = keyOf(T); if (key !== lastKey){ lastKey = key; done = ''; if (inp.value.trim()) check(); else show(null); } };
+  const place = () => { const vbS = $('verbBox') && $('verbBox').closest('.ax'), tS = $('oneFields') && $('oneFields').closest('.ax');
+    const after = vb() && sel > 0 && vbS ? vbS : tS; if (after && s.previousElementSibling !== after) after.after(s); };
+  inp.addEventListener('input', () => { done = ''; check(); });
+  s.querySelector('#blPaste').onclick = async () => { try { const t = await navigator.clipboard.readText(); if (t){ inp.value = t; done = ''; check(); } } catch(e){ toast('Collez le bloc dans la case (appui long, puis « Coller »).'); inp.focus(); } };
+  s.querySelector('#blClr').onclick = () => { inp.value = ''; done = ''; check(); };
+  const run = (R) => { blApply(R); try { lastKey = keyOf(dest()); } catch(e){} const nm = R.ch.filter(x => !x.silent).map(x => x.name); done = `✓ ${R.T.lbl} : ${nm.join(', ')} ${nm.length > 1 ? 'remplis' : 'rempli'}.`; inp.value = ''; conf.hidden = true; pend = null; go.disabled = true; s.querySelector('#blCnt').textContent = ''; show({ B:R.B, errs:[], info:R.info.filter(x => !/^Rien ne change/.test(x)), ch:[], ok:false }); toast(done.replace('✓ ', '')); };
+  go.onclick = () => { const R = check(); if (!R || !R.ok || !R.ch.length) return;
+    const rep = R.ch.filter(x => x.old && x.old !== String(x.nv).trim());
+    if (rep.length){ pend = R; s.querySelector('#blOld').innerHTML = rep.map(x => `<li><b>${esc(x.name)}</b> : « ${esc(x.old.length > 70 ? x.old.slice(0, 70) + '…' : x.old)} »${x.nv === '' ? ' (retiré)' : ''}</li>`).join(''); conf.hidden = false; go.disabled = true; return; }
+    run(R); };
+  s.querySelector('#blYes').onclick = () => { if (!pend) return; const R = blPlan(inp.value); if (!R.ok || !R.ch.length || R.T.lbl !== pend.T.lbl){ check(); return; } run(R); };
+  s.querySelector('#blNo').onclick = () => { conf.hidden = true; pend = null; go.disabled = false; };
+  place(); sync();
+  document.addEventListener('click', () => setTimeout(sync, 0), true);
+  setInterval(() => { if (!T0.hidden) sync(); }, 700);
+  window.__bl = { plan:r => blPlan(r), target:() => blTarget(), sync, page:i => pages[i], cap:() => caption, times:() => { try { const T = montTimes(); return { st:T.st.map(x => [x.start, x.start + x.dur]), nt:narrTimes(pages[0], 0) }; } catch(e){ return null; } } }; /* lecture seule, pour les contrôles */
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(blBuild, 0)); else setTimeout(blBuild, 0);
 }
 window.__pvRun = () => !!((filmRun && !filmHeld) || playing); /* version 11.03 : lecture en cours dans l’aperçu (écran gardé allumé) */
 window.AX279 = { state:state279, plan:plan279, cut:cut279, dtCut:dtCut279, film:() => { try { pvFilmToggle(); } catch(e){} }, toast:m => toast(m) };
