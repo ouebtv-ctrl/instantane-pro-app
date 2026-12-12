@@ -1315,7 +1315,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.00</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.01</p>
     </div>
   </div>
 </div>
@@ -3385,7 +3385,7 @@ function loadVid(src){
 function vidSrc(v){ return v.readyState >= 2 && (v._shown || !v._poster || !v.paused || v.currentTime >= 0.3) ? v : v._poster; } /* la vidéo si elle peut être dessinée, sinon son image extraite du fichier */
 function ensurePoster(v, blob){
   if (!v || v._shown || v._poster || !blob) return;
-  posterFor(blob).then(c => { if (!c) return; v._poster = c; try { pages.forEach((q, k) => { if (q.img === v || (q.sub && q.sub.img === v)){ if (k === sel) redraw(); else drawThumb(k); } }); renderMinis(); splitUI(); } catch(e){} try { if (plBlank) plansUI(true); } catch(e){} }).catch(() => {}); /* version 280 */
+  posterFor(blob).then(c => { if (!c) return; v._poster = c; try { pages.forEach((q, k) => { if (q.img === v || (q.sub && q.sub.img === v)){ if (k === sel || (montOn() && k === filmK())) redraw(); else drawThumb(k); } }); renderMinis(); splitUI(); } catch(e){} try { if (plBlank) plansUI(true); } catch(e){} }).catch(() => {}); /* version 280 */
 }
 function seekTo(v, t){
   return new Promise(res => {
@@ -4711,6 +4711,14 @@ function evPh(t, E){
 }
 const EV_SPLIT = 8;
 function spProj(){ try { return story() && (isSplit(pages[0]) || pages.some(q => planSp(q))); } catch(e){ return false; } }
+/* version 11.01 : « Événement » activé (case ou bouton du haut) : l’aperçu à l’arrêt le montre 3 s à la place du lieu et de la date, puis revient ; rien ne change à l’export */
+let evPv282 = false, evFl282 = 0;
+function evShow282(){ if (!evCfg().on) return; clearTimeout(evFl282); evPv282 = true; try { layersDirty = true; redraw(); } catch(_){}
+  evFl282 = setTimeout(() => { evPv282 = false; try { layersDirty = true; redraw(); } catch(_){} }, 3000); }
+{ const _vs = vbStamp; vbStamp = function(ctx, a, T){ if (evPv282 && ctx === sctx && !playing && !filmRun && evCfg().on){ try { ctx.save(); ctx.drawImage(evLayer(T), 0, 0); ctx.restore(); return; } catch(_){} } return _vs.apply(this, arguments); }; } /* aperçu à l’arrêt d’une photo */
+
+{ const o = $('evOn'); if (o) o.addEventListener('change', () => { if (o.checked) setTimeout(evShow282, 60); }); }
+document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('#evChip')) setTimeout(evShow282, 300); });
 /* formulaire */
 function evRows(){
   const box = $('evLines'); if (!box) return; const e = settings.ev; if (!e.lines.length) e.lines.push('');
@@ -4961,6 +4969,7 @@ function qtClose(){ $('qtBox').hidden = true; document.body.classList.remove('qt
 }
 
 { const _sa = stampAt; stampAt = function(ctx, S, t, k, E){
+    if (evPv282 && S && ctx === sctx && !playing && !filmRun && evCfg().on){ try { ctx.save(); ctx.drawImage(evLayer(S.T), 0, 0); ctx.restore(); return; } catch(_){} } /* version 11.01 */
     _sa(ctx, S, t, k, E); if (!S || !evCfg().on) return;
     const a = k === undefined ? 1 : Math.max(0, Math.min(1, k)), ph = evPh(t, E); if (a <= 0 || ph[0] === 'off') return;
     const cv = evLayer(S.T); if (ph[0] === 'on'){ ctx.save(); ctx.globalAlpha *= a; ctx.drawImage(cv, 0, 0); ctx.restore(); return; }
@@ -7999,7 +8008,7 @@ function stopPlay(){
 }
 onVidSeeked = v => {
   if (playing || recording) return;
-  pages.forEach((p, i) => { if (p.img === v || (p.sub && p.sub.img === v)){ if (i === sel) paint(); drawThumb(i); } });
+  pages.forEach((p, i) => { if (p.img === v || (p.sub && p.sub.img === v)){ if (i === sel || (montOn() && i === filmK())) paint(); drawThumb(i); } }); /* version 283 : aussi le plan du montage affiché */
   if (pages[0] && pages[0].sub && pages[0].sub.img === v) splitUI();
 };
 { const ovs = onVidSeeked; onVidSeeked = v => { /* version 9.38 */
@@ -10754,7 +10763,7 @@ function mcInit(){
   $('mcMSplit').onclick = () => { mClose(); if (!okSplit()) return; fromMenu = 'split'; fS.value = ''; fS.click(); };
   window.mcAddMenu = () => { stopAll(); mn.hidden = false; try { $('mcMFull').focus({ preventScroll:true }); } catch(_){} };
   const kindOf = k => k === 0 ? 'Ouverture' : pages[k] && pages[k].psp ? 'Écran partagé' : 'Plein écran';
-  const added = k => { toast(`Plan ${k + 1} · ${kindOf(k)} ajouté`); const how = fromMenu; fromMenu = false;
+  const added = k => { toast(`Plan ${k + 1} · ${kindOf(k)} ajouté`); const how = fromMenu; fromMenu = false; [300, 900, 1800, 3500].forEach(ms => setTimeout(() => { try { if (!filmRun && !playing) { layersDirty = true; redraw(); } } catch(_){} }, ms)); /* version 283 : l’image ajoutée apparaît sans toucher l’aperçu */
     if (how === 'split') window.mcOpen(k); /* écran partagé : réglage des deux moitiés dans Film */
     else if (how === 'full'){ choose(k, true); try { plansUI(true); } catch(_){} } }; /* version 280 : plein écran : on reste sur l’écran principal, le nouveau plan choisi au bout de la rangée */
   fF.addEventListener('change', () => { const L = Array.from(fF.files || []); fF.value = ''; addFull(L); });
@@ -13244,6 +13253,8 @@ body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display
   body.mo279 #sh:not(.side) #pvBar #pvPlan279{background:#FFC83D;color:#2A2100;border:0;box-shadow:0 2px 6px rgba(0,0,0,.25)}
   body.mo279 #sh:not(.side) #pvBar #pvPlay{background:${TEAL}!important;color:#fff!important;border:0!important;box-shadow:0 2px 6px rgba(0,0,0,.25)!important}
   body.mo279 #sh:not(.side) #pvBar #pvPlan279:disabled,body.mo279 #sh:not(.side) #pvBar #pvPlay:disabled{opacity:.55}
+  body.mo279 #sh:not(.side) #pvBar.hasIc #shTl,body.mo279 #sh:not(.side) #pvBar.hasIc #shTl.on{box-shadow:inset 0 0 0 2px rgba(255,255,255,.85)!important;outline:0!important} /* version 283 : plus d’anneau autour du rond de la frise */
+  body.mo279 #sh:not(.side) #pvBar #pvPlan279,body.mo279 #sh:not(.side) #pvBar #pvPlay{box-sizing:border-box;line-height:1;max-height:36px;font-variant-emoji:text}
   #pvCut279,#pvOk279{width:36px;height:36px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;align-items:center;justify-content:center;box-sizing:border-box}
   #sh #pvBar #pvCut279{background:#FFC83D;color:#2A2100;border:0;box-shadow:0 2px 6px rgba(0,0,0,.25)}
   #pvCut279 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
