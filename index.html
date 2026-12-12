@@ -1315,7 +1315,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.04</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.05</p>
     </div>
   </div>
 </div>
@@ -10191,7 +10191,8 @@ function blParse(raw){
       if (BL_PRO[k]){ out.info.push(`${BL_PRO[k]} : clé propre à Instantané Pro, ignorée ici.`); last = ''; return; }
       if (k in out.f){ out.errs.push(`${BL_KEYS[k]} : clé en double.`); last = ''; return; }
       out.f[k] = m[2]; last = k; gap = false; return; }
-    if (last){ out.f[last] += blMulti.has(last) ? (gap ? '\n\n' : '\n') + l : ' ' + l; gap = false; return; }
+    if (last && (blMulti.has(last) || !String(out.f[last]).trim())){ out.f[last] += blMulti.has(last) ? (gap ? '\n\n' : '\n') + l : ' ' + l; gap = false; return; }
+    if (last){ out.errs.push(`Ligne ${n} : « ${l.slice(0, 40)}${l.length > 40 ? '…' : ''} » en trop après ${BL_KEYS[last]} (une clé par ligne, la valeur sur la même ligne${m ? ', et seulement les clés de ce bloc' : ''}).`); gap = false; return; } /* refus : une ligne de plus ne se colle jamais en silence à la valeur précédente (seule la légende tient sur plusieurs lignes) */
     out.errs.push(`Ligne ${n} : « ${l.slice(0, 40)}${l.length > 40 ? '…' : ''} » n’est rattachée à aucune clé connue.`);
   });
   if (!out.type) out.errs.unshift('Le bloc doit commencer par une ligne « TYPE: … » (par exemple « TYPE: CARROUSEL PAGE »).');
