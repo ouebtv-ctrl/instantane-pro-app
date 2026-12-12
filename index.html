@@ -1510,7 +1510,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 284</p>
+      <p class="ver">Atelier Instantané · version 285</p>
     </div>
   </div>
 </div>
@@ -3398,19 +3398,32 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 </script>
 <script>
 /* version 275 : l’écran reste allumé pendant tout l’export d’une vidéo, et 30 s après (sinon l’iPhone se met en veille et l’export s’arrête).
-   Chaque encodeur vidéo ouvert prend un verrou d’écran (Wake Lock) ; il est rendu 30 s après la fermeture du dernier encodeur. */
+   Chaque encodeur vidéo ouvert prend un verrou d’écran (Wake Lock) ; il est rendu 30 s après la fermeture du dernier encodeur.
+   version 285 : même verrou pendant la lecture dans l’aperçu (« Lire plan », « Lire film », « Lire la vidéo », ronds de lecture de Film) ;
+   pris au toucher du bouton, gardé tant que la lecture tourne, rendu à l’arrêt ou à la pause, repris au retour si l’application est passée en arrière-plan. */
 (() => {
-  const VE = window.VideoEncoder; if (typeof VE !== 'function') return;
-  let n = 0, rel = 0, lock = null;
-  const keep = async () => { clearTimeout(rel); try { if ('wakeLock' in navigator && (!lock || lock.released)){ lock = await navigator.wakeLock.request('screen'); } } catch(e){} };
-  const done = () => { clearTimeout(rel); rel = setTimeout(() => { if (n > 0) return; try { if (lock) lock.release(); } catch(e){} lock = null; }, 30000); };
-  class WakeEnc extends VE {
-    constructor(o){ super(o); this._wk = true; n++; keep(); }
-    close(){ if (this._wk){ this._wk = false; n = Math.max(0, n - 1); if (!n) done(); } return super.close(); }
+  let n = 0, rel = 0, lock = null, pv = false;
+  const want = () => n > 0 || pv;
+  const keep = async () => { clearTimeout(rel); rel = 0; try { if ('wakeLock' in navigator && (!lock || lock.released)){ lock = await navigator.wakeLock.request('screen'); } } catch(e){} };
+  const drop = () => { clearTimeout(rel); rel = 0; try { if (lock) lock.release(); } catch(e){} lock = null; };
+  const done = () => { clearTimeout(rel); rel = setTimeout(() => { rel = 0; if (want()) return; drop(); }, 30000); };
+  const VE = window.VideoEncoder;
+  if (typeof VE === 'function'){
+    class WakeEnc extends VE {
+      constructor(o){ super(o); this._wk = true; n++; keep(); }
+      close(){ if (this._wk){ this._wk = false; n = Math.max(0, n - 1); if (!want()) done(); } return super.close(); }
+    }
+    try { window.VideoEncoder = WakeEnc; } catch(e){}
   }
-  try { window.VideoEncoder = WakeEnc; } catch(e){}
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (n > 0 || rel)) keep(); }); /* le verrou tombe quand l’application passe en arrière-plan : il est repris au retour */
-  window.__wake = () => ({ n, on:!!(lock && !lock.released) });
+  /* lecture dans l’aperçu : l’état vient du script principal (window.__pvRun) */
+  const pvNow = () => { try { return !!(window.__pvRun && window.__pvRun()); } catch(e){ return false; } };
+  const pvSync = () => { const on = pvNow(); if (on === pv){ if (on && (!lock || lock.released) && document.visibilityState === 'visible') keep(); return; } pv = on; if (on) keep(); else if (!n) drop(); };
+  setInterval(pvSync, 500);
+  /* au toucher d’un bouton de lecture, le verrou est demandé tout de suite (Safari l’accorde plus sûrement pendant un geste) ; s’il n’y a finalement pas de lecture, il est rendu au contrôle suivant */
+  const PLAY = '#pvPlay,#vPlay,#pvPlan279,#filmPlay,[data-wake-play]';
+  document.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest(PLAY); if (!t) return; keep(); setTimeout(() => { const on = pvNow(); pv = on; if (!on && !n && !rel) drop(); }, 1500); }, true);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (want() || rel)) keep(); }); /* le verrou tombe quand l’application passe en arrière-plan : il est repris au retour */
+  window.__wake = () => ({ n, pv, on:!!(lock && !lock.released) });
 })();
 </script>
 <script>
@@ -12111,6 +12124,7 @@ function state279(){
     else last = { t:now, x:e.clientX, y:e.clientY };
   }, true);
 }
+window.__pvRun = () => !!((filmRun && !filmHeld) || playing); /* version 285 : lecture en cours dans l’aperçu (écran gardé allumé) */
 window.AX279 = { state:state279, plan:plan279, cut:cut279, dtCut:dtCut279, film:() => { try { pvFilmToggle(); } catch(e){} }, toast:m => toast(m) };
 window.AX277 = {
   mode:() => mode, sel:() => sel, total:() => total(), count:() => pages.length, isEnd:i => isEnd(i), multi:() => multi(), story:() => story(), car:() => car(),
