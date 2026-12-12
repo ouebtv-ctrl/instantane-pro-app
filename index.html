@@ -1510,7 +1510,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 283</p>
+      <p class="ver">Atelier Instantané · version 284</p>
     </div>
   </div>
 </div>
@@ -14587,7 +14587,10 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
   const other = () => { const pw = bar.parentElement; let o = 0; [...pw.children].forEach(c => { if (c.id === 'stage' || c.id === 'tlBox' || c.offsetParent === null || /^(fixed|absolute)$/.test(getComputedStyle(c).position)) return; o += c.offsetHeight + 6; }); return o; };
   function measure(){
     const was = document.body.classList.contains('mo279'); if (was) return base;
-    if (bar.hidden || PB.hidden || fit.offsetParent === null) return base;
+    if (bar.hidden || PB.hidden) return base;
+    if (fit.offsetParent === null || !fit.getBoundingClientRect().height){ /* version 284 : badge pas mesurable à cet instant : hauteur habituelle (24 px + 6 px d’écart) */
+      const pv0 = row.querySelector('.pv:not(.add)'), c0 = pv0 ? pv0.getBoundingClientRect().height : 78, ph0 = PB.querySelector('.phd'), hb = bar.getBoundingClientRect().height;
+      if (hb > 0){ base = { h0:hb, p0:ph0 ? ph0.getBoundingClientRect().height : 0, freed:30, ch:c0, O0:other() + 30, cur:c0 + 30 }; window.__base279 = base; } return base; }
     const pw = bar.parentElement, h0 = bar.getBoundingClientRect().height, fh = fit.getBoundingClientRect().height, gap = parseFloat(getComputedStyle(pw).rowGap) || 0;
     const pv = row.querySelector('.pv:not(.add)'); const ch = pv ? pv.getBoundingClientRect().height : 78;
     const ph = PB.querySelector('.phd'), p0 = ph ? ph.getBoundingClientRect().height : 0;
