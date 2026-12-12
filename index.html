@@ -1315,7 +1315,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.97</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 10.98</p>
     </div>
   </div>
 </div>
@@ -3385,7 +3385,7 @@ function loadVid(src){
 function vidSrc(v){ return v.readyState >= 2 && (v._shown || !v._poster || !v.paused || v.currentTime >= 0.3) ? v : v._poster; } /* la vidéo si elle peut être dessinée, sinon son image extraite du fichier */
 function ensurePoster(v, blob){
   if (!v || v._shown || v._poster || !blob) return;
-  posterFor(blob).then(c => { if (!c) return; v._poster = c; try { pages.forEach((q, k) => { if (q.img === v || (q.sub && q.sub.img === v)){ if (k === sel) redraw(); else drawThumb(k); } }); renderMinis(); splitUI(); } catch(e){} }).catch(() => {});
+  posterFor(blob).then(c => { if (!c) return; v._poster = c; try { pages.forEach((q, k) => { if (q.img === v || (q.sub && q.sub.img === v)){ if (k === sel) redraw(); else drawThumb(k); } }); renderMinis(); splitUI(); } catch(e){} try { if (plBlank) plansUI(true); } catch(e){} }).catch(() => {}); /* version 280 */
 }
 function seekTo(v, t){
   return new Promise(res => {
@@ -10742,11 +10742,13 @@ function mcInit(){
   const mClose = () => { mn.hidden = true; };
   mn.addEventListener('click', e => { if (e.target === mn) mClose(); });
   $('mcMNo').onclick = mClose;
-  $('mcMFull').onclick = () => { mClose(); fromMenu = true; fF.value = ''; fF.click(); };
-  $('mcMSplit').onclick = () => { mClose(); if (!okSplit()) return; fromMenu = true; fS.value = ''; fS.click(); };
+  $('mcMFull').onclick = () => { mClose(); fromMenu = 'full'; fF.value = ''; fF.click(); }; /* version 280 */
+  $('mcMSplit').onclick = () => { mClose(); if (!okSplit()) return; fromMenu = 'split'; fS.value = ''; fS.click(); };
   window.mcAddMenu = () => { stopAll(); mn.hidden = false; try { $('mcMFull').focus({ preventScroll:true }); } catch(_){} };
   const kindOf = k => k === 0 ? 'Ouverture' : pages[k] && pages[k].psp ? 'Écran partagé' : 'Plein écran';
-  const added = k => { toast(`Plan ${k + 1} · ${kindOf(k)} ajouté`); if (fromMenu){ fromMenu = false; window.mcOpen(k); } };
+  const added = k => { toast(`Plan ${k + 1} · ${kindOf(k)} ajouté`); const how = fromMenu; fromMenu = false;
+    if (how === 'split') window.mcOpen(k); /* écran partagé : réglage des deux moitiés dans Film */
+    else if (how === 'full'){ choose(k, true); try { plansUI(true); } catch(_){} } }; /* version 280 : plein écran : on reste sur l’écran principal, le nouveau plan choisi au bout de la rangée */
   fF.addEventListener('change', () => { const L = Array.from(fF.files || []); fF.value = ''; addFull(L); });
   fS.addEventListener('change', () => { const L = Array.from(fS.files || []); fS.value = ''; addSplit(L); });
   $('mcPlay').onclick = () => { const b = $('filmPlay'); if (b && !b.disabled) b.click(); setTimeout(syncPlay, 60); };
@@ -10846,6 +10848,12 @@ function plThumb(p){
   let src = p.img; if (isVid(src)) src = vidSrc(src);
   if (!src && p.img) plBlank = true;
   if (src){ try { const w = src.videoWidth || src.naturalWidth || src.width, h = src.videoHeight || src.naturalHeight || src.height; if (w && h){ const k = Math.max(Wc / w, Hc / h); g.drawImage(src, (Wc - w * k) / 2, (Hc - h * k) / 2, w * k, h * k); } } catch(e){} }
+  if (isVid(p.img)){ /* version 280 : vignette vide (image de la vidéo pas encore prête) : nouvel essai, sans toucher la vignette */
+    const v = p.img; let blank = src === v && !v._shown && !v._poster;
+    try { const a = g.getImageData(Wc >> 1, Hc >> 1, 1, 1).data, b = g.getImageData(Wc >> 2, Math.round(Hc / 3), 1, 1).data, bg = q => q[3] === 0 || (q[0] === 29 && q[1] === 42 && q[2] === 48); if (bg(a) && bg(b)) blank = true; } catch(_){}
+    if (!src) blank = true;
+    if (blank){ v._plTry = (v._plTry || 0) + 1; if (v._plTry < 80) plBlank = true; }
+    if (!v._pl280){ v._pl280 = 1; ['loadeddata', 'canplay', 'seeked', 'playing'].forEach(ev => v.addEventListener(ev, () => { if (plBlank) setTimeout(() => { try { plansUI(true); } catch(_){} }, 60); })); } }
   return c;
 }
 let plSig = '', plShown = false, plBlank = false;
