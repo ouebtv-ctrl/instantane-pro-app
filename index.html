@@ -1510,7 +1510,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 286</p>
+      <p class="ver">Atelier Instantané · version 287</p>
     </div>
   </div>
 </div>
@@ -12163,7 +12163,8 @@ function blParse(raw){
       if (BL_PRO[k]){ out.info.push(`${BL_PRO[k]} : clé propre à Instantané Pro, ignorée ici.`); last = ''; return; }
       if (k in out.f){ out.errs.push(`${BL_KEYS[k]} : clé en double.`); last = ''; return; }
       out.f[k] = m[2]; last = k; gap = false; return; }
-    if (last){ out.f[last] += blMulti.has(last) ? (gap ? '\n\n' : '\n') + l : ' ' + l; gap = false; return; }
+    if (last && (blMulti.has(last) || !String(out.f[last]).trim())){ out.f[last] += blMulti.has(last) ? (gap ? '\n\n' : '\n') + l : ' ' + l; gap = false; return; }
+    if (last){ out.errs.push(`Ligne ${n} : « ${l.slice(0, 40)}${l.length > 40 ? '…' : ''} » en trop après ${BL_KEYS[last]} (une clé par ligne, la valeur sur la même ligne${m ? ', et seulement les clés de ce bloc' : ''}).`); gap = false; return; } /* refus : une ligne de plus ne se colle jamais en silence à la valeur précédente (seule la légende tient sur plusieurs lignes) */
     out.errs.push(`Ligne ${n} : « ${l.slice(0, 40)}${l.length > 40 ? '…' : ''} » n’est rattachée à aucune clé connue.`);
   });
   if (!out.type) out.errs.unshift('Le bloc doit commencer par une ligne « TYPE: … » (par exemple « TYPE: CARROUSEL PAGE »).');
