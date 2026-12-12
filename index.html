@@ -1510,7 +1510,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 280</p>
+      <p class="ver">Atelier Instantané · version 282</p>
     </div>
   </div>
 </div>
@@ -5488,7 +5488,7 @@ function montTimes(){
     if (k < n - 1) b = Math.min(b, x.start + x.dur - f0 - 0.3);
     if (b - a < 1.5){ a = x.start + (k > 0 ? f0 : 0) + 0.3; b = Math.max(b, Math.min(a + 1.5, x.start + x.dur - 0.2)); } /* version 267 : plus coupé par « Plus d’infos » (chacun sa ligne) ; sur un plan court, il arrive plus tôt */
     b = Math.min(b, a + SYN_MAX); /* version 268 : synthé 8 s au plus, de l’arrivée au départ */
-    if (planSp(p) && evCfg().on){ const endP = x.start + x.dur - (k < n - 1 ? f0 : 0) - 0.3, av = endP - a; if (av < 2 * SYN_MAX + 0.3) b = Math.min(b, a + Math.max(2, (av - 0.3) / 2)); } /* version 270 : interview partagée courte, temps partagé à parts égales entre le synthé et l’événement */
+    if (false && planSp(p) && evCfg().on){ /* version 282 : le synthé ne partage plus son temps avec l’événement */ const endP = x.start + x.dur - (k < n - 1 ? f0 : 0) - 0.3, av = endP - a; if (av < 2 * SYN_MAX + 0.3) b = Math.min(b, a + Math.max(2, (av - 0.3) / 2)); } /* version 270 : interview partagée courte, temps partagé à parts égales entre le synthé et l’événement */
     if (b - a >= 1.2) syn.push({ k, a, b });
   });
   return { st, total, tEnd, tFade, mA, mB, syn, me };
@@ -5611,6 +5611,7 @@ function evBoxOf(cv){ if (cv._box) return cv._box; const w = cv.width, h = cv.he
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2){ if (d[(y * w + x) * 4 + 3] > 8){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
   cv._box = x1 < 0 ? null : { x:Math.max(0, x0 - 2), y:Math.max(0, y0 - 2), w:Math.min(w, x1 + 3) - Math.max(0, x0 - 2), h:Math.min(h, y1 + 3) - Math.max(0, y0 - 2) }; return cv._box; }
 function itvEvDraw(ctx, slides, t, cut){
+  return; /* version 282 : plus d’événement sur la vignette d’interview partagée */
   if (!evCfg().on) return; const n = slides.length; let k = 0; while (k < n - 1 && t >= slides[k + 1].start) k++;
   const sl = slides[k]; if (!sl || !sl.p || !planSp(sl.p) || mType(sl.p) !== 'itv') return;
   const f0 = montF(), endP = sl.start + sl.dur - (k < n - 1 ? f0 : 0) - 0.3, s = sl.syn ? sl.syn.b + 0.3 : sl.start + (k > 0 ? f0 : 0) + 1, e = Math.min(s + EV_SPLIT, endP);
@@ -11708,12 +11709,20 @@ function evLayer(){ /* version 249 : modèle d’Eric : bandes blanches pleines 
 }
 const EV_WIN = 1.0, EV_WOUT = 1.0; /* version 251 : entrée et sortie de l’événement en balayage doux, 1 s chacune */
 const EV_SPLIT = 8;
+/* version 282 : dans un montage, l’événement reste en haut à gauche sur les plans plein écran (« Tout le long » ou « Par intervalles ») ;
+   il n’est jamais sur un plan en écran partagé (interview ou non) : il sort en douceur juste avant, revient juste après */
+function evSeg282(t, s, e){
+  try { if (montOn() && pages.length > 1 && pages.some(q => planSp(q))){ const T = montTimes();
+    for (let k = 0; k < pages.length; k++){ if (!planSp(pages[k]) || !T.st[k]) continue; const a = T.st[k].start - 0.15, b = T.st[k].start + T.st[k].dur + 0.1;
+      if (t >= a && t <= b) return null; if (b < t) s = Math.max(s, b); else if (a > t) e = Math.min(e, a); } } } catch(_){}
+  return e - s >= 2 ? [s, e] : null;
+}
 function evPh(t, E){
   if (!(t >= 0) || E === undefined) return null;
-  if (spItvProj()) return null; /* version 270 : l’événement passe sur la vignette d’interview partagée */
   const a = EV_A + EV_GAP, b = Math.max(0, +E || 0) - EV_B - EV_GAP; if (!(b - a >= 4) || t < a || t > b) return null;
   let s = a, e = b; if (evCfg().mode === 'inter'){ s = a + Math.floor((t - a) / EV_PER) * EV_PER; e = Math.min(s + EV_SHOW, b); if (e - s < 3 || t > e) return null; }
-  if (evCfg().mode !== 'inter' && spProj()){ e = Math.min(e, s + EV_SPLIT); if (t > e) return null; } /* version 268 : écran partagé, l’événement 8 s au plus pour ne pas cacher le visage */
+  if (evCfg().mode !== 'inter' && isSplit(pages[0])){ e = Math.min(e, s + EV_SPLIT); if (t > e) return null; } /* version 282 : 8 s pour la story en écran partagé seulement */
+  { const g = evSeg282(t, s, e); if (!g) return null; s = g[0]; e = g[1]; } /* version 282 */ /* version 268 : écran partagé, l’événement 8 s au plus pour ne pas cacher le visage */
   let ui = (t - s) / EV_WIN, uo = (e - t) / EV_WOUT;
   const F = flashOf(); if (F && F.on && flashCfg().pos === 'coin'){ const T = flashLen(); F.at.forEach(m => { if (t < m) uo = Math.min(uo, (m - 0.15 - t) / EV_WOUT); else ui = Math.min(ui, (t - (m + T + 0.1)) / EV_WIN); }); } /* le flash « Instantané » passe : l’événement sort, puis revient */
   if (ui <= 0 || uo <= 0) return null;
@@ -11723,10 +11732,10 @@ function evPh(t, E){
 }
 function evK(t, E){
   if (!(t >= 0) || E === undefined) return 0;
-  if (spItvProj()) return 0; /* version 270 */
   const a = EV_A + EV_GAP, b = Math.max(0, +E || 0) - EV_B - EV_GAP; if (!(b - a >= 4) || t < a || t > b) return 0;
   let s = a, e = b; if (evCfg().mode === 'inter'){ s = a + Math.floor((t - a) / EV_PER) * EV_PER; e = Math.min(s + EV_SHOW, b); if (e - s < 3 || t > e) return 0; } /* 7 s visibles, retour toutes les 20 s */
-  if (evCfg().mode !== 'inter' && spProj()){ e = Math.min(e, s + EV_SPLIT); if (t > e) return 0; } /* version 268 */
+  if (evCfg().mode !== 'inter' && isSplit(pages[0])){ e = Math.min(e, s + EV_SPLIT); if (t > e) return 0; }
+  { const g = evSeg282(t, s, e); if (!g) return 0; s = g[0]; e = g[1]; } /* version 282 */ /* version 268 */
   let k = Math.min(sClamp((t - s) / EV_IN), sClamp((e - t) / EV_OUT));
   const F = flashOf(); if (F && F.on && flashCfg().pos === 'coin'){ const T = flashLen(); F.at.forEach(m => { const d = t < m ? (m - 0.15 - t) / 0.4 : (t - (m + T + 0.1)) / EV_IN; k = Math.min(k, sClamp(d)); }); } /* le flash « Instantané » passe, l’événement s’efface puis revient */
   return k;
@@ -14513,22 +14522,23 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
   const css = document.createElement('style'); css.id = 'ui279Css';
   css.textContent = `
 #pvPlan279,#pvCut279,#pvOk279{display:none}
+#sh.side #pvPlan279,#sh.side #pvCut279,#sh.side #pvOk279,body:not(.mo279) #pvPlan279,body:not(.mo279) #pvCut279,body:not(.mo279) #pvOk279{display:none!important} /* version 281 : seulement dans la rangée sous l’aperçu, jamais sur l’image quand un onglet est ouvert */
 @media (max-width:899px){
-  body.mo279 #sh:not(.side) #pvBar.hasIc:not([hidden]){grid-template-columns:36px 36px minmax(0,1fr) minmax(0,1fr) 42px 42px!important;column-gap:7px!important;max-width:560px;min-height:var(--pvh279,auto)}
+  body.mo279 #sh:not(.side) #pvBar.hasIc:not([hidden]){grid-template-columns:36px 36px minmax(0,1fr) minmax(0,1fr) 36px 36px!important;column-gap:7px!important;max-width:560px;min-height:var(--pvh279,auto)}
   body.mo279 #sh:not(.side) #pvBar #pvT0,body.mo279 #sh:not(.side) #pvBar #pvT1{display:none!important}
   body.mo279 #sh:not(.side) #pvBar.hasIc #pvPlan279{display:flex;grid-column:3;grid-row:1}
   body.mo279 #sh:not(.side) #pvBar.hasIc #pvPlay{grid-column:4!important;grid-row:1}
   body.mo279 #sh:not(.side) #pvBar.hasIc #pvCut279{display:flex;grid-column:5;grid-row:1}
   body.mo279 #sh:not(.side) #pvBar.hasIc #pvOk279{display:flex;grid-column:6;grid-row:1}
-  body.mo279 #sh:not(.side) #pvBar #pvPlan279,body.mo279 #sh:not(.side) #pvBar #pvPlay{height:42px;min-height:42px;width:100%;min-width:0;margin:0;padding:0 8px;border-radius:21px;align-items:center;justify-content:center;font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.mo279 #sh:not(.side) #pvBar #pvPlan279,body.mo279 #sh:not(.side) #pvBar #pvPlay{height:36px;min-height:36px;width:100%;min-width:0;margin:0;padding:0 8px;border-radius:18px;align-items:center;justify-content:center;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body.mo279 #sh:not(.side) #pvBar #pvPlan279{background:#FFC83D;color:#2A2100;border:0;box-shadow:0 2px 6px rgba(0,0,0,.25)}
   body.mo279 #sh:not(.side) #pvBar #pvPlay{background:${TEAL}!important;color:#fff!important;border:0!important;box-shadow:0 2px 6px rgba(0,0,0,.25)!important}
   body.mo279 #sh:not(.side) #pvBar #pvPlan279:disabled,body.mo279 #sh:not(.side) #pvBar #pvPlay:disabled{opacity:.55}
-  #pvCut279,#pvOk279{width:42px;height:42px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;align-items:center;justify-content:center;box-sizing:border-box}
+  #pvCut279,#pvOk279{width:36px;height:36px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;align-items:center;justify-content:center;box-sizing:border-box}
   #sh #pvBar #pvCut279{background:#FFC83D;color:#2A2100;border:0;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-  #pvCut279 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  #pvCut279 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
   #sh #pvBar #pvCut279:disabled{opacity:.38;box-shadow:none}
-  #pvOk279{background:#1E8E3E;color:#FFD54A;box-shadow:0 2px 6px rgba(0,0,0,.25),inset 0 0 0 2px rgba(255,255,255,.35);font:900 24px/1 -apple-system,system-ui,sans-serif;cursor:default;user-select:none;-webkit-user-select:none}
+  #pvOk279{background:#1E8E3E;color:#FFD54A;box-shadow:0 2px 6px rgba(0,0,0,.25),inset 0 0 0 2px rgba(255,255,255,.35);font:900 20px/1 -apple-system,system-ui,sans-serif;cursor:default;user-select:none;-webkit-user-select:none}
   #pvOk279.bad{background:#C76A00;color:#fff}
   body.mo279 #sh:not(.side) #fit{display:none!important}
   body.bg277 #shPlans{color:#fff!important}
@@ -14580,7 +14590,7 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
   function apply(on){
     const b = document.body;
     if (on && !base) measure();
-    if (on && base) b.style.setProperty('--pvh279', Math.max(base.h0, 42) + 'px');
+    if (on && base) b.style.setProperty('--pvh279', base.h0 + 'px');
     if (b.classList.contains('mo279') !== on){ b.classList.toggle('mo279', on); if (on) filmTxt(); else if (play.textContent === '▶ Lire film') play.textContent = '▶ Lire la vidéo'; try { dispatchEvent(new Event('resize')); } catch(e){} }
   }
   let lastCur = -2, lastSel = -2;
