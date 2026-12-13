@@ -1090,6 +1090,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
               <label class="f"><span class="row">Position de la ligne <span class="count" id="cSpR"></span></span><input id="spR" type="range" min="30" max="70" step="1" value="50"></label>
               <div class="actions"><button id="spR0" class="small" type="button">Remettre la ligne au milieu</button></div>
               <div><span class="segLbl">Milieu de l’écran</span><div class="seg" id="spJoin"><button type="button" data-v="ligne">Ligne</button><button type="button" data-v="trame">Trame numérique</button><button type="button" data-v="fondu">Fondu léger</button></div></div>
+              <label class="f" id="spFdWWrap"><span class="row">Largeur du fondu <span class="count" id="cSpFdW"></span></span><input id="spFdW" type="range" min="40" max="220" step="10"></label>
               <div><span class="segLbl">Son de la vidéo</span><div class="seg" id="spSound"><button type="button" data-v="haut">Haut</button><button type="button" data-v="bas">Bas</button><button type="button" data-v="aucun">Aucun</button></div></div>
               <label class="f" id="spSubWrap"><span class="row"><span id="spSubLbl">Début de la vidéo sans son</span> <span class="count" id="cSpS"></span></span><input id="spSubStart" type="range" min="0" max="1" step="0.1"></label>
               <label class="check" id="spKBWrap" hidden><input id="spKB" type="checkbox"> Effet Ken Burns sur le diaporama (zoom et déplacement lents)</label>
@@ -1338,7 +1339,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.06</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.07</p>
     </div>
   </div>
 </div>
@@ -3891,30 +3892,38 @@ function zcOf(P, r, hh){
   const key = '_zc' + r; let z = P[key];
   if (!z || z.cv.width !== W || z.cv.height !== hh){
     const m = () => { const c = document.createElement('canvas'); c.width = W; c.height = hh; return c; };
-    z = { cv:m(), sn:m(), ok:false, key:null, cyc:-1, sok:false };
+    z = { cv:m(), sn:m(), pv:m(), pc:null, ok:false, key:null, cyc:-1, sok:false };
     Object.defineProperty(P, key, { value:z, writable:true, configurable:true, enumerable:false });
   }
   return z;
 }
 function seqReset(){ pages.forEach(p => { if (!p) return; ['_zcA', '_zcB'].forEach(k => { const z = p[k]; if (z){ z.ok = false; z.key = null; z.cyc = -1; z.sok = false; } }); }); }
 function clipReady(c){ const v = c && c.img; if (!v) return false; if (!isVid(v)) return true; if (XFRAME.has(c)) return true; return v.readyState >= 2 && !v.seeking && !!(v._shown || !v.paused || !v._poster); }
+/* version 11.07 : mouvement de chaque photo d’une zone (automatique : décalé entre le haut et le bas), fondu court au choix entre deux plans d’une zone */
+const ZONE_FD = 0.5, KBPX = new WeakMap();
+function kbMvZ(c, r, j){ const v = c && c.kb; return v && v !== 'auto' ? v : KB_AUTO[(j + (r === 'B' ? 1 : 0)) % KB_AUTO.length]; }
+function kbProxy(c){ let q = KBPX.get(c); if (!q){ q = {}; KBPX.set(c, q); } Object.assign(q, c, { psp:false, split:false }); return q; }
 function clipSrc(c){ const f = XFRAME.get(c); return f ? Object.assign({}, c, { img:f }) : c; }
 function seqZone(ctx, P, r, hh){
   const z = zcOf(P, r, hh), live = !!(SEQ && SEQ.sl.p === P);
-  let c = null, cyc = 0, u = 0;
+  let c = null, cyc = 0, u = 0, lu = 0, ld = 0, lj = 0;
   if (live){
     const S = SEQ.sl.seq, T = Math.min(SEQ.T, S.D - 1e-3);
-    if (r === 'A'){ const x = seqAt(S.A, T); c = x && x.e.c; }
-    else { const x = seqAtB(S, T); if (x){ c = x.e.c; cyc = x.cyc; u = x.uu; } }
+    if (r === 'A'){ const x = seqAt(S.A, T); c = x && x.e.c; if (x){ lu = x.u; ld = x.e.d; lj = x.e.j; } }
+    else { const x = seqAtB(S, T); if (x){ c = x.e.c; cyc = x.cyc; u = x.uu; lu = x.u; ld = x.e.d; lj = x.e.j; } }
   } else { c = clipsOf(P, r)[curOf(P, r)]; z.cyc = -1; z.sok = false; }
   if (!c || !c.img){ drawHalfMedia(ctx, c || P); return; }
   if (live && r === 'B'){ if (z.cyc >= 0 && cyc > z.cyc && z.ok){ const g = z.sn.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, hh); g.drawImage(z.cv, 0, 0); z.sok = true; } z.cyc = cyc; }
   const ready = clipReady(c);
+  if (live && P.spFd === 'fondu' && lj > 0 && z.ok && z.key && z.key !== c && z.pc !== c){ const g = z.pv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, hh); g.drawImage(z.cv, 0, 0); z.pc = c; } /* version 11.07 : fondu court entre deux plans d’une même zone */
   if (ready || !z.ok || (!live && z.key !== c)){
     const g = z.cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, hh);
-    drawHalfMedia(g, clipSrc(c)); z.ok = ready; z.key = c;
+    const kI = live && !isVid(c.img) ? kbAmt() : 0, kM = kI ? kbMvZ(c, r, lj) : 'none';
+    if (kI && kM !== 'none') drawKB(g, kbProxy(c), ld ? lu / ld : 0, kM, kI * kbDurK(ld)); else drawHalfMedia(g, clipSrc(c)); /* version 11.07 : effet Ken Burns sur chaque photo du haut et du bas, réglages du film */
+    z.ok = ready; z.key = c;
   }
   ctx.drawImage(z.cv, 0, 0);
+  if (live && z.pc === c && lu < ZONE_FD){ ctx.save(); ctx.globalAlpha *= 1 - lu / ZONE_FD; ctx.drawImage(z.pv, 0, 0); ctx.restore(); }
   if (live && r === 'B' && z.sok && cyc > 0 && u < LOOP_FADE){ ctx.save(); ctx.globalAlpha *= 1 - u / LOOP_FADE; ctx.drawImage(z.sn, 0, 0); ctx.restore(); }
 }
 /* lecture dans l’aperçu : la vidéo de chaque séquence joue, la suivante est préparée un peu avant son arrivée */
@@ -4088,6 +4097,7 @@ function spqUI(){
       if (clipLen(c) > MONT_VMAX + 0.05) ctxb.append(el('p', 'note', `Cette vidéo dure ${fmtS(clipLen(c))} : 2 min au plus sont gardées. Réglez « Début » pour choisir le passage.`));
     } else if (!main || !nvOn()){
       ctxb.append(rng('Durée', 2, 12, 0.5, main ? Math.min(12, mPhotoDur(k)) : Math.max(2, Math.min(12, +c.mdur || 8)), fmtS, x => { c.mdur = x; }));
+      { const w = el('label', 'f', 'Mouvement de cette photo'), se = document.createElement('select'); se.innerHTML = $('filmMv').innerHTML; se.value = c.kb || 'auto'; se.disabled = !kbAmt(); se.addEventListener('change', () => { filmStop(); c.kb = se.value; redraw(); scheduleSave(); }); w.append(se); ctxb.append(w); if (!kbAmt()) ctxb.append(el('p', 'note', 'Effet Ken Burns à zéro dans le réglage du film : les photos restent fixes.')); } /* version 11.07 */
       if (r === 'A') ctxb.append(el('p', 'note', 'Une photo dans la séquence Son ne donne pas de son : silence pendant sa durée.'));
     }
     box.append(ctxb);
@@ -4105,6 +4115,12 @@ function spqUI(){
   const jw = el('div', 'spqJoin'), jl = el('span', 'segLbl', 'Milieu de l’écran'), js = el('div', 'seg'), jv = p.spJoin === 'trame' || p.spJoin === 'ligne' ? p.spJoin : 'fondu';
   [['ligne', 'Ligne'], ['trame', 'Trame numérique'], ['fondu', 'Fondu léger']].forEach(([v, t]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(v === jv)); b.onclick = () => { montSet(q => { q.spJoin = v; }, true); spqUI(); scheduleSave(); }; js.append(b); });
   jw.append(jl, js); box.append(jw);
+  if (jv === 'fondu'){ const w = el('label', 'f'), top = el('span', 'row', 'Largeur du fondu '), cnt = el('span', 'count'), inp = document.createElement('input'), shw = x => { cnt.textContent = x + ' px' + (x === 2 * FONDU_F ? ' (par défaut)' : ''); }; /* version 11.07 */
+    inp.type = 'range'; inp.min = FONDU_MIN; inp.max = FONDU_MAX; inp.step = 10; inp.value = 2 * fonduHalf(p); shw(+inp.value); top.append(cnt); w.append(top, inp);
+    inp.addEventListener('input', () => { p.spFdW = +inp.value; shw(+inp.value); redraw(); }); inp.addEventListener('change', () => scheduleSave()); box.append(w); }
+  { const fw = el('div', 'spqJoin'), fs = el('div', 'seg'), fv = p.spFd === 'fondu' ? 'fondu' : 'coupe'; /* version 11.07 : enchaînement des plans d’une même zone */
+    [['coupe', 'Coupe franche'], ['fondu', 'Fondu court']].forEach(([v, t]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(v === fv)); b.onclick = () => { montSet(q => { q.spFd = v === 'fondu' ? 'fondu' : undefined; }, true); spqUI(); scheduleSave(); }; fs.append(b); });
+    fw.append(el('span', 'segLbl', 'Entre les plans d’une zone'), fs); box.append(fw); }
   box.append(el('p', 'note', 'Touchez un plan pour le choisir, puis recadrez-le au doigt dans l’aperçu. Appui long sur un plan pour le déplacer, ou flèches ◀ ▶.'));
 }
 function spqDown(e, b, P, r, j, strip){
@@ -4192,7 +4208,7 @@ function drawSplit(ctx, p){
     } finally { ctx = ctx0; }
   };
   if (fondu){ /* version 11.06 : fondu léger : les deux images se mélangent sur une bande étroite centrée sur la ligne de partage, qui reste réglable */
-    const T = trameBufs(), F = FONDU_F, y0 = hT + LINE / 2 - F, h = 2 * F, b = T.band.getContext('2d'), m = T.tmp.getContext('2d');
+    const T = trameBufs(), FB = fonduBufs(), F = fonduHalf(p), y0 = hT + LINE / 2 - F, h = 2 * F, b = FB.band.getContext('2d'), m = FB.tmp.getContext('2d');
     one(top, 0, 'IMAGE DU HAUT', T.top.getContext('2d'), hT); one(bot, 0, 'IMAGE DU BAS', T.bot.getContext('2d'), hB);
     ctx.drawImage(T.top, 0, 0, W, hT, 0, 0, W, hT); ctx.drawImage(T.bot, 0, 0, W, hB, 0, hT + LINE, W, hB);
     const ext = (c, src, isTop) => { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, h);
@@ -4201,7 +4217,7 @@ function drawSplit(ctx, p){
     ext(b, T.bot, false); ext(m, T.top, true);
     const g = m.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     m.globalCompositeOperation = 'destination-in'; m.fillStyle = g; m.fillRect(0, 0, W, h); m.globalCompositeOperation = 'source-over';
-    b.drawImage(T.tmp, 0, 0, W, h, 0, 0, W, h); ctx.drawImage(T.band, 0, 0, W, h, 0, y0, W, h);
+    b.drawImage(FB.tmp, 0, 0, W, h, 0, 0, W, h); ctx.drawImage(FB.band, 0, 0, W, h, 0, y0, W, h);
     return;
   }
   /* version 54 : « Ligne puis trame » : la ligne reste tant que le titre est affiché, puis la trame la remplace en fondu, au rythme du titre (vidéo seulement) */
@@ -4229,6 +4245,10 @@ function drawSplit(ctx, p){
   ctx.save(); ctx.globalAlpha *= 1 - tk; ctx.drawImage(T.band, 0, y0); ctx.restore();
 }
 const FONDU_F = 70; /* version 11.06 : demi-hauteur du fondu léger (140 px sur 1920), fondu par défaut */
+const FONDU_MIN = 40, FONDU_MAX = 220; /* version 11.07 : largeur du fondu léger réglable, de 40 à 220 px (140 px par défaut) */
+function fonduHalf(p){ const v = +(p && p.spFdW); return (v >= FONDU_MIN && v <= FONDU_MAX ? v : 2 * FONDU_F) / 2; }
+let FONDB = null;
+function fonduBufs(){ if (!FONDB){ const mk = h => { const c = document.createElement('canvas'); c.width = W; c.height = h; return c; }; FONDB = { band:mk(FONDU_MAX + 4), tmp:mk(FONDU_MAX + 4) }; } return FONDB; }
 const TRAME_F = 90 /* version 11.06 : trame de 180 px */, TRAME_CELL = 18, TRAME_MID = HALF + LINE / 2;
 let TRAME = null;
 function trameBufs(){
@@ -7281,6 +7301,7 @@ function splitUI(){
     $('spMv').value = sl.kb || 'auto'; $('spTrOne').value = sl.tr || 'auto'; $('spTrOneWrap').hidden = j === 0;
   }
   $('spJoin').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (p.spJoin === 'trame' || p.spJoin === 'mix' || p.spJoin === 'ligne' ? p.spJoin : 'fondu')));
+  { const fw = $('spFdWWrap'); if (fw){ fw.hidden = ['trame', 'mix', 'ligne'].includes(p.spJoin); const v = 2 * fonduHalf(p); $('spFdW').value = v; $('cSpFdW').textContent = v + ' px' + (v === 2 * FONDU_F ? ' (par défaut)' : ''); } } /* version 11.07 */
   const sh = soundHalf(p), vt = isVid(halfObj(p, 'top').img), vb = isVid(halfObj(p, 'bot').img);
   $('spSound').querySelectorAll('button').forEach(b => { const v = b.dataset.v; b.setAttribute('aria-pressed', v === sh); b.disabled = v === 'haut' ? !vt : v === 'bas' ? !vb : !(vt || vb); });
   const sv = subVid(p); $('spSubWrap').hidden = !sv;
@@ -7496,7 +7517,9 @@ $('spTr').addEventListener('change', e => { const p = pages[0]; if (!p) return; 
 $('spMv').addEventListener('change', e => { const sl = fxSlide(); if (!sl) return; sl.kb = e.target.value; redraw(); });
 $('spTrOne').addEventListener('change', e => { const sl = fxSlide(); if (!sl) return; sl.tr = e.target.value; redraw(); });
 $('spSwap').onclick = () => { const p = pages[0]; if (!p) return; stopPlay(); p.subTop = !p.subTop; half = half === 'top' ? 'bot' : 'top'; fillEditor(); redraw(); };
-$('spJoin').addEventListener('click', e => { const b = e.target.closest('button'), p = pages[0]; if (!b || !p) return; p.spJoin = b.dataset.v; $('spJoin').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); redraw(); });
+$('spJoin').addEventListener('click', e => { const b = e.target.closest('button'), p = pages[0]; if (!b || !p) return; p.spJoin = b.dataset.v; $('spJoin').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); { const fw = $('spFdWWrap'); if (fw) fw.hidden = b.dataset.v !== 'fondu'; } redraw(); });
+$('spFdW').addEventListener('input', e => { const p = pages[0]; if (!p) return; const v = +e.target.value; p.spFdW = v; $('cSpFdW').textContent = v + ' px' + (v === 2 * FONDU_F ? ' (par défaut)' : ''); redraw(); }); /* version 11.07 */
+$('spFdW').addEventListener('change', () => scheduleSave());
 $('spSound').addEventListener('click', e => {
   const b = e.target.closest('button'); const p = pages[0]; if (!b || b.disabled || !p) return; stopPlay();
   const v = b.dataset.v;
@@ -9298,7 +9321,7 @@ async function dbDo(dmode, fn, store){
   const db = await idb(); store = store || 'drafts';
   return new Promise((res, rej) => { const tx = db.transaction(store, dmode); const st = tx.objectStore(store); const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); });
 }
-const FIELDS = ['kbF','nv','nvn','nvc','nvr','nvx','nvChk','nvWait','nvFmt','nvMig','mv','noTit','fbOff','fb','mtr','psp','spR','tTilt','solo','soloD','vfmt','dyAlt','coverOff','swipe','tag','waPost','waLink','text','hl','b1','b2','b3','dy','credit','alt','cx','cy','zoom','blurs','neutral','media','vStart','vDur','vSound','mid','lock','ts','kb','tr','win','rs','rsSrc','split','subTop','syn','spDy','spKB','cur','spTr','narr','verb','mont','mtype','mcut','mdur','msn','msf','msy','itvSubs','ad','rot','capPark','spJoin','spCurA','spCurB'];
+const FIELDS = ['kbF','nv','nvn','nvc','nvr','nvx','nvChk','nvWait','nvFmt','nvMig','mv','noTit','fbOff','fb','mtr','psp','spR','tTilt','solo','soloD','vfmt','dyAlt','coverOff','swipe','tag','waPost','waLink','text','hl','b1','b2','b3','dy','credit','alt','cx','cy','zoom','blurs','neutral','media','vStart','vDur','vSound','mid','lock','ts','kb','tr','win','rs','rsSrc','split','subTop','syn','spDy','spKB','cur','spTr','narr','verb','mont','mtype','mcut','mdur','msn','msf','msy','itvSubs','ad','rot','capPark','spJoin','spFd','spFdW','spCurA','spCurB'];
 const SUBK = ['ad','rot','cx','cy','zoom','blurs','media','vStart','vDur','vSound','mid','lock','win','rs','rsSrc','cur','kb','tr'];
 /* version 6.7 : chaque photo et chaque vidéo est rangée une seule fois dans le navigateur (en données brutes, plus fiable sur iPhone) ;
    le travail en cours et les brouillons ne gardent que leur référence */
