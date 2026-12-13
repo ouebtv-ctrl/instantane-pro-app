@@ -9,7 +9,9 @@
 .spqTh .n{position:absolute;left:4px;top:4px;min-width:20px;height:20px;border-radius:6px;background:#FFC301;color:#111;font:800 12px/20px system-ui,sans-serif;text-align:center}
 .spqTh .d{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);color:#fff;font:700 11px/1.6 system-ui,sans-serif;text-align:center}
 .spqTh .snd{position:absolute;right:4px;top:4px;width:20px;height:20px;border-radius:6px;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center}
-.spqTh .max{position:absolute;left:0;right:0;top:28px;background:#B3261E;color:#fff;font:700 10px/1.6 system-ui,sans-serif;text-align:center}
+.spqTh .max{position:absolute;left:0;right:0;top:28px;background:rgba(0,0,0,.6);color:#fff;font:600 9px/1.7 system-ui,sans-serif;text-align:center} /* version 289 : mention discrète */
+#spq .spqTh.sel{border:3px solid #FFC301!important;box-shadow:0 0 0 2px rgba(255,195,1,.55)} /* version 289 : plan choisi toujours entouré de jaune */
+.spqJoin .seg button{min-height:44px}
 .spqTh.lift{z-index:5;box-shadow:0 12px 24px rgba(0,0,0,.45);border-color:#FFC301}.spqTh.markL{box-shadow:-6px 0 0 -2px #FFC301}.spqTh.markR{box-shadow:6px 0 0 -2px #FFC301}
 .spqAdd{position:relative;flex:0 0 64px;width:64px;height:84px;border-radius:10px;border:2px dashed rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:300;cursor:pointer}
 .spqAdd input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
@@ -1123,7 +1125,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
             <div id="mVidBox" style="display:grid;gap:10px">
               <div id="mCutRow" style="display:grid;gap:4px"><div class="actions"><button id="mCut" class="small primary" type="button">✂ Découper à l’image près</button></div><p class="note" id="mCutInfo"></p></div>
               <label class="f"><span class="row">Début de l’extrait <span class="count" id="cMVs"></span></span><input id="mVs" type="range" min="0" max="1" step="0.1"></label>
-              <label class="f"><span class="row">Durée de l’extrait (60 s au plus) <span class="count" id="cMVd"></span></span><input id="mVd" type="range" min="1" max="60" step="0.5"></label>
+              <label class="f"><span class="row">Durée de l’extrait (2 min au plus) <span class="count" id="cMVd"></span></span><input id="mVd" type="range" min="1" max="120" step="0.5"></label>
               <label class="check"><input id="mSnd" type="checkbox"> <span id="mSndLbl">Garder le son</span></label>
             </div>
             <label class="f" id="mTrWrap">Transition pour arriver sur cette vignette<select id="mTrOne"></select></label>
@@ -1232,7 +1234,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
               <div class="actions"><button id="spSwap" class="small" type="button">⇅ Inverser le haut et le bas</button></div>
               <label class="f"><span class="row">Position de la ligne <span class="count" id="cSpR"></span></span><input id="spR" type="range" min="30" max="70" step="1" value="50"></label>
               <div class="actions"><button id="spR0" class="small" type="button">Remettre la ligne au milieu</button></div>
-              <div><span class="segLbl">Milieu de l’écran</span><div class="seg" id="spJoin"><button type="button" data-v="ligne">Ligne</button><button type="button" data-v="trame">Trame numérique</button><button type="button" data-v="mix">Ligne puis trame</button></div></div>
+              <div><span class="segLbl">Milieu de l’écran</span><div class="seg" id="spJoin"><button type="button" data-v="ligne">Ligne</button><button type="button" data-v="trame">Trame numérique</button><button type="button" data-v="mix">Ligne puis trame</button><button type="button" data-v="fondu">Fondu léger</button></div></div>
               <div><span class="segLbl">Son de la vidéo</span><div class="seg" id="spSound"><button type="button" data-v="haut">Haut</button><button type="button" data-v="bas">Bas</button><button type="button" data-v="aucun">Aucun</button></div></div>
               <label class="f" id="spSubWrap"><span class="row"><span id="spSubLbl">Début de la vidéo sans son</span> <span class="count" id="cSpS"></span></span><input id="spSubStart" type="range" min="0" max="1" step="0.1"></label>
               <label class="check" id="spKBWrap" hidden><input id="spKB" type="checkbox"> Zoom lent sur le diaporama</label>
@@ -1530,7 +1532,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 288</p>
+      <p class="ver">Atelier Instantané · version 289</p>
     </div>
   </div>
 </div>
@@ -4232,6 +4234,15 @@ function spqSelect(P, r, j){
   const c = clipsOf(P, r)[j]; if (c && isVid(c.img)) seekTo(c.img, c.vStart || 0).then(() => { redraw(); spqUI(); });
   fillEditor(); redraw(); scheduleSave();
 }
+function spqPlay(P, r, j){ /* version 289 : « Lire ce plan » : seulement le plan choisi dans sa zone, à sa place dans la vignette, puis arrêt */
+  if (montPrep || filmBoot) return; const k = filmK(); let T = null; try { T = montTimes(); } catch(_){} const x = T && T.st[k]; if (!x) return;
+  const S = seqTimes(P, k), E = (r === 'A' ? S.A : S.B)[j]; if (!E) return;
+  if (E.a >= S.D - 0.05){ toast('Ce plan n’apparaît pas : la séquence Son se termine avant lui.'); return; }
+  if (filmRun) filmStop(); stopPlay();
+  const a = x.start + E.a, e = Math.min(x.start + x.dur - 0.06, a + E.d);
+  filmPlanK = k; filmPlanDone = false; filmPlanEnd = Math.max(a + 0.5, e);
+  $('filmPlay').onclick(null, a);
+}
 function spqUI(){
   const box = $('spq'); if (!box) return; const X = spqPlan();
   const old = [$('mSpInfo'), $('mSpFile') && $('mSpFile').closest('.actions')];
@@ -4261,7 +4272,7 @@ function spqUI(){
     b.setAttribute('aria-label', `Plan ${j + 1}, ${v ? 'vidéo' : 'photo'} de ${fmtS(d)}${j === cur ? ', sélectionné' : ''}. Appui long pour le déplacer.`);
     b.append(clipThumb(c, 64, 84), el('span', 'n', String(j + 1)), el('span', 'd', (v ? '' : 'Photo ') + spqClock(d)));
     if (r === 'A' && v && c.vSound !== false){ const s = el('span', 'snd'); s.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ECB840" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg>'; b.append(s); }
-    if (len > MONT_VMAX + 0.05){ b.append(el('span', 'max', '60 s max')); }
+    if (len > MONT_VMAX + 0.05){ b.append(el('span', 'max', 'coupée 2:00')); } /* version 289 : mention discrète, seulement au-delà de 2 min */
     b.onclick = () => { if (Date.now() - spqJust < 400) return; spqSelect(p, r, j); };
     b.addEventListener('contextmenu', e => e.preventDefault());
     b.addEventListener('pointerdown', e => spqDown(e, b, p, r, j, strip));
@@ -4279,12 +4290,13 @@ function spqUI(){
   const c = L[cur];
   if (c){
     const v = isVid(c.img), main = r === 'A' && cur === 0, ctxb = el('div', 'spqCtx');
+    const pb = el('button', 'small primary', '▶ Lire ce plan'); pb.type = 'button'; pb.setAttribute('aria-label', `Lire seulement le plan ${cur + 1} ${r === 'A' ? 'de la séquence Son' : 'de l’illustration'}`); pb.onclick = () => spqPlay(p, r, cur); /* version 289 */
     ctxb.append(el('p', 'spqSelT', `Plan ${cur + 1} sélectionné · ${v ? 'vidéo' : 'photo'} de ${fmtS(clipDur(c, k, main))}${r === 'B' ? ', muette' : v ? (c.vSound === false ? ', son coupé' : ', donne le son') : ', sans son'}`));
     const row = el('div', 'spqBtns'), mk = (txt, lbl, fn, dis) => { const b = el('button', '', txt); b.type = 'button'; if (lbl) b.setAttribute('aria-label', lbl); b.disabled = !!dis; b.onclick = fn; return b; };
     const mv = to => { filmStop(); if (moveClip(p, r, cur, to)){ filmInfo(); fillEditor(); redraw(); scheduleSave(); } };
     row.append(mk('◀', 'Avancer le plan', () => mv(cur - 1), cur === 0), mk('▶', 'Reculer le plan', () => mv(cur + 1), cur >= L.length - 1),
       mk('Retirer', 'Retirer ce plan de la zone', () => { filmStop(); if (removeClip(p, r, cur)){ filmStripUI(); filmInfo(); fillEditor(); redraw(); scheduleSave(); } }, r === 'A' && L.length < 2));
-    ctxb.append(row);
+    ctxb.append(row, pb);
     const rng = (lbl, min, max, step, val, fmt, set) => {
       const w = el('label', 'f'), top = el('span', 'row', lbl + ' '), cnt = el('span', 'count', fmt(val)), inp = document.createElement('input');
       inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.value = val; top.append(cnt); w.append(top, inp);
@@ -4297,7 +4309,7 @@ function spqUI(){
       ctxb.append(rng('Début', 0, Math.max(0, Math.floor((len - 1) * 10) / 10), 0.1, c.vStart || 0, fmtS, x => { c.vStart = Math.max(0, Math.min(x, len - 1)); c.vDur = Math.max(1, Math.min(c.vDur || 1, MONT_VMAX, len - c.vStart)); try { c.img.currentTime = c.vStart; } catch(e){} }));
       ctxb.append(rng('Durée', 1, Math.max(1, Math.floor(Math.min(MONT_VMAX, len - (c.vStart || 0)) * 10) / 10), 0.1, Math.min(c.vDur || 1, MONT_VMAX), fmtS, x => { c.vDur = Math.max(1, Math.min(x, MONT_VMAX, len - (c.vStart || 0))); }));
       if (r === 'A'){ const w = el('label', 'check'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = c.vSound !== false; cb.addEventListener('change', () => { filmStop(); c.vSound = cb.checked; filmInfo(); fillEditor(); redraw(); scheduleSave(); }); w.append(cb, document.createTextNode(' Son de ce plan')); ctxb.append(w); }
-      if (clipLen(c) > MONT_VMAX + 0.05) ctxb.append(el('p', 'note', `Cette vidéo dure ${fmtS(clipLen(c))} : 60 s au plus sont gardées. Réglez « Début » pour choisir le passage.`));
+      if (clipLen(c) > MONT_VMAX + 0.05) ctxb.append(el('p', 'note', `Cette vidéo dure ${fmtS(clipLen(c))} : 2 min au plus sont gardées. Réglez « Début » pour choisir le passage.`));
     } else if (!main || !nvOn()){
       ctxb.append(rng('Durée', 2, 12, 0.5, main ? Math.min(12, mPhotoDur(k)) : Math.max(2, Math.min(12, +c.mdur || 8)), fmtS, x => { c.mdur = x; }));
       if (r === 'A') ctxb.append(el('p', 'note', 'Une photo dans la séquence Son ne donne pas de son : silence pendant sa durée.'));
@@ -4313,6 +4325,10 @@ function spqUI(){
   fr.append(lane('Illu.', itB));
   fr.append(el('p', 'note', !S.B.length ? 'Ajoutez des photos ou des vidéos dans l’illustration.' : S.LB < D - 0.05 ? `L’illustration dure ${spqClock(S.LB)} : elle reboucle, puis s’arrête à ${spqClock(D)}.` : S.LB > D + 0.05 ? `L’illustration dure ${spqClock(S.LB)} : elle s’arrête à ${spqClock(D)}, avec la séquence Son.` : 'L’illustration dure exactement la durée de la vignette.'));
   box.append(fr);
+  /* version 289 : milieu de l’écran pour cette vignette : ligne, trame numérique ou fondu léger (réglette de partage toujours active) */
+  const jw = el('div', 'spqJoin'), jl = el('span', 'segLbl', 'Milieu de l’écran'), js = el('div', 'seg'), jv = p.spJoin === 'trame' || p.spJoin === 'ligne' ? p.spJoin : 'fondu';
+  [['ligne', 'Ligne'], ['trame', 'Trame numérique'], ['fondu', 'Fondu léger']].forEach(([v, t]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(v === jv)); b.onclick = () => { montSet(q => { q.spJoin = v; }, true); spqUI(); scheduleSave(); }; js.append(b); });
+  jw.append(jl, js); box.append(jw);
   box.append(el('p', 'note', 'Touchez un plan pour le choisir, puis recadrez-le au doigt dans l’aperçu. Appui long sur un plan pour le déplacer, ou flèches ◀ ▶.'));
 }
 function spqDown(e, b, P, r, j, strip){
@@ -4385,7 +4401,7 @@ function drawSplit(ctx, p){
   const sb = p.sub || blankSub(), top = p.subTop ? sb : p, bot = p.subTop ? p : sb;
   let LP = SUBLOOP; if (!LP && SPLIT_T >= 0 && p.split && story() && pages[0] && pages[0].sub && isVid(pages[0].sub.img)){ const key = pages[0].sub, L = subLen(key), c = Math.floor(SPLIT_T / L); LP = { key, c, u:SPLIT_T - c * L }; }
   SPLIT_D = p.media === 'video' ? (p.vDur || 0) : 0; SPLIT_KB = p.spKB !== false; SPLIT_TR = p.spTr || 'fondu';
-  const trame = p.spJoin === 'trame';
+  const trame = p.spJoin === 'trame', fondu = p.spJoin === 'fondu' || !p.spJoin; /* version 289 : fondu léger par défaut */
   const hT = hTop(p), hB = 2 * HALF - hT;
   const one = (q, y, lbl, cx, hh) => {
     const ctx0 = ctx; if (cx){ ctx = cx; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, hh); }
@@ -4399,6 +4415,19 @@ function drawSplit(ctx, p){
     ctx.restore();
     } finally { ctx = ctx0; }
   };
+  if (fondu){ /* version 289 : fondu léger : les deux images se mélangent sur une bande étroite centrée sur la ligne de partage, qui reste réglable */
+    const T = trameBufs(), F = FONDU_F, y0 = hT + LINE / 2 - F, h = 2 * F, b = T.band.getContext('2d'), m = T.tmp.getContext('2d');
+    one(top, 0, 'IMAGE DU HAUT', T.top.getContext('2d'), hT); one(bot, 0, 'IMAGE DU BAS', T.bot.getContext('2d'), hB);
+    ctx.drawImage(T.top, 0, 0, W, hT, 0, 0, W, hT); ctx.drawImage(T.bot, 0, 0, W, hB, 0, hT + LINE, W, hB);
+    const ext = (c, src, isTop) => { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, h);
+      if (isTop){ const a = hT - y0; c.drawImage(src, 0, hT - a, W, a, 0, 0, W, a); c.save(); c.translate(0, a); c.scale(1, -1); c.drawImage(src, 0, hT - (h - a), W, h - a, 0, -(h - a), W, h - a); c.restore(); }
+      else { const a = hT + LINE - y0; c.drawImage(src, 0, 0, W, h - a, 0, a, W, h - a); c.save(); c.translate(0, a); c.scale(1, -1); c.drawImage(src, 0, 0, W, a, 0, 0, W, a); c.restore(); } };
+    ext(b, T.bot, false); ext(m, T.top, true);
+    const g = m.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    m.globalCompositeOperation = 'destination-in'; m.fillStyle = g; m.fillRect(0, 0, W, h); m.globalCompositeOperation = 'source-over';
+    b.drawImage(T.tmp, 0, 0, W, h, 0, 0, W, h); ctx.drawImage(T.band, 0, 0, W, h, 0, y0, W, h);
+    return;
+  }
   /* version 54 : « Ligne puis trame » : la ligne reste tant que le titre est affiché, puis la trame la remplace en fondu, au rythme du titre (vidéo seulement) */
   const tk = p.spJoin === 'mix' ? (SPLIT_T >= 0 ? titleAlpha(p, SPLIT_T) : 1) : (trame ? 0 : 1);
   if (tk >= 1){
@@ -4423,7 +4452,8 @@ function drawSplit(ctx, p){
   b.drawImage(T.tmp, 0, 0);
   ctx.save(); ctx.globalAlpha *= 1 - tk; ctx.drawImage(T.band, 0, y0); ctx.restore();
 }
-const TRAME_F = 150, TRAME_CELL = 18, TRAME_MID = HALF + LINE / 2;
+const FONDU_F = 70; /* version 289 : demi-hauteur du fondu léger (140 px sur 1920), fondu par défaut */
+const TRAME_F = 90 /* version 289 : trame de 180 px */, TRAME_CELL = 18, TRAME_MID = HALF + LINE / 2;
 let TRAME = null;
 function trameBufs(){
   if (TRAME) return TRAME;
@@ -5752,7 +5782,7 @@ function montInfo(){
   }
   const ni = pages.filter(p => mType(p) === 'itv').length, tot = montLen() + (crCfg().on ? crCfg().dur - montF() : 0);
   if (n >= 2 && tot > 180) warn.unshift(`Le montage dure ${fmtS(tot)}, soit plus de 3 minutes : l’export sera long. Raccourcissez des extraits si besoin.`);
-  $('filmInfo').textContent = n < 2 ? 'Montage : ajoutez des photos ou des vidéos (15 vignettes au plus). Chaque vidéo garde un extrait de 60 s au plus.'
+  $('filmInfo').textContent = n < 2 ? 'Montage : ajoutez des photos ou des vidéos (15 vignettes au plus). Chaque vidéo garde un extrait de 2 min au plus.'
     : `${n} vignettes${ni ? `, dont ${ni} interview${ni > 1 ? 's' : ''}` : ''} : montage de ${fmtS(tot)}, avec le son.\nExport estimé sur l’iPhone : environ ${fmtS(montEst())}${montXk() ? ', d’après vos derniers exports' : ''}.` + (warn.length ? '\n' + warn.join('\n') : '');
   $('filmInfo').className = 'note' + (warn.length ? ' err' : ''); $('filmInfo').style.whiteSpace = 'pre-line';
   $('filmSave').disabled = n < 2; $('filmPlay').disabled = n < 2;
@@ -5794,7 +5824,7 @@ function withCredits(slides, noCr){
    Activé par la case « Montage » ; sans elle, la Story, le film photo, la photo animée et l’écran partagé ne changent pas.
    Le titre reste sur la première vignette et s’efface avant le premier fondu ; « Plus d’infos » s’affiche sur la dernière vignette ;
    chaque interview reçoit son synthé en tiroir (arrivée de la gauche, départ vers la gauche), jamais avec le titre ni avec « Plus d’infos ». */
-const MONT_F = 1.3, /* version 204 : fondu de 1,3 s entre les vignettes (0,8 s auparavant), demande d’Eric */ MONT_VMAX = 60, /* version 74 : 60 s par vignette (30 auparavant), choix d’Eric */ MONT_MAX = 15, MONT_SYN0 = 1600, MONT_AMB = 0.3;
+const MONT_F = 1.3, /* version 204 : fondu de 1,3 s entre les vignettes (0,8 s auparavant), demande d’Eric */ MONT_VMAX = 120, /* version 289 : 2 min par vidéo du montage (60 s auparavant), choix d’Eric */ MONT_MAX = 15, MONT_SYN0 = 1600, MONT_AMB = 0.3;
 if (!settings.fadeMig13){ if (Math.abs(+settings.filmFade - 0.6) < 1e-6) settings.filmFade = 1.3; settings.fadeMig13 = true; try { saveSettings(); } catch(e){} } /* version 204 */
 function montOn(){ const p = pages[0]; return story() && !!p && (!!p.mont || !!p.nv) && !p.split; } /* version 189 : la Narration visuelle s’appuie sur le montage */
 function mType(p){ return p && p.mtype === 'itv' && isVid(p.img) ? 'itv' : 'illu'; }
@@ -6455,7 +6485,7 @@ $('filmAdd').addEventListener('change', async e => {
     if (room <= 0){ toast(mo ? `${montMax()} vignettes au maximum dans ${nvOn() ? 'une narration visuelle' : 'un montage'}.` : '10 photos au maximum dans un film.'); break; }
     try {
       const m = await loadMedia(file);
-      if ((m.media === 'video' || isVid(m.img)) && mo){ /* montage : la vidéo devient une vignette (extrait de 60 s au plus) */
+      if ((m.media === 'video' || isVid(m.img)) && mo){ /* montage : la vidéo devient une vignette (extrait de 2 min au plus) */
         const q = Object.assign(blankOne(), { img:m.img, url:m.url, blob:m.blob }, vOf(m), { theme:'', text:'', hl:'', narr:[], mtype:'illu' }); clampV(q); q.vDur = Math.min(MONT_VMAX, q.vDur || MONT_VMAX);
         if (!pages[0].img){ Object.assign(pages[0], { img:m.img, url:m.url, blob:m.blob }, vOf(m), { cx:.5, cy:.5, zoom:1, blurs:[], lock:false, mtype:'illu' }); clampV(pages[0]); pages[0].vDur = Math.min(MONT_VMAX, pages[0].vDur || MONT_VMAX); }
         else { put(q); room--; }
@@ -7111,7 +7141,7 @@ function splitUI(){
     $('spFxOne').textContent = `Photo ${j + 1} du diaporama du ${fx === halfObj(p, 'top') ? 'haut' : 'bas'}`;
     $('spMv').value = sl.kb || 'auto'; $('spTrOne').value = sl.tr || 'auto'; $('spTrOneWrap').hidden = j === 0;
   }
-  $('spJoin').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (p.spJoin === 'trame' || p.spJoin === 'mix' ? p.spJoin : 'ligne')));
+  $('spJoin').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (p.spJoin === 'trame' || p.spJoin === 'mix' || p.spJoin === 'ligne' ? p.spJoin : 'fondu')));
   const sh = soundHalf(p), vt = isVid(halfObj(p, 'top').img), vb = isVid(halfObj(p, 'bot').img);
   $('spSound').querySelectorAll('button').forEach(b => { const v = b.dataset.v; b.setAttribute('aria-pressed', v === sh); b.disabled = v === 'haut' ? !vt : v === 'bas' ? !vb : !(vt || vb); });
   const sv = subVid(p); $('spSubWrap').hidden = !sv;
@@ -11941,7 +11971,7 @@ function plansUI(force){
       b.setAttribute('aria-label', `Plan ${i + 1}, ${v ? 'vidéo' : 'photo'} de ${durTxt(planDur(i))}${ct ? ', découpé' : ''}${i === cur ? ', sélectionné' : ''}`);
       b.append(plThumb(p));
       const nb = document.createElement('span'); nb.className = 'n'; nb.textContent = i + 1; b.append(nb);
-      const d = document.createElement('span'); d.className = 'd' + (ct ? ' cut' : ''); d.textContent = (v ? '✂ ' : '') + durTxt(planDur(i)); b.append(d);
+      const d = document.createElement('span'); d.className = 'd' + (ct ? ' cut' : ''); d.textContent = durTxt(planDur(i)); b.append(d); /* version 289 : la durée seule, sans ciseaux (ils ne servaient qu’à signaler une vidéo) */
       row.append(b);
     });
     const add = document.createElement('button'); add.type = 'button'; add.className = 'pv add'; add.dataset.k = 'add'; add.setAttribute('aria-label', mo ? 'Ajouter des plans' : 'Ajouter des photos'); add.textContent = '+'; row.append(add);
@@ -15154,7 +15184,7 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
   body.mo279 #plRow .pv{width:var(--cw279,44px);height:var(--ch279,78px);border-radius:12px}
   body.mo279 #plRow .pv .n{top:6px;font-size:20px}
   body.mo279 #plRow .pv .d{padding:5px 0;font-size:13px}
-  body.mo279 #plRow .pv.add{font-size:40px;line-height:var(--ch279,78px)}
+  body.mo279 #plRow .pv.add{width:44px;height:44px;flex:0 0 44px;align-self:center;border-radius:10px;font-size:28px;line-height:40px} /* version 289 : petit « + » entier, comme sur la maquette */
   body.mo279.film279 #plRow .pv.sel{box-shadow:0 0 0 1px rgba(255,255,255,.4)}
   body.mo279 #plRow .pv.cur279{box-shadow:0 0 0 3px var(--accent,#FFC300)!important}
 }`;
@@ -15206,8 +15236,9 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
     if (!on && !document.body.classList.contains('mo279')) measure();
     apply(on);
     if (!on) return;
-    if (base){ if (!document.body.style.getPropertyValue('--ch279')) setCh(base.cur);
-      const d = base.O0 - other(); if (Math.abs(d) >= 1){ setCh(Math.max(base.ch, base.cur + Math.round(d))); } }
+    if (base){ const fl = innerHeight >= 800 ? 105 : 78; /* version 289 : les vignettes ne descendent jamais sous leur taille normale (elles s’écrasaient au retour de Film sur un écran partagé) */
+      if (!document.body.style.getPropertyValue('--ch279')) setCh(Math.max(fl, base.cur));
+      const d = base.O0 - other(), want = Math.max(base.ch, fl, base.cur + Math.round(d)); if (Math.abs(d) >= 1 || base.cur < fl){ if (want !== base.cur) setCh(want); } }
     const mine = S.run && S.planK === S.k;
     const t = mine ? (S.done ? '▶ Relire plan' : S.held ? '▶ Reprendre' : '❚❚ Pause') : '▶ Lire plan';
     if (planB.textContent !== t) planB.textContent = t; planB.disabled = S.prep;
