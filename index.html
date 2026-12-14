@@ -1339,7 +1339,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.07</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.08</p>
     </div>
   </div>
 </div>
@@ -5141,9 +5141,52 @@ function evSeg282(t, s, e){
 function evPh(t, E){
   if (!(t >= 0) || E === undefined) return ['off', 0];
   const a = EV_A + EV_GAP, b = Math.max(0, +E || 0) - EV_B - EV_GAP; if (!(b - a >= 4) || t < a) return ['off', 0];
-  if (evCfg().mode === 'inter'){ const s = a + Math.floor((t - a) / EV_PER) * EV_PER, e = Math.min(s + EV_SHOW, b); if (e - s < 3) return ['off', 0]; const g = evSeg282(t, s, e); return g ? dustPh(t, g[0], g[1], STAMP_IN, STAMP_OUT) : ['off', 0]; } /* 7 s visibles, retour toutes les 20 s */
-  if (isSplit(pages[0])){ const e = Math.min(b, a + EV_SPLIT); return t > e ? ['off', 0] : dustPh(t, a, e, STAMP_IN, STAMP_OUT); } /* version 10.85 : story en écran partagé, l’événement 8 s au plus pour ne pas cacher le visage (version 11.00 : seulement la story partagée, plus le montage) */
+  if (evCfg().mode === 'inter'){ if (isSplit(pages[0])) return ['off', 0]; const s = a + Math.floor((t - a) / EV_PER) * EV_PER, e = Math.min(s + EV_SHOW, b); if (e - s < 3) return ['off', 0]; const g = evSeg282(t, s, e); return g ? dustPh(t, g[0], g[1], STAMP_IN, STAMP_OUT) : ['off', 0]; } /* 7 s visibles, retour toutes les 20 s */
+  if (isSplit(pages[0])) return ['off', 0]; /* version 11.08 : story en écran partagé, l’événement passe sur la ligne de séparation (evLinePh) */ /* version 10.85 : story en écran partagé, l’événement 8 s au plus pour ne pas cacher le visage (version 11.00 : seulement la story partagée, plus le montage) */
   { const g = evSeg282(t, a, b); return g ? dustPh(t, g[0], g[1], STAMP_IN, STAMP_OUT) : ['off', 0]; } /* version 11.00 */
+}
+/* version 11.08 : sur un écran partagé, l’événement se pose à gauche, centré sur la ligne de séparation (modèle A, choix d’Eric) ;
+   il suit la réglette ; il laisse la place au titre et aux sous-titres (narration et interview) qui passent sur la ligne :
+   il sort avant eux et revient après ; jamais moins de 2 s à l’écran. Plans plein écran : en haut à gauche, comme avant. */
+const EV_LGAP = 0.35;
+function evLineWin(t){
+  try {
+    if (isSplit(pages[0])) return { p:pages[0], s:0, e:1e9 };
+    if (!montOn() || pages.length < 2) return null;
+    const T = montTimes(), f0 = montF(), n = pages.length;
+    for (let k = 0; k < n; k++){ const q = pages[k], x = T.st[k]; if (!x || !planSp(q)) continue;
+      const s = x.start + (k > 0 ? f0 : 0) + 0.3, e = x.start + x.dur - (k < n - 1 ? f0 : 0) - 0.2;
+      if (t >= x.start && t <= x.start + x.dur) return { p:q, s, e, k, x }; }
+  } catch(_){}
+  return null;
+}
+function evLineBusy(w, E){
+  const out = [];
+  try {
+    const p0 = pages[0];
+    if (narrCfg(p0).on) (narrTimes(p0, montOn() ? 0 : (p0.vDur || +E || 0)) || []).forEach(x => { if (x && x.it && String(x.it.t || '').trim()) out.push([x.a, x.b]); });
+    if (isSplit(p0)) out.push([0, nvTEnd()]);
+    if (w.x && mType(w.p) === 'itv'){ const v0 = w.p.vStart || 0; itvList(w.p).forEach(c => { if (String(c.t || '').trim()) out.push([w.x.start + (c.a - v0), w.x.start + (c.b - v0)]); }); }
+  } catch(_){}
+  return out.map(([a, b]) => [a - EV_LGAP, b + EV_LGAP]);
+}
+function evLinePh(t, E){
+  if (!(t >= 0) || E === undefined || !evCfg().on) return null;
+  const w = evLineWin(t); if (!w) return null;
+  const a = EV_A + EV_GAP, b = Math.max(0, +E || 0) - EV_B - EV_GAP; if (!(b - a >= 4) || t < a || t > b) return null;
+  let s = Math.max(a, w.s), e = Math.min(b, w.e);
+  if (evCfg().mode === 'inter'){ const s0 = a + Math.floor((t - a) / EV_PER) * EV_PER; s = Math.max(s, s0); e = Math.min(e, s0 + EV_SHOW); }
+  if (t < s || t > e) return null;
+  for (const [x0, x1] of evLineBusy(w, E)){ if (t >= x0 && t <= x1) return null; if (x1 < t) s = Math.max(s, x1); else if (x0 > t) e = Math.min(e, x0); }
+  if (e - s < 2) return null;
+  const ph = dustPh(t, s, e, STAMP_IN, STAMP_OUT); return ph[0] === 'off' ? null : { ph, p:w.p };
+}
+function evLinePaint(ctx, t, E, T, A){
+  const r = evLinePh(t, E); if (!r || !(A > 0.003)) return; const cv = evLayer(T), B = evBoxOf(cv); if (!B) return;
+  const cy = hTop(r.p) + LINE / 2, dy = Math.round(cy - B.h / 2) - B.y;
+  ctx.save(); ctx.translate(0, dy);
+  if (r.ph[0] === 'on'){ ctx.globalAlpha *= A; ctx.drawImage(cv, 0, 0); } else dustPaint(ctx, cv, r.ph[0], r.ph[1], ctx.globalAlpha * A);
+  ctx.restore();
 }
 const EV_SPLIT = 8;
 function spProj(){ try { return story() && (isSplit(pages[0]) || pages.some(q => planSp(q))); } catch(e){ return false; } }
@@ -5407,6 +5450,7 @@ function qtClose(){ $('qtBox').hidden = true; document.body.classList.remove('qt
 { const _sa = stampAt; stampAt = function(ctx, S, t, k, E){
     if (evPv282 && S && ctx === sctx && !playing && !filmRun && evCfg().on){ try { ctx.save(); ctx.drawImage(evLayer(S.T), 0, 0); ctx.restore(); return; } catch(_){} } /* version 11.01 */
     _sa(ctx, S, t, k, E); if (!S || !evCfg().on) return;
+    { const a0 = k === undefined ? 1 : Math.max(0, Math.min(1, k)); try { evLinePaint(ctx, t, E, S.T, a0); } catch(_){} } /* version 11.08 */
     const a = k === undefined ? 1 : Math.max(0, Math.min(1, k)), ph = evPh(t, E); if (a <= 0 || ph[0] === 'off') return;
     const cv = evLayer(S.T); if (ph[0] === 'on'){ ctx.save(); ctx.globalAlpha *= a; ctx.drawImage(cv, 0, 0); ctx.restore(); return; }
     dustPaint(ctx, cv, ph[0], ph[1], ctx.globalAlpha * a);
