@@ -1339,7 +1339,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.09</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.10</p>
     </div>
   </div>
 </div>
@@ -4006,7 +4006,7 @@ async function addClips(P, r, files){
 }
 /* ---------- interface : onglets Haut et Bas, rangée de plans, glisser-déposer, flèches de secours ---------- */
 let spqDrag = null, spqJust = 0;
-function spqPlan(){ const k = filmCur(); const p = k >= 0 ? pages[k] : null; return p && planSp(p) && k > 0 ? { k, p } : null; }
+function spqPlan(){ const k = filmCur(); const p = k >= 0 ? pages[k] : null; return p && planSp(p) && k >= 0 ? { k, p } : null; } /* version 11.10 : aussi la couverture */
 function clipThumb(c, w, h){
   const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.fillStyle = '#1d2a32'; g.fillRect(0, 0, cv.width, cv.height);
   let s = c && c.img; if (isVid(s)) s = s.readyState >= 2 && (s._shown || !s._poster) ? s : s._poster;
@@ -4833,7 +4833,7 @@ function renderOne0(ctx, p){
   const ZC = zoneX().cx; /* version 9.19 : axe central de la zone de sécurité */
   ctx.textAlign = 'center';
   const TT = drawBands ? tTiltOf(p) : 0, BC = bandCols();
-  ctx.save(); mvT(ctx, p, 'tit'); mvRecTit(ctx, p);
+  ctx.save(); { const s0 = drawBands ? tShiftPro(ctx, p) : 0; if (s0) ctx.translate(0, s0); } /* version 11.10 : couverture partagée, titre sur la ligne */ mvT(ctx, p, 'tit'); mvRecTit(ctx, p);
   if (TT){ ctx.save(); const cy = B - bh * L.list.length / 2; ctx.translate(ZC, cy); ctx.rotate(TT * Math.PI / 180); ctx.translate(-ZC, -cy); } /* version 10.0 : titre penché d’un bloc */
   if (drawBands) for (const b of L.list){
     const w = ctx.measureText(b.t).width + 2 * pad, x = ZC - w / 2;
@@ -5166,6 +5166,7 @@ function evLineBusy(w, E){
     const p0 = pages[0];
     if (narrCfg(p0).on) (narrTimes(p0, montOn() ? 0 : (p0.vDur || +E || 0)) || []).forEach(x => { if (x && x.it && String(x.it.t || '').trim()) out.push([x.a, x.b]); });
     if (isSplit(p0)) out.push([0, nvTEnd()]);
+    if (w.k === 0 && montOn()){ try { out.push([0, montTimes().tEnd]); } catch(_){} } /* version 11.10 : couverture partagée, le titre passe d’abord */
     if (w.x && mType(w.p) === 'itv'){ const v0 = w.p.vStart || 0; itvList(w.p).forEach(c => { if (String(c.t || '').trim()) out.push([w.x.start + (c.a - v0), w.x.start + (c.b - v0)]); }); }
   } catch(_){}
   return out.map(([a, b]) => [a - EV_LGAP, b + EV_LGAP]);
@@ -5597,7 +5598,7 @@ function zoneIssues0(){
   const L = layoutOne(mx, p), bh = Math.round(L.size * 1.29), B = G.base + Math.round(p.dy || 0), vOnly = verbOn(p) && !verbTimed();
   if (verbOn(p)){ const V = verbLayout(mx, verbCfg(p)); if (V.bottom > ZB) out.push('le bas du verbatim'); else if (V.top < ZT) out.push('le haut du verbatim'); }
   if (vOnly) return out;
-  if (L.list.length && !isSplit(p)){ if (B > ZB) out.push('le bas du titre'); else if (B - bh * L.list.length < ZT) out.push('le haut du titre'); }
+  if (L.list.length && !isSplit(p) && !(p.psp && coverSp())){ if (B > ZB) out.push('le bas du titre'); else if (B - bh * L.list.length < ZT) out.push('le haut du titre'); }
   const more = (settings[moreKey()] || '').trim();
   if (settings[moreOnKey()] && more){ const Bm = isSplit(p) ? G.base : B, ty = Bm + 118 + Math.min(0, H - 26 - (Bm + 118 + 18 + HAND_S)); if (ty + 18 + HAND_S > ZB) out.push('« Plus d’infos » et la petite main'); }
   if (narrOn(p)){ const c = narrCfg(p), k = narrSz(c); narrItems(p).forEach((it, i) => { const Lo = narrLayout(mx, it, k), h = Lo.lines.length * Lo.bh + (c.st === 3 ? 2 * Math.round(22 * k) : 0), b = narrBottom(p, h); if (b > ZB || b - h < ZT) out.push(`le sous-titre ${i + 1}`); }); }
@@ -6098,6 +6099,10 @@ function itvLayout(txt){
   for (;;){ pad = Math.round(sz * 0.42); const maxw = Math.min(900, zoneX().w - 40) - 2 * pad; mx.font = f(700, sz); lines = synWrap(txt, maxw / ITV_CX); if (lines.length <= 2 || sz <= 40) break; sz -= 2; }
   L = { size:sz, lines, bh:Math.round(sz * 1.36), pad }; if (itvCache.size > 400) itvCache.clear(); itvCache.set(key, L); return L;
 }
+/* version 11.10 : couverture du montage en écran partagé (au choix, plein écran par défaut) : les bandes du titre se centrent sur la ligne de séparation
+   et la suivent quand on la déplace, comme dans la story en écran partagé ; « Plus d’infos », les sous-titres narratifs et le synthé gardent leur place habituelle */
+function coverSp(){ try { return !!(pages[0] && planSp(pages[0])); } catch(e){ return false; } }
+function tShiftPro(ctx, p){ if (!p || !p.psp || !coverSp()) return 0; ctx.save(); try { const L = layoutOne(ctx, p), bh = Math.round(L.size * 1.29), B = GEO.story.base + Math.round(p.dy || 0); return Math.round(hTop(pages[0]) + LINE / 2 - (B - bh * L.list.length / 2)); } catch(e){ return 0; } finally { ctx.restore(); } }
 function itvTitleTop(ctx, p){ ctx.save(); try { const L = layoutOne(ctx, p), bh = Math.round(L.size * 1.29), B = GEO.story.base + Math.round(p.dy || 0); return B - bh * L.list.length; } catch(e){ return H; } finally { ctx.restore(); } }
 function itvSpTop(p){ const sz = Math.round(NARR_SIZE * narrSz(null) * ITV_K / 2) * 2; return Math.round(hTop(p) + LINE / 2 - Math.round(sz * 1.36)); } /* haut de deux lignes de sous-titres centrées sur la ligne de séparation */
 /* version 10.87 : vignette d’interview en écran partagé : l’événement passe juste au-dessus des sous-titres, à la place du synthé quand celui-ci repart (même écart), 8 s au plus ; il ne s’affiche plus en haut à gauche dans ce sujet */
@@ -6129,7 +6134,7 @@ function itvSubDraw1(ctx, slides, t, cut, k){
   const a = Math.min(1, (src - c.a) / ITV_FADE, (c.b - src) / ITV_FADE) * cut; if (a <= 0) return false;
   let bottom = moreLineTop(pages[0]) - GAP_MORE;
   if (sl.syn){ const nm = String(sl.p.msn || '').trim(); let nn = 0; if (nm){ mx.font = f(700, 44); nn = synWrap(nm, zoneX().r - 113 - 44).length; } bottom = sl.syn.cut - nn * Math.round(44 * 1.29) - GAP_SUB; } /* au-dessus du nom et de la fonction */
-  if (montTitleA(slides, t) > 0.02) bottom = Math.min(bottom, itvTitleTop(ctx, pages[0]) - 24);
+  if (montTitleA(slides, t) > 0.02) bottom = Math.min(bottom, itvTitleTop(ctx, pages[0]) + tShiftPro(ctx, pages[0]) - 24); /* version 11.10 */
   bottom = Math.min(bottom, ITV_SAFE_B);
   const L = itvLayout(String(c.t).trim()), op = 0.75, ZC = zoneX().cx; /* version 10.91 : fond des sous-titres d’interview à 75 % (narratifs inchangés) */
   if (planSp(sl.p)) bottom = Math.min(ITV_SAFE_B, Math.round(hTop(sl.p) + LINE / 2 + L.bh * L.lines.length / 2)); /* version 10.85 : vignette en écran partagé, sous-titres centrés sur sa ligne de séparation, jamais sur le synthé */
@@ -11366,16 +11371,27 @@ function mcInit(){
     (tags || []).forEach(([t, c]) => b.append(el('span', 'mcTag' + (c ? ' ' + c : ''), t)));
     b.onclick = e => { e.stopPropagation(); onTap(); }; return b;
   }
+  /* --- version 11.10 : ouverture en plein écran (par défaut) ou en écran partagé ; le titre se pose alors sur la ligne de séparation */
+  function covSeg(p, sp){
+    const w = el('div', 'mcCov'), s = el('div', 'seg seg2');
+    [['full', 'Plein écran'], ['split', 'Écran partagé']].forEach(([v, t]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', String((v === 'split') === sp));
+      b.onclick = e => { e.stopPropagation(); const on = v === 'split'; if (on === !!pages[0].psp) return; if (on && !pages[0].img){ toast('Choisissez d’abord l’image d’ouverture.'); return; }
+        set(0, q => { if (on){ ensureMont(); q.psp = true; if (!q.sub) q.sub = blankSub(); half = 'top'; } else q.psp = false; });
+        toast(on ? 'Ouverture en écran partagé : le titre se pose sur la ligne.' : 'Ouverture en plein écran.'); };
+      s.append(b); });
+    w.append(el('span', 'segLbl', 'Affichage de l’ouverture'), s); return w;
+  }
   /* --- une carte par vignette */
   function card(p, i, n){
-    const sp = i > 0 && !!p.psp, mo = montOn(), v = isVid(p.img), it = mo && mType(p) === 'itv', d = durOf(i);
+    const sp = !!p.psp, mo = montOn(), v = isVid(p.img), it = mo && mType(p) === 'itv', d = durOf(i);
     const c = el('div', 'mcCard' + (i === sel() ? ' sel' : '')); c.dataset.k = i; c.setAttribute('role', 'listitem');
-    const hd = el('div', 'mcHead'); hd.append(el('span', 'mcNum', i + 1), el('b', '', i === 0 ? 'Ouverture' : sp ? 'Écran partagé' : 'Plein écran'),
+    const hd = el('div', 'mcHead'); hd.append(el('span', 'mcNum', i + 1), el('b', '', i === 0 ? (sp ? 'Ouverture · écran partagé' : 'Ouverture') : sp ? 'Écran partagé' : 'Plein écran'),
       el('i', '', (i === 0 ? 'titre' : '') + (d ? (i === 0 ? ' · ' : '') + fx(d) : '')));
-    if (i > 0){ const up = btn('↑', 'ar', () => move(i, i - 1), `Monter la vignette ${i + 1}`); up.disabled = i === 1 && sp; hd.append(up); }
-    if (n > 1 && i < n - 1){ const dn = btn('↓', 'ar', () => move(i, i + 1), `Descendre la vignette ${i + 1}`); dn.disabled = i === 0 && !!(pages[1] && pages[1].psp); hd.append(dn); }
+    if (i > 0){ const up = btn('↑', 'ar', () => move(i, i - 1), `Monter la vignette ${i + 1}`); hd.append(up); } /* version 11.10 : tout plan peut ouvrir le montage */
+    if (n > 1 && i < n - 1){ const dn = btn('↓', 'ar', () => move(i, i + 1), `Descendre la vignette ${i + 1}`); hd.append(dn); }
     hd.onclick = () => choose(i); c.append(hd);
-    if (i === sel()) c.append(el('p', 'mcSelTag', `Plan ${i + 1} · ${i === 0 ? 'Ouverture' : sp ? 'Écran partagé' : 'Plein écran'} · sélectionné`)); /* version 10.91 : numéro et type */ /* version 10.90 : sélection signalée */
+    if (i === sel()) c.append(el('p', 'mcSelTag', `Plan ${i + 1} · ${i === 0 ? (sp ? 'Ouverture en écran partagé' : 'Ouverture') : sp ? 'Écran partagé' : 'Plein écran'} · sélectionné`));
+    if (i === 0) c.append(covSeg(p, sp)); /* version 11.10 : plein écran (par défaut) ou écran partagé pour l’ouverture */ /* version 10.91 : numéro et type */ /* version 10.90 : sélection signalée */
     let itv = null; /* version 10.90 : interrupteur Interview remonté sous l’en-tête, avant les images (même interrupteur, mêmes conditions) */
     if (mo && (sp || v)){
       const tg = el('div', 'mcTog'), lb = el('span', '', 'Interview : synthé et sous-titres'), sw = el('button', 'mcSw'); sw.type = 'button';
@@ -11450,7 +11466,7 @@ function mcInit(){
   /* --- actions */
   function choose(i, quiet){ stopAll(); filmEdit = i; try { filmStripUI(); fillEditor(); redraw(); } catch(e){} if (!quiet) render(true); }
   function set(i, fn){ const q = pages[i]; if (!q) return; stopAll(); filmEdit = i; fn(q); refresh(i); }
-  function move(i, t){ const a = pages[i], b = pages[t]; if (!a || !b) return; if (t === 0 && a.psp) return; if (i === 0 && b.psp) return; try { planMove(i, t); } catch(e){ return; } render(true); scrollTo(t); }
+  function move(i, t){ const a = pages[i], b = pages[t]; if (!a || !b) return; try { planMove(i, t); } /* version 11.10 : un plan partagé peut ouvrir le montage */ catch(e){ return; } render(true); scrollTo(t); }
   function del(i){ if (i <= 0) return; try { planDel(i); } catch(e){ return; } render(true); }
   function cut(i){ choose(i, true); try { cutOpen(i); } catch(e){} }
   let rep = null; const fR = $('mcFRep'); window.mcPick = (i, h) => pick(i, h);
@@ -11485,7 +11501,7 @@ function mcInit(){
   }
   async function addSplit(files){
     if (!files.length || !story()) return;
-    if (!pages[0].img){ toast('Choisissez d’abord l’image d’ouverture : elle est toujours en plein écran, avec le titre.'); return; }
+    if (!pages[0].img){ toast('Choisissez d’abord l’image d’ouverture : elle porte le titre.'); return; }
     ensureMont(); if (room() <= 0){ full(); return; } stopAll();
     let F = files.slice(0, 2); if (files.length > 2) toast('Deux images ou vidéos au plus dans un écran partagé : les deux premières sont gardées.');
     if (F.length === 2 && isVideoFile(F[1]) && !isVideoFile(F[0])) F = [F[1], F[0]]; /* la vidéo, avec son son, prend la place principale */
@@ -11497,7 +11513,7 @@ function mcInit(){
   }
   const fF = $('mcFFull'), fS = $('mcFSplit');
   let fromMenu = false; /* version 10.91 : ajout lancé depuis le « + » sous l’aperçu */
-  const okSplit = () => { if (!pages[0] || !pages[0].img){ toast('Choisissez d’abord l’image d’ouverture : elle est toujours en plein écran, avec le titre.'); return false; } return true; };
+  const okSplit = () => { if (!pages[0] || !pages[0].img){ toast('Choisissez d’abord l’image d’ouverture : elle porte le titre.'); return false; } return true; };
   $('mcAddFull').onclick = () => { fromMenu = false; fF.value = ''; fF.click(); };
   $('mcAddSplit').onclick = () => { fromMenu = false; if (!okSplit()) return; fS.value = ''; fS.click(); };
   const mn = document.createElement('div'); mn.id = 'mcMenu'; mn.hidden = true; mn.setAttribute('role', 'dialog'); mn.setAttribute('aria-label', 'Ajouter un plan');
@@ -11509,7 +11525,7 @@ function mcInit(){
   $('mcMFull').onclick = () => { mClose(); fromMenu = 'full'; fF.value = ''; fF.click(); }; /* version 280 */
   $('mcMSplit').onclick = () => { mClose(); if (!okSplit()) return; fromMenu = 'split'; fS.value = ''; fS.click(); };
   window.mcAddMenu = () => { stopAll(); mn.hidden = false; try { $('mcMFull').focus({ preventScroll:true }); } catch(_){} };
-  const kindOf = k => k === 0 ? 'Ouverture' : pages[k] && pages[k].psp ? 'Écran partagé' : 'Plein écran';
+  const kindOf = k => k === 0 ? (pages[0] && pages[0].psp ? 'Ouverture en écran partagé' : 'Ouverture') : pages[k] && pages[k].psp ? 'Écran partagé' : 'Plein écran';
   const added = k => { toast(`Plan ${k + 1} · ${kindOf(k)} ajouté`); const how = fromMenu; fromMenu = false; [300, 900, 1800, 3500].forEach(ms => setTimeout(() => { try { if (!filmRun && !playing) { layersDirty = true; redraw(); } } catch(_){} }, ms)); /* version 283 : l’image ajoutée apparaît sans toucher l’aperçu */
     if (how === 'split') window.mcOpen(k); /* écran partagé : réglage des deux moitiés dans Film */
     else if (how === 'full'){ choose(k, true); try { plansUI(true); } catch(_){} } }; /* version 280 : plein écran : on reste sur l’écran principal, le nouveau plan choisi au bout de la rangée */
@@ -11572,7 +11588,7 @@ function mcInit(){
    Vidéos à 29,97 ou 59,94 i/s : la dernière image choisie n’est plus perdue sur les longs segments, l’image suivante n’entre jamais. */
 cutLenOf = function(a, b, C){ C = C || CUT; return Math.max(1e-3, (C.pts[b] - C.pts[a]) / 1e6 + 1 / C.fps); };
 /* --- déplacer une vignette : la vidéo ou la photo part avec tous ses réglages (type, synthé, durée, mouvement, transition, cadence) */
-const PLANF = IMGF.concat(['mtype', 'msn', 'msf', 'msy', 'itvSubs', 'mdur', 'kb', 'tr', 'kbF']); /* version 10.25 : le sujet à privilégier part avec sa photo */
+const PLANF = IMGF.concat(['mtype', 'msn', 'msf', 'msy', 'itvSubs', 'mdur', 'kb', 'tr', 'kbF', 'spJoin', 'spFd', 'spFdW']); /* version 11.10 : milieu de l’écran et enchaînement suivent aussi le plan */ /* version 10.25 : le sujet à privilégier part avec sa photo */
 filmSwap = function(a, b){ const A = pages[a], B = pages[b]; if (!A || !B) return;
   PLANF.forEach(k => { const x = A[k], y = B[k]; if (y === undefined) delete A[k]; else A[k] = y; if (x === undefined) delete B[k]; else B[k] = x; });
   const fa = A._fps, fb = B._fps; [[A, fb], [B, fa]].forEach(([q, v]) => { try { Object.defineProperty(q, '_fps', { value:v, writable:true, configurable:true, enumerable:false }); } catch(e){} }); };
@@ -13568,6 +13584,7 @@ body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display
 #mcHd b{font-size:17px}
 #mcHd span{font-size:14px;opacity:.85}
 #mcList{display:grid;gap:12px}
+.mcCov{display:grid;gap:4px;margin:0 0 8px}.mcCov .seg{display:grid!important;grid-template-columns:1fr 1fr;width:100%}.mcCov .seg button{width:100%} /* version 11.10 */
 .mcSpqHold #spq{margin:0}.mcSpqOpen{width:100%;margin-top:8px} /* version 11.06 */
 .mcCard{border-radius:16px;padding:10px;background:var(--mcCard,rgba(255,255,255,.5));border:1px solid var(--mcLine,rgba(255,255,255,.85));box-shadow:0 3px 8px rgba(22,73,107,.12)}
 #mcMenu{position:fixed;inset:0;z-index:60;display:grid;place-items:end center;background:rgba(0,0,0,.35);padding:0 12px calc(var(--tb,84px) + 18px)}
