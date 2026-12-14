@@ -1533,7 +1533,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 291</p>
+      <p class="ver">Atelier Instantané · version 292</p>
     </div>
   </div>
 </div>
@@ -12304,6 +12304,15 @@ function qtParse(raw){
     if (!cur || cur[k]) start(); cur[k] = v;
   });
   out.forEach(o => { if (!o.tit && o.b.some(Boolean)) o.tit = o.b.filter(Boolean).join(' '); if (o.tit) o.tit = o.tit.replace(/\s+[\/|]\s+/g, ' '); });
+  if (!out.some(o => o.tit)){ /* version 292 : titre collé sur 2 ou 3 lignes courtes, sans « Titre : » : chaque groupe (séparé du suivant par une ligne vide) = un titre, lignes réunies */
+    const G = [[]]; String(raw || '').replace(/\r/g, '').split('\n').forEach(l0 => { if (/^\s*```/.test(l0)) return; const x = qtPrep(l0); if (!x){ if (G[G.length - 1].length) G.push([]); return; } G[G.length - 1].push(x); });
+    G.forEach(g => { const L = g.filter(x => !/^\[?\s*(titre|proposition|option)\s*\d*\s*\]?\s*:?$/i.test(x)).map((x, k, a) => k === a.length - 1 ? x.replace(/\s*\.$/, '') : x);
+      if (L.length >= 2 && L.length <= 3 && L.every(x => x.length <= 40 && !/[.!?:]$/.test(x) && !/^(sous[\s-]*titres?|proposition|option|description|texte|titre|accroche|bande|ligne)\b/i.test(qtNorm(x)))){ const t = qtClean(L.join(' ')); if (t.length <= 100) out.push({ acc:'', tit:t, b:['', '', ''] }); } });
+  }
+  if (!out.some(o => o.tit)){ /* version 292 : 2 ou 3 lignes en tout, séparées par des lignes vides = un seul titre */
+    const L = String(raw || '').replace(/\r/g, '').split('\n').filter(l => !/^\s*```/.test(l)).map(qtPrep).filter(Boolean).filter(x => !/^\[?\s*(titre|proposition|option)\s*\d*\s*\]?\s*:?$/i.test(x)).map((x, k, a) => k === a.length - 1 ? x.replace(/\s*\.$/, '') : x);
+    if (L.length >= 2 && L.length <= 3 && L.every(x => x.length <= 40 && !/[.!?:]$/.test(x) && !/^(sous[\s-]*titres?|proposition|option|description|texte|titre|accroche|bande|ligne)\b/i.test(qtNorm(x)))){ const t = qtClean(L.join(' ')); if (t.length <= 100) out.push({ acc:'', tit:t, b:['', '', ''] }); }
+  }
   if (!out.some(o => o.tit)){ /* dernier recours : une première ligne courte, sans point final, est lue comme un titre */
     const f = String(raw || '').split('\n').map(qtPrep).find(x => x && !/^(sous[\s-]*titres?|proposition|option|description|texte)\b/i.test(qtNorm(x)));
     if (f && f.length <= 100 && !/[.!?]$/.test(f) && !/:\s*$/.test(f)) out.push({ acc:'', tit: qtClean(f.replace(/^[^:]{0,20}:\s*/, '')), b:['', '', ''] });
