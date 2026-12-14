@@ -1339,7 +1339,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.08</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.09</p>
     </div>
   </div>
 </div>
@@ -5285,12 +5285,21 @@ function qtParse(raw){
     m = n.match(/^sous[\s-]*titre\s*(\d+)\s*:/); if (m){ const v = qtClean(l.slice(l.indexOf(':') + 1), true); if (v) out.subs[+m[1] - 1] = v; return; }
     if (sub > 0 && /^texte\s*:/.test(n)){ const v = qtClean(l.slice(l.indexOf(':') + 1), true); if (v) out.subs[sub - 1] = v; return; }
     if (/^\[?\s*(titre|proposition|option)\s*\d*\s*\]?\s*:?\s*$/i.test(l) || /^\d+\s*[.)]\s*$/.test(l)){ start(); return; }
-    m = n.match(/^titre\s*:/); if (m){ const v = qtClean(l.slice(l.indexOf(':') + 1)); if (v){ if (!cur || cur.tit || cur.b.some(Boolean)) start(); cur.tit = v; } return; } /* format Perso collé dans le Pro */
+    m = n.match(/^titre\s*:/); if (m){ const v = qtClean(l.slice(l.indexOf(':') + 1)); if (v){ if (!cur || cur.tit) start(); cur.tit = v; } return; } /* format Perso collé dans le Pro ; version 11.09 : après des bandes du même titre (« TITRE RAPIDE »), la ligne Titre est ignorée, plus de proposition en double */
     m = n.match(/^(?:bande|ligne|bandeau)\s*([123])\s*:/); if (!m) return;
     const i = +m[1] - 1, v = qtClean(l.slice(l.indexOf(':') + 1)); if (!v) return;
     if (!cur || cur.b[i]) start(); cur.b[i] = v;
   });
   out.forEach(o => { if (!o.b.some(Boolean) && o.tit){ o.b = qtSplit3(o.tit); o.auto = true; } });
+  if (!out.some(o => o.b.some(Boolean))){ /* version 11.09 : titres collés sans « Bande 1 : » : chaque groupe de 2 ou 3 lignes courtes (séparé du suivant par une ligne vide) = un titre, une ligne par bande, telles quelles */
+    const G = [[]]; String(raw || '').replace(/\r/g, '').split('\n').forEach(l0 => { if (/^\s*```/.test(l0)) return; const x = qtPrep(l0); if (!x){ if (G[G.length - 1].length) G.push([]); return; } G[G.length - 1].push(x); });
+    G.forEach(g => { const L = g.filter(x => !/^\[?\s*(titre|proposition|option)\s*\d*\s*\]?\s*:?$/i.test(x)).map((x, k, a) => k === a.length - 1 ? x.replace(/\s*\.$/, '') : x);
+      if (L.length >= 2 && L.length <= 3 && L.every(x => x.length <= 40 && !/[.!?:]$/.test(x) && !/^(sous[\s-]*titres?|proposition|option|description|texte|titre|accroche|bande|ligne)\b/i.test(qtNorm(x)))) out.push({ b:[0, 1, 2].map(k => qtClean(L[k] || '')) }); });
+  }
+  if (!out.some(o => o.b.some(Boolean))){ /* version 11.09 : 2 ou 3 lignes en tout, séparées par des lignes vides = un seul titre */
+    const L = String(raw || '').replace(/\r/g, '').split('\n').filter(l => !/^\s*```/.test(l)).map(qtPrep).filter(Boolean).filter(x => !/^\[?\s*(titre|proposition|option)\s*\d*\s*\]?\s*:?$/i.test(x)).map((x, k, a) => k === a.length - 1 ? x.replace(/\s*\.$/, '') : x);
+    if (L.length >= 2 && L.length <= 3 && L.every(x => x.length <= 40 && !/[.!?:]$/.test(x) && !/^(sous[\s-]*titres?|proposition|option|description|texte|titre|accroche|bande|ligne)\b/i.test(qtNorm(x)))) out.push({ b:[0, 1, 2].map(k => qtClean(L[k] || '')) });
+  }
   if (!out.some(o => o.b.some(Boolean))){ /* dernier recours : une première ligne courte, sans point final, est lue comme un titre */
     const f = String(raw || '').split('\n').map(qtPrep).find(x => x && !/^(sous[\s-]*titres?|proposition|option|description|texte)\b/i.test(qtNorm(x)));
     if (f && f.length <= 90 && !/[.!?]$/.test(f) && !/:\s*$/.test(f)){ out.push({ b: qtSplit3(f.replace(/^[^:]{0,20}:\s*/, '')), auto: true }); }
