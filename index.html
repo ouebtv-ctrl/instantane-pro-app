@@ -20,10 +20,21 @@
 .spqFr{display:grid;gap:5px}.spqFrH{display:flex;justify-content:space-between;font-size:13px;opacity:.8}.spqLane{display:flex;align-items:center;gap:8px}.spqLane .lbl{width:36px;font-size:12px;opacity:.8}
 .spqTrack{flex:1;display:flex;gap:2px;height:20px;overflow:hidden;border-radius:5px;background:rgba(0,0,0,.08)}
 .spqSeg2{border-radius:4px;color:#fff;font:700 10px/20px system-ui,sans-serif;text-align:center;overflow:hidden;white-space:nowrap}.spqSeg2.loop{opacity:.45}.spqSeg2.sel{outline:2px solid #FFC301;outline-offset:-2px}
-</style></head><body>
+</style><style id="v31Css">/* version 293 : signature V31 */
+.v31Seg{display:grid;gap:4px;margin:0 0 10px}.v31Seg .seg{display:grid!important;grid-template-columns:1fr 1fr}.v31Seg .seg button{width:100%}.v31Seg .note{margin:2px 0 0;font-size:13px}
+#v31Box{display:grid;gap:10px;margin:0 0 14px}
+.v31Grid{display:grid;grid-template-columns:repeat(3,72px);gap:4px;justify-content:start}
+.v31c{position:relative;width:72px!important;height:72px!important;min-height:0!important;padding:0!important;border-radius:8px!important;overflow:hidden;background:#0b1626!important;border:2px solid transparent!important}
+.v31c canvas,.v31c img{display:block;width:100%;height:100%;object-fit:cover}
+.v31c span{position:absolute;left:4px;top:3px;font:700 12px/1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+.v31c.sel{border-color:#FFC301!important;box-shadow:0 0 0 2px rgba(255,195,1,.5)}
+.v31c.mid{opacity:1!important}
+</style>
+</head><body>
 <title>Atelier Instantané</title><meta name="claude:search" content="Atelier personnel de création de visuels et de vidéos pour les réseaux sociaux : story, verbatim, carrousel, one-shot et WhatsApp. On importe photos et vidéos, on écrit titre et sous-titres, on monte une story en vignettes plein écran ou en écran partagé, puis on télécharge. Interface mobile translucide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@700&display=swap"> <!-- version 293 : « Instantané » de la signature V31 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;500;700;800;900&family=Inter+Tight:wght@600;700&display=swap">
 <style>
 /* Atelier clair et doux : gris bleuté très léger, panneaux blancs ; la couleur de rubrique (--accent) pilote l'interface comme les visuels */
@@ -1533,7 +1544,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 292</p>
+      <p class="ver">Atelier Instantané · version 293</p>
     </div>
   </div>
 </div>
@@ -4230,7 +4241,7 @@ async function addClips(P, r, files){
 }
 /* ---------- interface : onglets Haut et Bas, rangée de plans, glisser-déposer, flèches de secours ---------- */
 let spqDrag = null, spqJust = 0;
-function spqPlan(){ const k = filmCur(); const p = k >= 0 ? pages[k] : null; return p && planSp(p) && k > 0 ? { k, p } : null; }
+function spqPlan(){ const k = filmCur(); const p = k >= 0 ? pages[k] : null; return p && planSp(p) && k >= 0 ? { k, p } : null; } /* version 293 : aussi la couverture */
 function clipThumb(c, w, h){
   const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.fillStyle = '#1d2a32'; g.fillRect(0, 0, cv.width, cv.height);
   let s = c && c.img; if (isVid(s)) s = s.readyState >= 2 && (s._shown || !s._poster) ? s : s._poster;
@@ -4876,6 +4887,10 @@ function drawCredit(ctx, p){
   ctx.fillText(c, cartX(), story() ? SAFE_B - 12 : H - 26); ctx.restore(); /* version 63 : crédit photo aligné sur le lieu et la date (60 px auparavant) */
 }
 function titleBottom(p){ return geo().base + Math.round(p.dy || 0); }
+/* version 293 : couverture du montage en écran partagé (au choix, plein écran par défaut) : le titre se centre sur la ligne de séparation
+   et la suit quand on la déplace, comme dans la story en écran partagé ; « Plus d’infos », les sous-titres narratifs et le synthé gardent leur place habituelle */
+function coverSp(){ try { return !!(pages[0] && planSp(pages[0])); } catch(e){ return false; } }
+function tShift(ctx, p){ if (!p || !p.psp || !coverSp()) return 0; try { const top = titleBlockTop(ctx, p), B = titleBottom(p); return Math.round(hTop(pages[0]) + LINE / 2 - (top + B) / 2); } catch(e){ return 0; } }
 function titleBlockTop(ctx, p){ if (ovOn()) return titleBottom(p) - ovLayout(ctx, p).h; const L = layoutTitle(ctx, p); return titleBottom(p) - Math.round(L.size * 1.14) * L.lines.length - (themeText(p) ? 60 : 0); }
 function narrOf(p){ return p && Array.isArray(p.narr) ? p.narr : []; }
 /* version 24 : position réglable (comme le titre, au milieu, ou au curseur) */
@@ -5001,6 +5016,7 @@ function renderOne0(ctx, p){
   if (pvNarr){ drawNarr(ctx, p, pvNarr); return L; } /* aperçu d’un sous-titre : sans thématique ni « Plus d’infos » */
   if (LAYER !== 'more' && !(FE_HIDE && FE_HIDE.tit)){
     ctx.save(); ctx.globalAlpha = LAYER === 'all' ? titleAlpha(p) : 1;
+    { const s0 = tShift(ctx, p); if (s0) ctx.translate(0, s0); } /* version 293 : couverture partagée, titre sur la ligne */
     mvT(ctx, p, 'tit'); mvRecTit(ctx, p);
     { const TT = tTiltOf(p); if (TT){ const cx = zoneX().cx, cy = (titleBlockTop(ctx, p) + B) / 2; ctx.translate(cx, cy); ctx.rotate(TT * Math.PI / 180); ctx.translate(-cx, -cy); } } /* version 165 : titre entier penché */
     if (ovOn()) drawOverlay(ctx, p, B); /* version 116 : style « Overlay », sans thématique */
@@ -5342,7 +5358,7 @@ function drawVideoFrame(ctx, idx, p, L, t){
   try { drawPhoto(ctx, p); } finally { SPLIT_T = -1; }
   ctx.drawImage(L.base, 0, 0);
   const sD = p.vDur || 0, sOn = !car() && !vb() && !tailOn(p) && tt >= 0, sk = sOn ? 1 - sigK(tt, sD) : 1; /* version 21 : l’habillage s’efface quand la signature arrive */
-  if (L.logo) logoAt(ctx, L.logo, logoFade(tt, tailOn(p) ? sD : (sOn && sigOn() && sigFits(sD)) ? sD - sigCfg().dur : 0)); /* version 60 */
+  if (L.logo) logoAt(ctx, L.logo, logoFade(tt, tailOn(p) ? sD : (sOn && sigOn() && sigFits(sD)) ? sD - sigCfg().dur : (v31Use() && tt >= 0) ? Math.max(0, sD - 1.6) : 0)); /* version 293 */ /* version 60 */
   if (L.title){ const a = titleAlpha(p, t) * sk; if (a > 0){ ctx.save(); ctx.globalAlpha = a; ctx.drawImage(L.title, 0, 0); ctx.restore(); } }
   if (L.more) moreDraw(ctx, L.more, morePhP(p, t), sk); /* version 147 : entrée et sortie en poussière, petite main qui tapote */
   if (L.narr && tt >= 0) L.narr.forEach((c, i) => { if (!c) return; const a = narrAlpha(p, i, tt, p.vDur || 0) * sk; if (a > 0){ ctx.save(); ctx.globalAlpha = a; ctx.drawImage(c, 0, 0); ctx.restore(); } });
@@ -5474,7 +5490,7 @@ function zoneIssues0(){
   if (!story() || isEnd(sel)) return [];
   const p = pages[0]; if (!p) return [];
   const ZT = SAFE_T, ZB = SAFE_B, out = [], B = titleBottom(p);
-  if (String(p.text || '').trim() && !isSplit(p)){ if (B > ZB) out.push('le bas du titre'); else if (titleBlockTop(mx, p) < ZT) out.push('le haut du titre'); }
+  if (String(p.text || '').trim() && !isSplit(p) && !(p.psp && coverSp())){ if (B > ZB) out.push('le bas du titre'); else if (titleBlockTop(mx, p) < ZT) out.push('le haut du titre'); }
   const more = (settings[moreKey()] || '').trim();
   if (settings[moreOnKey()] && more){ const Bm = isSplit(p) ? geo().base : B, ty = Bm + 118 + Math.min(0, H - 26 - (Bm + 118 + 18 + HAND_S)); if (ty + 18 + HAND_S > ZB) out.push('« Plus d’infos » et la petite main'); }
   narrOf(p).forEach((n, i) => { if (!String(n.text || '').trim()) return; const L = layoutNarr(mx, n), h = Math.round(L.size * 1.16) * L.lines.length, b = narrBottom(p, L); if (b > ZB || b - h < ZT) out.push(`le sous-titre ${i + 1}`); });
@@ -5677,6 +5693,7 @@ function crCfg(){
   c.dur = Math.max(2, Math.min(5, +c.dur || 3)); c.base = c.dur;
   c.dur = Math.max(c.dur, crNeed()); /* version 191 : allongé selon le nombre de lignes */
   if (nvOn()){ c.on = settings.nvCrOn === true; c.nvb = Math.max(4, Math.min(5, +settings.nvCrDur || 4.5)); c.nvc = Math.max(c.nvb, crNeed()); c.dur = c.nvc + (sigOn() ? sigCfg().dur + 0.5 : 0); } /* version 189 : Narration visuelle, générique de 4 à 5 s (coché d’office), puis le logo animé */
+  if (v31Use()) c.on = false; /* version 293 : V31, pas de générique ajouté (aucune durée en plus) */
   c.uiOn = c.on; if (c.on && !crBusy){ crBusy = true; try { c.on = endTier(contentLen()) === 2; } finally { crBusy = false; } } /* version 195 : seulement en fin complète */
   return c;
 }
@@ -6026,7 +6043,7 @@ function itvSubDraw1(ctx, slides, t, cut, k){
   const c = L0.find(x => src >= x.a && src < x.b); if (!c || !String(c.t || '').trim()) return false;
   const a = Math.min(1, (src - c.a) / ITV_FADE, (c.b - src) / ITV_FADE) * cut; if (a <= 0) return false;
   const L = itvLayout(ctx, String(c.t).trim()); let bottom = moreLineTop(pages[0]) - GAP_MORE; if (sl.syn){ const nm = String(sl.p.msn || '').trim(); let nn = 0; if (nm){ mx.font = f(800, 44); nn = synWrap(nm, zoneX().r - cartX() - 40).length; } bottom = sl.syn.cut - nn * Math.round(44 * 1.32) - GAP_SUB; } /* au-dessus du nom et de la fonction */
-  if (montTitleA(slides, t) > 0.02){ try { bottom = Math.min(bottom, titleBlockTop(ctx, pages[0]) - 24); } catch(e){} }
+  if (montTitleA(slides, t) > 0.02){ try { bottom = Math.min(bottom, titleBlockTop(ctx, pages[0]) + tShift(ctx, pages[0]) - 24); /* version 293 */ } catch(e){} }
   bottom = Math.min(bottom, (tall() ? SAFE_B : H) - 24); /* version 266 */
   if (planSp(sl.p)){ const cy = hTop(sl.p) + LINE / 2; bottom = Math.min((tall() ? SAFE_B : H) - 24, Math.round(cy + Math.round(L.size * 1.16) * L.lines.length / 2)); } /* version 268 : vignette en écran partagé, sous-titres centrés sur sa ligne de séparation, jamais sur le synthé */
   ctx.save(); ctx.globalAlpha = a; drawOvNarr(ctx, L, bottom, ITV_OP); ctx.restore(); /* version 274 : fond à 75 % */
@@ -6192,7 +6209,7 @@ function filmDraw0(ctx, slides, t){
   const solo = !!filmRun && slides === filmSlidesLive && slides.mont && filmPlanK >= 0 && filmPlanK < n && slides[filmPlanK].p === pages[filmPlanK]; if (solo) k = filmPlanK; /* « Lire ce plan » : ce plan seul, sans le plan d’avant ni celui d’après */
   const w = t - slides[k].start;
   const ease = a => a * a * (3 - 2 * a);
-  const lastS = slides[n - 1], lgEnd = lastS && lastS.credits ? lastS.start : (sigOn() && sigFits(slides.total) ? slides.total - sigCfg().dur : 0); /* version 60 : fin du logo du coin */
+  const lastS = slides[n - 1], lgEnd = lastS && lastS.credits ? lastS.start : (sigOn() && sigFits(slides.total) ? slides.total - sigCfg().dur : v31Use() ? Math.max(0, slides.total - 1.6) : 0); /* version 293 : V31, le logo du coin s’efface quand le voile monte */ /* version 60 : fin du logo du coin */
   const one = (j, alpha, dx, cx) => { const c0 = ctx; if (cx) ctx = cx; try {
     const sl = slides[j], u = Math.max(0, Math.min(1, (t - sl.start) / sl.dur));
     ctx.save(); ctx.globalAlpha = alpha; if (dx) ctx.translate(Math.round(dx), 0);
@@ -8119,7 +8136,7 @@ function sigCfg(){
   s.dur = [2, 3, 4].includes(+s.dur) ? +s.dur : 3;
   return s;
 }
-const sigOn = () => sigCfg().on && !!logo;
+const sigOn = () => !v31Use() && sigCfg().on && !!logo; /* version 293 : avec la V31, le générique actuel ne se joue pas */
 /* le logo est découpé en ses morceaux (les traits du E et le L), repérés automatiquement dans le PNG */
 let SIG = null;
 function sigPrep(){
@@ -8190,8 +8207,19 @@ const sClamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const eOut3 = a => 1 - Math.pow(1 - a, 3), eOut4 = a => 1 - Math.pow(1 - a, 4), eIO = a => a * a * (3 - 2 * a);
 /* part de l’habillage qui s’efface quand la signature arrive (0 = rien, 1 = tout) */
 function sigK(t, D){
+  if (v31Use()) return v31K(t, D); /* version 293 */
   const c = sigCfg(); if (!sigOn() || !sigFits(D) || !(t >= 0)) return 0;
   return eIO(sClamp((t - (D - c.dur)) / 0.5));
+}
+/* version 293 : milieu horizontal réel d’une lettre (mesuré sur ses pixels, pareil sur tous les appareils), par rapport à son point d’écriture à gauche */
+const INKM = new Map();
+function inkMid(font, ch){
+  const k = font + '|' + ch; if (INKM.has(k)) return INKM.get(k);
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently:true }); g.font = font; const w = Math.ceil(g.measureText(ch).width) + 80, h = 260; c.width = w; c.height = h;
+  g.font = font; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#000'; g.fillText(ch, 40, 200);
+  let l = -1, r = -1; try { const d = g.getImageData(0, 0, w, h).data; for (let x = 0; x < w && l < 0; x++) for (let y = 0; y < h; y++) if (d[(y * w + x) * 4 + 3] > 100){ l = x; break; } for (let x = w - 1; x >= 0 && r < 0; x--) for (let y = 0; y < h; y++) if (d[(y * w + x) * 4 + 3] > 100){ r = x; break; } } catch(e){}
+  let m; if (l >= 0 && r >= l) m = (l + r + 1) / 2 - 40; else { const t = g.measureText(ch); m = ((t.actualBoundingBoxRight || t.width) - (t.actualBoundingBoxLeft || 0)) / 2; }
+  if (document.fonts && document.fonts.check && document.fonts.check(font)) INKM.set(k, m); return m;
 }
 /* u : secondes depuis le début de la signature ; mode 'over' (par-dessus l’image) ou 'credits' (sur le générique) */
 let crBrandY = 0;
@@ -8203,9 +8231,8 @@ function drawSig(ctx, u, mode){
   const cy = cred ? crBrandY + LS / 2 : Math.round(H * 0.43), cx = W / 2;
   ctx.save(); ctx.globalAlpha = 1; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   if (!cred){ /* voile sombre, doux, pour détacher la signature de l’image */
-    const v = eIO(sClamp(u / 0.6)), g = ctx.createRadialGradient(cx, cy, 40, cx, cy, Math.max(W, H) * 0.75);
-    g.addColorStop(0, `rgba(0,0,0,${0.58 * v})`); g.addColorStop(1, `rgba(0,0,0,${0.32 * v})`);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const v = eIO(sClamp(u / 0.6)); /* version 293 : le voile arrive en fondu, d’un bloc, sur toute l’image (plus de dégradé depuis le centre) */
+    ctx.fillStyle = `rgba(0,0,0,${0.45 * v})`; ctx.fillRect(0, 0, W, H);
   }
   const gp = eOut3(sClamp(u / tA)), gs = 0.55 + 0.45 * gp; /* l’ensemble arrive tout petit puis grandit */
   const done = sClamp((u - tA) / 0.22); /* les morceaux réunis laissent la place au logo d’origine */
@@ -8263,7 +8290,7 @@ function drawSig(ctx, u, mode){
       ctx.globalAlpha = tp; shadow(); ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText(word, x0, yy); ctx.textAlign = 'center';
       /* point à la couleur de la charte : il tombe sur le I avec un léger rebond */
       const dp = sClamp((u - tA - 0.4) / 0.45);
-      if (dp > 0){ const drop = (1 - eOut3(dp)) * -46; ctx.globalAlpha = Math.min(1, dp * 3); ctx.fillStyle = ACC(); ctx.beginPath(); ctx.arc(x0 + (mI.actualBoundingBoxRight - mI.actualBoundingBoxLeft) / 2, yy - capH - gD - r1 + drop, r1, 0, Math.PI * 2); ctx.fill(); }
+      if (dp > 0){ const drop = (1 - eOut3(dp)) * -46; ctx.globalAlpha = Math.min(1, dp * 3); ctx.fillStyle = ACC(); ctx.beginPath(); ctx.arc(x0 + inkMid(ctx.font, word.charAt(0)), yy - capH - gD - r1 + drop, r1, 0, Math.PI * 2) /* version 293 : milieu du I mesuré sur ses pixels */; ctx.fill(); }
       /* trait à la couleur de la charte sous le mot, tracé de gauche à droite */
       const lp = eOut3(sClamp((u - tA - 0.5) / 0.5));
       if (lp > 0){ ctx.globalAlpha = 1; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1; ctx.fillStyle = ACC(); ctx.fillRect(Math.round(il), Math.round(uy), Math.max(1, Math.round((ir - il) * lp)), LT); ctx.restore(); }
@@ -9471,7 +9498,7 @@ async function pruneMedia(){
     all.forEach(d => (d.pages || []).forEach(q => { mark(q); mark(q.sub); (q.spA || []).forEach(mark); (q.spB || []).forEach(mark); }));
     MODES.forEach(m => { work[m].pages.forEach(p => { mark(p); mark(p.sub); (p.spA || []).forEach(mark); (p.spB || []).forEach(mark); }); (work[m].imported || []).forEach(mark); });
     const keys = (await dbDo('readonly', st => st.getAllKeys(), 'media')) || [];
-    for (const k of keys) if (!used.has(k)) await dbDo('readwrite', st => st.delete(k), 'media');
+    for (const k of keys) if (!used.has(k) && !String(k).startsWith('v31_')) await dbDo('readwrite', st => st.delete(k), 'media'); /* version 293 : médias des cases de la V31 gardés */
   } catch(e){}
 }
 function mediaRef(o){ return o.mid ? { mid:o.mid, blob:null } : { blob:o.blob || null }; }
@@ -11712,16 +11739,27 @@ function mcInit(){
     (tags || []).forEach(([t, c]) => b.append(el('span', 'mcTag' + (c ? ' ' + c : ''), t)));
     b.onclick = e => { e.stopPropagation(); onTap(); }; return b;
   }
+  /* --- version 293 : ouverture en plein écran (par défaut) ou en écran partagé ; le titre se pose alors sur la ligne de séparation */
+  function covSeg(p, sp){
+    const w = el('div', 'mcCov'), s = el('div', 'seg seg2');
+    [['full', 'Plein écran'], ['split', 'Écran partagé']].forEach(([v, t]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', String((v === 'split') === sp));
+      b.onclick = e => { e.stopPropagation(); const on = v === 'split'; if (on === !!pages[0].psp) return; if (on && !pages[0].img){ toast('Choisissez d’abord l’image d’ouverture.'); return; }
+        set(0, q => { if (on){ ensureMont(); q.psp = true; if (!q.sub) q.sub = blankSub(); half = 'top'; } else q.psp = false; });
+        toast(on ? 'Ouverture en écran partagé : le titre se pose sur la ligne.' : 'Ouverture en plein écran.'); };
+      s.append(b); });
+    w.append(el('span', 'segLbl', 'Affichage de l’ouverture'), s); return w;
+  }
   /* --- une carte par vignette */
   function card(p, i, n){
-    const sp = i > 0 && !!p.psp, mo = montOn(), v = isVid(p.img), it = mo && mType(p) === 'itv', d = durOf(i);
+    const sp = !!p.psp, mo = montOn(), v = isVid(p.img), it = mo && mType(p) === 'itv', d = durOf(i);
     const c = el('div', 'mcCard' + (i === sel() ? ' sel' : '')); c.dataset.k = i; c.setAttribute('role', 'listitem');
-    const hd = el('div', 'mcHead'); hd.append(el('span', 'mcNum', i + 1), el('b', '', i === 0 ? 'Ouverture' : sp ? 'Écran partagé' : 'Plein écran'),
+    const hd = el('div', 'mcHead'); hd.append(el('span', 'mcNum', i + 1), el('b', '', i === 0 ? (sp ? 'Ouverture · écran partagé' : 'Ouverture') : sp ? 'Écran partagé' : 'Plein écran'),
       el('i', '', (i === 0 ? 'titre' : '') + (d ? (i === 0 ? ' · ' : '') + fx(d) : '')));
-    if (i > 0){ const up = btn('↑', 'ar', () => move(i, i - 1), `Monter la vignette ${i + 1}`); up.disabled = i === 1 && sp; hd.append(up); }
-    if (n > 1 && i < n - 1){ const dn = btn('↓', 'ar', () => move(i, i + 1), `Descendre la vignette ${i + 1}`); dn.disabled = i === 0 && !!(pages[1] && pages[1].psp); hd.append(dn); }
+    if (i > 0){ const up = btn('↑', 'ar', () => move(i, i - 1), `Monter la vignette ${i + 1}`); hd.append(up); } /* version 293 : tout plan peut ouvrir le montage */
+    if (n > 1 && i < n - 1){ const dn = btn('↓', 'ar', () => move(i, i + 1), `Descendre la vignette ${i + 1}`); hd.append(dn); }
     hd.onclick = () => choose(i); c.append(hd);
-    if (i === sel()) c.append(el('p', 'mcSelTag', `Plan ${i + 1} · ${i === 0 ? 'Ouverture' : sp ? 'Écran partagé' : 'Plein écran'} · sélectionné`)); /* version 274 : numéro et type */ /* version 273 : sélection signalée */
+    if (i === sel()) c.append(el('p', 'mcSelTag', `Plan ${i + 1} · ${i === 0 ? (sp ? 'Ouverture en écran partagé' : 'Ouverture') : sp ? 'Écran partagé' : 'Plein écran'} · sélectionné`));
+    if (i === 0) c.append(covSeg(p, sp)); /* version 293 : plein écran (par défaut) ou écran partagé pour l’ouverture */ /* version 274 : numéro et type */ /* version 273 : sélection signalée */
     let itv = null; /* version 273 : interrupteur Interview remonté sous l’en-tête, avant les images (même interrupteur, mêmes conditions) */
     if (mo && (sp || v)){
       const tg = el('div', 'mcTog'), lb = el('span', '', 'Interview : synthé et sous-titres'), sw = el('button', 'mcSw'); sw.type = 'button';
@@ -11796,7 +11834,7 @@ function mcInit(){
   /* --- actions */
   function choose(i, quiet){ stopAll(); filmEdit = i; try { filmStripUI(); fillEditor(); redraw(); } catch(e){} if (!quiet) render(true); }
   function set(i, fn){ const q = pages[i]; if (!q) return; stopAll(); filmEdit = i; fn(q); refresh(i); }
-  function move(i, t){ const a = pages[i], b = pages[t]; if (!a || !b) return; if (t === 0 && a.psp) return; if (i === 0 && b.psp) return; try { planMove(i, t); } catch(e){ return; } render(true); scrollTo(t); }
+  function move(i, t){ const a = pages[i], b = pages[t]; if (!a || !b) return; try { planMove(i, t); } /* version 293 : un plan partagé peut ouvrir le montage */ catch(e){ return; } render(true); scrollTo(t); }
   function del(i){ if (i <= 0) return; try { planDel(i); } catch(e){ return; } render(true); }
   function cut(i){ choose(i, true); try { cutOpen(i); } catch(e){} }
   let rep = null; const fR = $('mcFRep'); window.mcPick = (i, h) => pick(i, h);
@@ -11831,7 +11869,7 @@ function mcInit(){
   }
   async function addSplit(files){
     if (!files.length || !story()) return;
-    if (!pages[0].img){ toast('Choisissez d’abord l’image d’ouverture : elle est toujours en plein écran, avec le titre.'); return; }
+    if (!pages[0].img){ toast('Choisissez d’abord l’image d’ouverture : elle porte le titre.'); return; }
     ensureMont(); if (room() <= 0){ full(); return; } stopAll();
     let F = files.slice(0, 2); if (files.length > 2) toast('Deux images ou vidéos au plus dans un écran partagé : les deux premières sont gardées.');
     if (F.length === 2 && isVideoFile(F[1]) && !isVideoFile(F[0])) F = [F[1], F[0]]; /* la vidéo, avec son son, prend la place principale */
@@ -11843,7 +11881,7 @@ function mcInit(){
   }
   const fF = $('mcFFull'), fS = $('mcFSplit');
   let fromMenu = false; /* version 274 : ajout lancé depuis le « + » sous l’aperçu */
-  const okSplit = () => { if (!pages[0] || !pages[0].img){ toast('Choisissez d’abord l’image d’ouverture : elle est toujours en plein écran, avec le titre.'); return false; } return true; };
+  const okSplit = () => { if (!pages[0] || !pages[0].img){ toast('Choisissez d’abord l’image d’ouverture : elle porte le titre.'); return false; } return true; };
   $('mcAddFull').onclick = () => { fromMenu = false; fF.value = ''; fF.click(); };
   $('mcAddSplit').onclick = () => { fromMenu = false; if (!okSplit()) return; fS.value = ''; fS.click(); };
   const mn = document.createElement('div'); mn.id = 'mcMenu'; mn.hidden = true; mn.setAttribute('role', 'dialog'); mn.setAttribute('aria-label', 'Ajouter un plan');
@@ -11855,7 +11893,7 @@ function mcInit(){
   $('mcMFull').onclick = () => { mClose(); fromMenu = 'full'; fF.value = ''; fF.click(); }; /* version 280 */
   $('mcMSplit').onclick = () => { mClose(); if (!okSplit()) return; fromMenu = 'split'; fS.value = ''; fS.click(); };
   window.mcAddMenu = () => { stopAll(); mn.hidden = false; try { $('mcMFull').focus({ preventScroll:true }); } catch(_){} };
-  const kindOf = k => k === 0 ? 'Ouverture' : pages[k] && pages[k].psp ? 'Écran partagé' : 'Plein écran';
+  const kindOf = k => k === 0 ? (pages[0] && pages[0].psp ? 'Ouverture en écran partagé' : 'Ouverture') : pages[k] && pages[k].psp ? 'Écran partagé' : 'Plein écran';
   const added = k => { toast(`Plan ${k + 1} · ${kindOf(k)} ajouté`); const how = fromMenu; fromMenu = false; [300, 900, 1800, 3500].forEach(ms => setTimeout(() => { try { if (!filmRun && !playing) { layersDirty = true; redraw(); } } catch(_){} }, ms)); /* version 283 : l’image ajoutée apparaît sans toucher l’aperçu */
     if (how === 'split') window.mcOpen(k); /* écran partagé : réglage des deux moitiés dans Film */
     else if (how === 'full'){ choose(k, true); try { plansUI(true); } catch(_){} } }; /* version 280 : plein écran : on reste sur l’écran principal, le nouveau plan choisi au bout de la rangée */
@@ -11926,7 +11964,7 @@ function mcInit(){
    Vidéos à 29,97 ou 59,94 i/s : la dernière image choisie n’est plus perdue sur les longs segments, l’image suivante n’entre jamais. */
 cutLenOf = function(a, b, C){ C = C || CUT; return Math.max(1e-3, (C.pts[b] - C.pts[a]) / 1e6 + 1 / C.fps); };
 /* --- déplacer une vignette : la vidéo ou la photo part avec tous ses réglages (type, synthé, durée, mouvement, transition, cadence) */
-const PLANF = IMGF.concat(['mtype', 'msn', 'msf', 'msy', 'itvSubs', 'mdur', 'kb', 'tr', 'kbF']); /* version 191 : le sujet à privilégier part avec sa photo */
+const PLANF = IMGF.concat(['mtype', 'msn', 'msf', 'msy', 'itvSubs', 'mdur', 'kb', 'tr', 'kbF', 'spJoin', 'spFd', 'spFdW']); /* version 293 : milieu de l’écran et enchaînement suivent aussi le plan */ /* version 191 : le sujet à privilégier part avec sa photo */
 filmSwap = function(a, b){ const A = pages[a], B = pages[b]; if (!A || !B) return;
   PLANF.forEach(k => { const x = A[k], y = B[k]; if (y === undefined) delete A[k]; else A[k] = y; if (x === undefined) delete B[k]; else B[k] = x; });
   const fa = A._fps, fb = B._fps; [[A, fb], [B, fa]].forEach(([q, v]) => { try { Object.defineProperty(q, '_fps', { value:v, writable:true, configurable:true, enumerable:false }); } catch(e){} }); };
@@ -12172,6 +12210,7 @@ function evLineBusy(w, E){
     const p0 = pages[0], S = narrOf(p0), Tn = narrTimes(p0, montOn() ? 0 : (p0.vDur || +E || 0));
     (Tn || []).forEach((x, i) => { if (x && String((S[i] && S[i].text) || '').trim()) out.push([x.from, x.to]); });
     if (isSplit(p0)) out.push([0, nvTEnd()]);
+    if (w.k === 0 && montOn()){ try { out.push([0, montTimes().tEnd]); } catch(_){} } /* version 293 : couverture partagée, le titre passe d’abord */
     if (w.x && mType(w.p) === 'itv'){ const v0 = w.p.vStart || 0; itvList(w.p).forEach(c => { if (String(c.t || '').trim()) out.push([w.x.start + (c.a - v0), w.x.start + (c.b - v0)]); }); }
   } catch(_){}
   return out.map(([a, b]) => [a - EV_LGAP, b + EV_LGAP]);
@@ -12817,6 +12856,246 @@ window.AX277 = {
   bsHide:() => { bs277 = null; bsShow277(); }, dlLbl:dlLbl277,
   ratio:() => stage.width / stage.height, toast:m => toast(m)
 };
+
+/* ===== version 293 : signature de fin « V31 », au choix à la place du générique actuel =====
+   Sur les 2 dernières secondes de la vidéo (sans rien rallonger), l’image et le son d’origine continuent ; un voile sombre translucide arrive en fondu,
+   puis, en calques : le viseur, la mosaïque de huit vidéos autour du portrait, le logo en fondu, « Instantané » avec son point rouge et son soulignement.
+   Le bruitage Q (un souffle, puis deux gouttes) est mêlé une seule fois au son, à niveau discret. Le générique actuel reste le choix par défaut. */
+const V31 = { D:2, FPS:30, TS:128, PITCH:134, ready:false, loading:null, def:[], cases:[], portrait:null, qBuf:null, qPcm:null, played:false, lastU:-9 };
+const V31_GAIN = 0.8; /* bruitage Q : niveau de la maquette ramené à 80 % (pics vers −19 dB), sous les voix et l’ambiance */
+function v31Use(){ return settings.endMode === 'v31'; }
+function v31K(t, D){ const s = Math.max(0, D - V31.D); return eIO(sClamp((t - s) / 0.4)); } /* l’habillage (titre, sous-titres, « Plus d’infos », lieu) s’efface quand le voile monte */
+function v31Img(src){ return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
+function v31Load(){
+  if (V31.loading) return V31.loading;
+  V31.loading = (async () => {
+    const [P, ...D] = await Promise.all(['signature/portrait.jpg'].concat([1, 2, 3, 4, 5, 6, 7, 8].map(k => `signature/case-${k}.jpg`)).map(v31Img));
+    V31.portrait = P; V31.def = D.map(im => im ? { im, n:60, cols:10 } : null);
+    await v31CasesLoad();
+    try { const r = await fetch('signature/q.wav'); if (r.ok) V31.qBuf = await r.arrayBuffer(); } catch(e){}
+    try { await document.fonts.load('700 60px Roboto'); } catch(e){}
+    V31.ready = true; try { v31UI(); } catch(e){}
+  })();
+  return V31.loading;
+}
+/* les huit cases : vidéos d’origine (d:0 à 7) ou médias choisis par l’utilisateur (m : planche d’images rangée dans le téléphone) */
+function v31Cfg(){ const c = Array.isArray(settings.v31c) && settings.v31c.length === 8 ? settings.v31c : [0, 1, 2, 3, 4, 5, 6, 7].map(d => ({ d })); return c; }
+async function v31CasesLoad(){
+  const out = [];
+  for (const c of v31Cfg()){
+    if (c && c.m){ let s = null; try { const b = await getMedia(c.m); if (b){ const u = URL.createObjectURL(b); const im = await v31Img(u); if (im) s = { im, n:c.n || 1, cols:c.cols || 10, own:true }; } } catch(e){} out.push(s || V31.def[0]); }
+    else out.push(V31.def[(c && c.d) || 0] || null);
+  }
+  V31.cases = out;
+}
+function v31Tile(ctx, S, u, x, y, s){
+  if (!S || !S.im) return;
+  const f = Math.max(0, Math.min(S.n - 1, Math.floor(u * V31.FPS))), cx = (f % S.cols) * V31.TS, cy = Math.floor(f / S.cols) * V31.TS;
+  ctx.drawImage(S.im, cx, cy, V31.TS, V31.TS, x, y, s, s);
+}
+function v31Rand(i){ const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+const V31_TXT = 'Instantané';
+let V31_TM = null;
+function v31TextMetrics(ctx){
+  if (V31_TM && V31_TM.ok) return V31_TM;
+  ctx.save(); let fs = 60; ctx.font = `700 ${fs}px Roboto, "Roboto Condensed", Arial, sans-serif`;
+  const w0 = ctx.measureText(V31_TXT).width || 280; fs = Math.round(fs * 278 / w0); ctx.font = `700 ${fs}px Roboto, "Roboto Condensed", Arial, sans-serif`;
+  let x = 0; const L = [...V31_TXT].map(ch => { const w = ctx.measureText(ch).width; const o = { ch, x }; x += w; return o; });
+  const full = ctx.measureText(V31_TXT).width, k = full / x; L.forEach(o => { o.x *= k; });
+  ctx.restore();
+  V31_TM = { fs, L, w:full, ok:document.fonts ? document.fonts.check(`700 ${fs}px Roboto`) : true }; return V31_TM;
+}
+/* u : secondes depuis le début de la signature (0 à 2) ; dessin au format 1080 de large, centré sur la mosaïque */
+function v31Draw(ctx, u){
+  if (u < 0) return;
+  const cx = W / 2, Ym = Math.round(H / 2 - 76), T = V31.TS, PI2 = Math.PI * 2;
+  ctx.save(); ctx.globalAlpha = 1; ctx.shadowColor = 'transparent';
+  /* voile sombre translucide, en fondu sur toute l’image (choix d’Eric : ni de haut en bas, ni de côté) */
+  const vp = eIO(sClamp(u / 0.5));
+  ctx.fillStyle = `rgba(8,18,34,${0.66 * vp})`; ctx.fillRect(0, 0, W, H);
+  /* trame de points discrète */
+  ctx.fillStyle = `rgba(130,170,190,${0.16 * vp})`; for (let y = 28; y < H; y += 56) for (let x = 28; x < W; x += 56) ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+  /* viseur : deux anneaux d’arcs qui tournent et se resserrent autour de la mosaïque */
+  const ra = sClamp(u / 0.15) * (1 - sClamp((u - 1.15) / 0.3));
+  if (ra > 0){
+    const r = 330 - 96 * eOut3(sClamp(u / 1.0));
+    ctx.lineCap = 'round'; ctx.strokeStyle = `rgba(81,150,160,${0.85 * ra})`;
+    const arc = (R, a0, len, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.arc(cx, Ym, R, a0, a0 + len); ctx.stroke(); };
+    const a1 = 1.9 * u + 0.6, a2 = -2.5 * u + 2.1;
+    [[0, 1.15], [2.3, 0.7], [4.1, 0.45]].forEach(([o, l]) => arc(r, a1 + o, l, 4));
+    [[0.8, 0.9], [3.6, 0.55]].forEach(([o, l]) => arc(r * 0.9, a2 + o, l, 3));
+    ctx.lineWidth = 3; for (let k = 0; k < 4; k++){ const a = k * Math.PI / 2 + a1 * 0.25; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r * 1.06), Ym + Math.sin(a) * (r * 1.06)); ctx.lineTo(cx + Math.cos(a) * (r * 1.12), Ym + Math.sin(a) * (r * 1.12)); ctx.stroke(); }
+  }
+  /* ligne de balayage du viseur sur la mosaïque */
+  const sp = sClamp((u - 0.62) / 0.36);
+  if (sp > 0 && sp < 1){ const yy = Ym - 200 + sp * 400; ctx.strokeStyle = `rgba(81,170,180,${0.8 * Math.sin(sp * Math.PI)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 260, yy); ctx.lineTo(cx + 260, yy); ctx.stroke(); }
+  /* mosaïque : huit cases qui naissent au centre et s’écartent jusqu’à leur place */
+  const order = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+  order.forEach(([c, r], i) => {
+    const p = eOut3(sClamp((u - 0.40 - 0.025 * i) / 0.5)); if (p <= 0) return;
+    const g = 0.32 + 0.68 * p, s = T * (0.30 + 0.70 * p), x = cx + c * V31.PITCH * g - s / 2, y = Ym + r * V31.PITCH * g - s / 2;
+    ctx.globalAlpha = sClamp(p * 1.6); v31Tile(ctx, V31.cases[i], u, x, y, s);
+    if (p < 1){ ctx.globalAlpha = 0.85 * (1 - p); ctx.strokeStyle = '#51A0AA'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, s - 2, s - 2); }
+  });
+  ctx.globalAlpha = 1;
+  /* case du centre : points qui se rassemblent, puis le portrait */
+  const cp = sClamp((u - 0.92) / 0.1);
+  if (cp > 0){
+    ctx.globalAlpha = cp; ctx.fillStyle = '#08121F'; ctx.fillRect(cx - T / 2, Ym - T / 2, T, T);
+    const pa = eIO(sClamp((u - 1.17) / 0.18));
+    const dp = sClamp((u - 0.95) / 0.3), da = (1 - pa) * cp;
+    if (da > 0){ ctx.fillStyle = '#fff'; for (let i = 0; i < 70; i++){ const sx = (v31Rand(i) - 0.5) * T * 1.6, sy = (v31Rand(i + 99) - 0.5) * T * 1.6, tx = (v31Rand(i + 7) - 0.5) * T * 0.8, ty = (v31Rand(i + 55) - 0.5) * T * 0.9, e = eOut3(dp);
+      const x = cx + sx + (tx - sx) * e, y = Ym + sy + (ty - sy) * e; if (Math.abs(x - cx) < T / 2 && Math.abs(y - Ym) < T / 2){ ctx.globalAlpha = da * (0.5 + 0.5 * v31Rand(i + 3)); ctx.beginPath(); ctx.arc(x, y, 2.2, 0, PI2); ctx.fill(); } } }
+    if (pa > 0 && V31.portrait){ ctx.globalAlpha = pa; const im = V31.portrait, k = Math.max(T / im.naturalWidth, T / im.naturalHeight); ctx.save(); ctx.beginPath(); ctx.rect(cx - T / 2, Ym - T / 2, T, T); ctx.clip(); ctx.drawImage(im, cx - im.naturalWidth * k / 2, Ym - im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); ctx.restore(); }
+    ctx.globalAlpha = 1;
+  }
+  /* logo blanc en fondu, sous la mosaïque */
+  const la = eIO(sClamp((u - 1.27) / 0.3));
+  if (la > 0 && logo){ const h = 114, w = Math.round(logo.naturalWidth * h / logo.naturalHeight); ctx.globalAlpha = la; ctx.drawImage(logo, Math.round(cx - w / 2), Ym + 272, w, h); ctx.globalAlpha = 1; }
+  /* « Instantané » : les lettres arrivent écartées, dans le désordre, et se resserrent ; puis le point rouge et le soulignement */
+  const M = v31TextMetrics(ctx), base = Ym + 470, x0 = cx - M.w / 2;
+  ctx.font = `700 ${M.fs}px Roboto, "Roboto Condensed", Arial, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
+  let xI = x0;
+  M.L.forEach((o, i) => { const t0 = 1.30 + 0.17 * v31Rand(i + 21), p = eOut3(sClamp((u - t0) / 0.3)); const xf = x0 + o.x, mid = xf - cx, x = xf + mid * 0.9 * (1 - p); if (i === 0) xI = x; if (p <= 0) return;
+    ctx.globalAlpha = p; ctx.fillText(o.ch, x, base); });
+  const rp = sClamp((u - 1.56) / 0.14);
+  if (rp > 0){ const rr = 11 * (eOut3(rp) + 0.2 * Math.sin(Math.PI * rp)), capH = ctx.measureText('I').actualBoundingBoxAscent || M.fs * 0.71; ctx.globalAlpha = 1; ctx.fillStyle = '#D63238'; ctx.beginPath(); ctx.arc(xI + inkMid(ctx.font, 'I'), base - capH - 9 - 11, Math.max(0.1, rr), 0, PI2); ctx.fill(); } /* version 293 : point rouge au milieu du I, comme le point d’un i */
+  const lp = eOut3(sClamp((u - 1.60) / 0.18));
+  if (lp > 0){ ctx.globalAlpha = 1; ctx.fillStyle = '#3B7E97'; ctx.fillRect(Math.round(x0), base + 14, Math.max(1, Math.round(M.w * lp)), 4); }
+  ctx.restore();
+}
+/* par-dessus l’image, à partir de 2 s avant la fin ; dans l’aperçu, le bruitage Q se joue une fois */
+function v31Over(ctx, t, D){
+  if (!v31Use() || !(t >= 0) || !(D > 0)) return;
+  const u = t - Math.max(0, D - V31.D);
+  if (ctx.canvas === stage){ if (u < V31.lastU - 0.3 || u < 0) V31.played = false; V31.lastU = u; if (u >= 0 && u < 0.35 && !V31.played){ V31.played = true; v31PlayQ(); } }
+  if (u < 0) return;
+  if (!V31.ready){ v31Load().then(() => { try { if (!filmRun && !playing) redraw(); } catch(e){} }); return; }
+  v31Draw(ctx, u);
+}
+let v31Audio0 = null;
+function v31PlayQ(){ try { if (!v31Audio0){ v31Audio0 = new Audio('signature/q.wav'); v31Audio0.preload = 'auto'; } v31Audio0.volume = V31_GAIN; v31Audio0.currentTime = 0; const pr = v31Audio0.play(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){} }
+/* ---------- export : le bruitage Q est ajouté au son du fichier exporté (image recopiée telle quelle, son réencodé en AAC) ---------- */
+async function v31Mix(blob, sheet){
+  try {
+    if (!(window.AudioEncoder && window.AudioData && window.OfflineAudioContext)) throw 'audio';
+    await v31Load(); if (!V31.qBuf) throw 'q';
+    if (sheet && sheet.set) sheet.set('Signature V31 : ajout du bruitage…', 0.99);
+    const d = await demuxFile(blob); if (!d.samples.length) throw 'vide';
+    const ts = d.samples[0].timescale, last = d.samples[d.samples.length - 1], total = (last.cts + last.duration) / ts;
+    const SR = 48000, CH = 2, len = Math.ceil(total * SR), Lc = new Float32Array(len), Rc = new Float32Array(len);
+    if (d.hasAudio){ try { const oc = new OfflineAudioContext(CH, SR, SR), ab = await oc.decodeAudioData(d.buf.slice(0)), c0 = ab.getChannelData(0), c1 = ab.numberOfChannels > 1 ? ab.getChannelData(1) : c0, n = Math.min(len, ab.length); Lc.set(c0.subarray(0, n)); Rc.set(c1.subarray(0, n)); } catch(e){ throw 'son'; } }
+    const oq = new OfflineAudioContext(1, SR, SR), qb = await oq.decodeAudioData(V31.qBuf.slice(0)), q = qb.getChannelData(0), o = Math.round(Math.max(0, total - V31.D) * SR);
+    for (let i = 0; i < q.length && o + i < len; i++){ const v = q[i] * V31_GAIN; Lc[o + i] += v; Rc[o + i] += v; }
+    for (let i = 0; i < len; i++){ if (Lc[i] > 1) Lc[i] = 1; else if (Lc[i] < -1) Lc[i] = -1; if (Rc[i] > 1) Rc[i] = 1; else if (Rc[i] < -1) Rc[i] = -1; }
+    const ecfg = await pickAudioEnc(SR, CH); if (!ecfg) throw 'enc';
+    const chunks = []; let meta = null, fail = null;
+    const enc = new AudioEncoder({ output:(c, md) => { if (!meta && md && md.decoderConfig) meta = md; chunks.push(c); }, error:e => { fail = fail || e; } });
+    enc.configure(ecfg);
+    for (let i = 0; i < len && !fail; i += 4800){ const m = Math.min(4800, len - i), data = new Float32Array(m * CH); data.set(Lc.subarray(i, i + m), 0); data.set(Rc.subarray(i, i + m), m);
+      const ad = new AudioData({ format:'f32-planar', sampleRate:SR, numberOfFrames:m, numberOfChannels:CH, timestamp:Math.round(i * 1e6 / SR), data }); enc.encode(ad); ad.close(); while (enc.encodeQueueSize > 20) await sleep0(); }
+    await enc.flush(); try { enc.close(); } catch(e){}
+    if (fail || !chunks.length) throw 'enc';
+    const target = new Mp4Muxer.ArrayBufferTarget();
+    const muxer = new Mp4Muxer.Muxer({ target, video:{ codec:'avc', width:d.codedWidth, height:d.codedHeight, frameRate:Math.round(d.fps) || 30 }, audio:{ codec:'aac', numberOfChannels:CH, sampleRate:SR }, fastStart:'in-memory' });
+    const vm = { decoderConfig:{ codec:d.codec, codedWidth:d.codedWidth, codedHeight:d.codedHeight, description:d.desc } };
+    d.samples.forEach((s, i) => { muxer.addVideoChunkRaw(new Uint8Array(d.buf, s.offset, s.size), s.is_sync ? 'key' : 'delta', Math.round(s.cts * 1e6 / ts), Math.round(s.duration * 1e6 / ts), i === 0 ? vm : undefined); });
+    addAacChunks(muxer, chunks, meta, SR, CH);
+    muxer.finalize();
+    return new Blob([target.buffer], { type:'video/mp4' });
+  } catch(e){ try { logErr('signature V31 : bruitage non ajouté (' + (e && e.message || e) + ')', true); } catch(_){} toast('Signature V31 : le bruitage n’a pas pu être ajouté, la vidéo garde son son d’origine.'); return blob; }
+}
+{ const ef = exportFilm; exportFilm = async function(sheet){ if (v31Use()) await v31Load(); const b = await ef.apply(this, arguments); return v31Use() ? await v31Mix(b, sheet) : b; }; }
+{ const ev = exportVideo; exportVideo = async function(i, sheet){ if (v31Use()) await v31Load(); const r = await ev.apply(this, arguments); if (v31Use() && r && r.blob && /mp4|mov/i.test(r.ext || 'mp4')){ const b = await v31Mix(r.blob, sheet); return Object.assign({}, r, { blob:b, ext:'mp4' }); } return r; }; }
+{ const fd = filmDraw; filmDraw = function(ctx, slides, t){ fd.apply(this, arguments); if (v31Use() && slides && !slides.endPg) v31Over(ctx, t, slides.total); }; }
+{ const dv = drawVideoFrame; drawVideoFrame = function(ctx, idx, p, L, t){ dv.apply(this, arguments); if (!v31Use() || !p) return; const tt = t !== undefined ? t : (isVid(p.img) && (playing || recording) ? p.img.currentTime - (p.vStart || 0) : -1); v31Over(ctx, tt, p.vDur || 0); }; }
+/* ---------- réglages : fin de la vidéo (Générique actuel par défaut, ou V31) et les huit cases ---------- */
+function v31Seg(){
+  const w = document.createElement('div'); w.className = 'v31Seg';
+  w.innerHTML = '<span class="segLbl">Fin de la vidéo</span><div class="seg seg2"><button type="button" data-v="actuel">Générique actuel</button><button type="button" data-v="v31">Signature V31</button></div><p class="note"></p>';
+  w.querySelectorAll('button').forEach(b => b.onclick = () => { settings.endMode = b.dataset.v === 'v31' ? 'v31' : 'actuel'; saveSettings(); if (v31Use()) v31Load(); v31UI(); try { CLM.t = -1; filmInfo(); } catch(e){} try { redraw(); } catch(e){} });
+  return w;
+}
+function v31UI(){
+  const on = v31Use();
+  document.querySelectorAll('.v31Seg').forEach(w => { w.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'v31') === on)));
+    w.querySelector('.note').textContent = on ? 'Signature V31 sur les 2 dernières secondes de chaque vidéo et de chaque film, sans durée ajoutée ; le générique actuel n’est pas joué.' : 'Le générique actuel est gardé. La V31 reste à essayer.'; });
+  const box = $('v31Box'); if (box) box.querySelector('.v31More').hidden = !on;
+  v31GridUI();
+}
+let v31Sel = 0, v31Busy = false, v31Pick = null;
+function v31GridUI(){
+  const g = $('v31Grid'); if (!g) return; g.textContent = '';
+  const cfg = v31Cfg(), pos = [0, 1, 2, 3, -1, 4, 5, 6, 7];
+  pos.forEach(k => {
+    const b = document.createElement('button'); b.type = 'button';
+    if (k < 0){ b.className = 'v31c mid'; b.disabled = true; if (V31.portrait){ const im = document.createElement('img'); im.src = V31.portrait.src; im.alt = ''; b.append(im); } g.append(b); return; }
+    b.className = 'v31c' + (k === v31Sel ? ' sel' : ''); b.setAttribute('aria-label', `Case ${k + 1}${cfg[k] && cfg[k].m ? ', média choisi' : ', vidéo d’origine'}`);
+    const S = V31.cases[k]; if (S && S.im){ const c = document.createElement('canvas'); c.width = 128; c.height = 128; c.getContext('2d').drawImage(S.im, S.n > 1 ? 128 * 5 : 0, S.n > 1 ? 128 * 2 : 0, 128, 128, 0, 0, 128, 128); b.append(c); }
+    const n = document.createElement('span'); n.textContent = k + 1; b.append(n);
+    b.onclick = () => { v31Sel = k; v31GridUI(); };
+    g.append(b);
+  });
+  const info = $('v31Info'); if (info){ const c = cfg[v31Sel]; info.textContent = `Case ${v31Sel + 1} : ${c && c.m ? (c.ph ? 'votre photo' : 'votre vidéo, passage de 2 s') : 'vidéo d’origine'}.`; }
+  const pk = $('v31PickBox'); if (pk) pk.hidden = !v31Pick;
+}
+function v31Save(cfg){ settings.v31c = cfg; saveSettings(); }
+function v31Move(d){ const cfg = v31Cfg().slice(), j = v31Sel + d; if (j < 0 || j > 7) return; const x = cfg[v31Sel]; cfg[v31Sel] = cfg[j]; cfg[j] = x; const c = V31.cases[v31Sel]; V31.cases[v31Sel] = V31.cases[j]; V31.cases[j] = c; v31Sel = j; v31Save(cfg); v31GridUI(); }
+async function v31Sprite(src, isPh, start){
+  const T = V31.TS, cols = 10, n = isPh ? 1 : 60, cv = document.createElement('canvas'); cv.width = isPh ? T : T * cols; cv.height = isPh ? T : T * 6; const g = cv.getContext('2d');
+  const cover = (el, w, h, x, y) => { const k = Math.max(T / w, T / h); g.drawImage(el, (w - T / k) / 2, (h - T / k) / 2, T / k, T / k, x, y, T, T); };
+  if (isPh) cover(src, src.naturalWidth, src.naturalHeight, 0, 0);
+  else { const v = src; for (let j = 0; j < n; j++){ await new Promise(r => { const ok = () => { v.removeEventListener('seeked', ok); r(); }; v.addEventListener('seeked', ok); v.currentTime = Math.min((v.duration || 2) - 0.02, start + j / V31.FPS); setTimeout(ok, 1500); });
+    cover(v, v.videoWidth, v.videoHeight, (j % cols) * T, Math.floor(j / cols) * T); const ob = $('v31Ok'); if (ob) ob.textContent = `Préparation… ${Math.round((j + 1) / n * 100)} %`; } }
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.86));
+  return { blob, n, cols };
+}
+async function v31SetCase(k, blob, n, cols, ph){
+  const id = 'v31_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  await putMedia(id, await blob.arrayBuffer(), 'image/jpeg');
+  const cfg = v31Cfg().slice(); cfg[k] = { m:id, n, cols, ph:!!ph }; v31Save(cfg);
+  const u = URL.createObjectURL(blob), im = await v31Img(u); V31.cases[k] = { im, n, cols, own:true }; v31GridUI();
+}
+function v31Build(){
+  const sb = $('sigBox'); if (!sb || $('v31Box')) return;
+  const box = document.createElement('div'); box.id = 'v31Box'; box.className = 'vid';
+  box.innerHTML = '<strong style="font-size:16px">Signature V31</strong>'
+    + '<div class="v31More" hidden><div id="v31Grid" class="v31Grid" role="group" aria-label="Les huit cases autour du portrait"></div><p class="note" id="v31Info"></p>'
+    + '<div class="actions"><button type="button" class="small" id="v31L">◀ Déplacer</button><button type="button" class="small" id="v31R">Déplacer ▶</button><span class="btn file small">Remplacer<input type="file" id="v31F" accept="image/*,video/*" aria-label="Remplacer le média de cette case"></span><button type="button" class="small" id="v31Def">Vidéo d’origine</button></div>'
+    + '<div id="v31PickBox" hidden style="display:grid;gap:8px"><video id="v31Pv" playsinline muted style="width:160px;height:160px;object-fit:cover;border-radius:10px;background:#000"></video><label class="f"><span class="row">Début du passage de 2 s <span class="count" id="cV31S"></span></span><input id="v31S" type="range" min="0" max="1" step="0.1" value="0"></label><div class="actions"><button type="button" class="small primary" id="v31Ok">Valider ce passage</button><button type="button" class="small" id="v31No">Annuler</button></div></div>'
+    + '<div class="actions"><button type="button" class="small" id="v31See">▶ Voir la signature V31</button><button type="button" class="small" id="v31All">Revenir aux 8 vidéos d’origine</button></div>'
+    + '<p class="note">Huit cases autour du portrait : touchez une case pour la choisir, puis déplacez-la ou remplacez son média (photo, ou vidéo dont vous choisissez un passage de 2 s). Vos choix restent dans ce téléphone.</p></div>';
+  sb.prepend(box); box.prepend(v31Seg()); /* dans le bloc « Signature animée » des Réglages : il le suit quand les Réglages sont réorganisés */
+  $('v31L').onclick = () => v31Move(-1); $('v31R').onclick = () => v31Move(1);
+  $('v31Def').onclick = () => { const cfg = v31Cfg().slice(); cfg[v31Sel] = { d:v31Sel }; v31Save(cfg); V31.cases[v31Sel] = V31.def[v31Sel]; v31GridUI(); };
+  $('v31All').onclick = () => { delete settings.v31c; saveSettings(); V31.cases = V31.def.slice(); v31GridUI(); toast('Les 8 vidéos d’origine sont revenues.'); };
+  $('v31F').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || v31Busy) return; await v31Load();
+    const u = URL.createObjectURL(f);
+    if (/^image\//.test(f.type)){ v31Busy = true; try { const im = await v31Img(u); if (!im) throw 0; const r = await v31Sprite(im, true); await v31SetCase(v31Sel, r.blob, 1, 1, true); toast(`Case ${v31Sel + 1} : photo en place.`); } catch(_){ toast('Cette photo n’a pas pu être lue.'); } v31Busy = false; return; }
+    const v = $('v31Pv'); v.src = u; v31Pick = { u, k:v31Sel }; v31GridUI();
+    v.onloadedmetadata = () => { const d = v.duration || 2, s = $('v31S'); s.max = Math.max(0, d - 2).toFixed(1); s.value = Math.max(0, (d - 2) / 2).toFixed(1); $('cV31S').textContent = fmtS(+s.value); v.currentTime = +s.value; };
+  });
+  $('v31S').addEventListener('input', e => { const v = $('v31Pv'); v.currentTime = +e.target.value; $('cV31S').textContent = fmtS(+e.target.value); });
+  $('v31No').onclick = () => { if (v31Pick) URL.revokeObjectURL(v31Pick.u); v31Pick = null; $('v31Pv').removeAttribute('src'); v31GridUI(); };
+  $('v31Ok').onclick = async () => { if (!v31Pick || v31Busy) return; v31Busy = true; $('v31Ok').disabled = true; toast('Préparation du passage…');
+    try { const r = await v31Sprite($('v31Pv'), false, +$('v31S').value); await v31SetCase(v31Pick.k, r.blob, r.n, r.cols, false); toast(`Case ${v31Pick.k + 1} : passage de 2 s en place.`); } catch(_){ toast('Cette vidéo n’a pas pu être préparée.'); }
+    v31Busy = false; $('v31Ok').disabled = false; $('v31Ok').textContent = 'Valider ce passage'; $('v31No').onclick(); };
+  let demo = 0;
+  $('v31See').onclick = async () => {
+    if (demo){ demo = 0; redraw(); return; } await v31Load(); stopPlay(); try { filmStop(); } catch(e){}
+    const bg = document.createElement('canvas'); bg.width = W; bg.height = H; const bx = bg.getContext('2d'); const pv = PV; PV = false; try { render(bx, sel, pages[sel]); } catch(e){ bx.fillStyle = '#333'; bx.fillRect(0, 0, W, H); } finally { PV = pv; }
+    const id = demo = Date.now(), t0 = performance.now(); $('v31See').textContent = '■ Arrêter'; v31PlayQ(); try { stage.scrollIntoView({ block:'center', behavior:'smooth' }); } catch(e){}
+    const step = () => { if (demo !== id){ $('v31See').textContent = '▶ Voir la signature V31'; return; } const u = (performance.now() - t0) / 1000; if (u >= 2.8){ demo = 0; $('v31See').textContent = '▶ Voir la signature V31'; redraw(); return; }
+      sctx.clearRect(0, 0, W, H); sctx.drawImage(bg, 0, 0); v31Draw(sctx, Math.min(u, 2)); requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
+  v31UI();
+}
+{ let tries = 0; const go = () => { try { v31Build(); } catch(e){ try { logErr('signature V31 : ' + ((e && e.message) || e), true); } catch(_){} }
+    const P = document.getElementById('shP-publier'); if (P && !P.querySelector('.v31Seg')){ const w = v31Seg(); w.id = 'v31Pub'; const hd = P.querySelector('.shHead'); if (hd) hd.after(w); else P.prepend(w); v31UI(); }
+    if ((!$('v31Box') || !document.querySelector('#shP-publier .v31Seg')) && ++tries < 200) setTimeout(go, 100); };
+  setTimeout(go, 0); if (v31Use()) v31Load(); }
 
 /* ===== Version web (Netlify) d'Instantané To Go (Atelier perso) =====
    Inséré par build_netlify_perso.py à la fin de l'index.html de la version Claude.
@@ -14701,6 +14980,7 @@ body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display
 #mcHd span{font-size:14px;opacity:.85}
 #mcList{display:grid;gap:12px}
 .mcSpqHold #spq{margin:0}.mcSpqOpen{width:100%;margin-top:8px} /* version 288 */
+.mcCov{display:grid;gap:4px;margin:0 0 8px} /* version 293 */
 .mcCard{border-radius:16px;padding:10px;background:var(--mcCard,rgba(255,255,255,.5));border:1px solid var(--mcLine,rgba(255,255,255,.85));box-shadow:0 3px 8px rgba(22,73,107,.12)}
 #mcMenu{position:fixed;inset:0;z-index:60;display:grid;place-items:end center;background:rgba(0,0,0,.35);padding:0 12px calc(var(--tb,84px) + 18px)}
 #mcMenu[hidden]{display:none!important}

@@ -43,7 +43,11 @@ def build(src_dir, out_dir):
             f'<meta name="apple-mobile-web-app-title" content="{NOM}">'
             '<meta name="apple-mobile-web-app-status-bar-style" content="default">'
             f'<meta name="theme-color" content="{FOND}">')
-    s = rep(s, '<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">', head)
+    vp = '<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">'
+    vp2 = '<meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">'  # forme servie par Claude depuis décembre 2026
+    if s.count(vp) != 1 and s.count(vp2) == 1:
+        head = head.replace(vp, vp2); vp = vp2
+    s = rep(s, vp, head)
 
     # 1. Article source et génération
     s = rep(s, 'Claude n’utilise que ces faits.', 'Votre IA n’utilisera que ces faits.')
@@ -120,6 +124,11 @@ def build(src_dir, out_dir):
         shutil.rmtree(os.path.join(out_dir, 'exemple'))
     if os.path.isdir(os.path.join(src_dir, 'exemple')):
         shutil.copytree(os.path.join(src_dir, 'exemple'), os.path.join(out_dir, 'exemple'))
+    # signature de fin V31 : huit cases, portrait, bruitage Q (version 293, 14 décembre 2026)
+    if os.path.isdir(os.path.join(out_dir, 'signature')):
+        shutil.rmtree(os.path.join(out_dir, 'signature'))
+    if os.path.isdir(os.path.join(src_dir, 'signature')):
+        shutil.copytree(os.path.join(src_dir, 'signature'), os.path.join(out_dir, 'signature'))
 
     manifest = {
         'name': NOM, 'short_name': 'To Go', 'lang': 'fr',

@@ -89,6 +89,9 @@ def ajouter(out_dir, nom):
     acc = os.path.join(out_dir, 'accueil')
     if os.path.isdir(acc):
         local += ['accueil/' + f for f in sorted(os.listdir(acc)) if not f.startswith('.')]
+    sig = os.path.join(out_dir, 'signature')  # signature de fin V31 du perso (14 décembre 2026)
+    if os.path.isdir(sig):
+        local += ['signature/' + f for f in sorted(os.listdir(sig)) if not f.startswith('.')]
     fonts = sorted(set(re.findall(r'https://fonts\.googleapis\.com/css2\?[^"\'\s)]+', s)))
     ext = [JSZIP] if JSZIP in s else []
     h = hashlib.sha256()
