@@ -1544,7 +1544,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 295</p>
+      <p class="ver">Atelier Instantané · version 296</p>
     </div>
   </div>
 </div>
@@ -13442,11 +13442,12 @@ function ovTxSave(m){ const c = ovTxCfg(); settings.ovTx = { m:m || c.m, a:$('ov
    La voix entre dans le même mélange pour l'aperçu et pour le MP4 ; l'ambiance des vignettes (sauf interviews) descend sous le commentaire. ===== */
 FIELDS.push('vo');
 const VX = { mid:'', buf:null, url:'', load:null };
-const VX_ST0 = { al:'c', bg:'#000000', fg:'#ffffff', sq:false };
+const VX_ST0 = { al:'c', bg:'#000000', fg:'#ffffff', sq:false, sz:100, ang:0 };
 const vxP = () => pages[0];
 const vxVo = () => { const p = vxP(); return p && p.vo && p.vo.mid ? p.vo : null; };
 function vxOn(){ try { return story() && montOn() && pages.length >= 2 && !!vxVo(); } catch(e){ return false; } }
-function vxSt(){ const c = settings.vxSt || {}, ok = v => /^#[0-9a-f]{6}$/i.test(v || ''); return { al:['g', 'c', 'd'].includes(c.al) ? c.al : 'c', bg:ok(c.bg) ? c.bg : VX_ST0.bg, fg:ok(c.fg) ? c.fg : VX_ST0.fg, sq:!!c.sq }; }
+function vxSt(){ const c = settings.vxSt || {}, ok = v => /^#[0-9a-f]{6}$/i.test(v || ''); const sz = Math.max(60, Math.min(160, +c.sz || 100)), ang = Math.max(-8, Math.min(8, +c.ang || 0));
+  return { al:['g', 'c', 'd'].includes(c.al) ? c.al : 'c', bg:ok(c.bg) ? c.bg : VX_ST0.bg, fg:ok(c.fg) ? c.fg : VX_ST0.fg, sq:!!c.sq, sz, ang }; }
 const vxNum = v => String(Math.round(v * 10) / 10).replace('.', ',');
 function vxTc(t){ t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1).replace('.', ','); }
 async function vxDecode(ab){ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; const oc = new OAC(2, 48000, 48000); return await new Promise((ok, ko) => { const r = oc.decodeAudioData(ab, ok, ko); if (r && r.then) r.then(ok, ko); }); }
@@ -13474,13 +13475,14 @@ function vxMixIn(L, R, SR, opt){
 }
 { const k0 = montMixKey; montMixKey = function(s){ const vo = vxOn() ? vxVo() : null; return k0.apply(this, arguments) + (vo ? `|vo:${vo.mid}:${vo.at}:${vo.vol}:${vo.amb}` : ''); }; }
 /* ---------- sous-titres en bandeaux : groupes de deux lignes au plus, un bandeau par ligne ---------- */
-const VX_SIZE = 52, VX_GRP = new Map();
-function vxFont(){ return `700 ${VX_SIZE}px ${OVF}`; }
+const VX_GRP = new Map();
+function vxSize(){ return Math.round(52 * vxSt().sz / 100); } /* version 296 : taille réglable, 100 % = 52 px */
+function vxFont(){ return `700 ${vxSize()}px ${OVF}`; }
 function vxMaxW(){ const Z = zoneX(); return Math.round((Z.r - Z.l) * 0.9); }
 function vxWrap(t, maxw){ mx.font = vxFont(); const words = String(t).trim().split(/\s+/), out = []; let cur = '';
   words.forEach(w => { const x = cur ? cur + ' ' + w : w; if (cur && mx.measureText(x).width > maxw){ out.push(cur); cur = w; } else cur = x; }); if (cur) out.push(cur); return out; }
 function vxGroups(){ const vo = vxVo(); if (!vo || !Array.isArray(vo.subs) || !vo.subs.length) return [];
-  const key = JSON.stringify(vo.subs) + '|' + vxMaxW(); if (VX_GRP.has(key)) return VX_GRP.get(key);
+  const key = JSON.stringify(vo.subs) + '|' + vxMaxW() + '|' + vxSize(); if (VX_GRP.has(key)) return VX_GRP.get(key);
   const out = []; vo.subs.forEach(s => { const lines = vxWrap(s.t, vxMaxW()); if (lines.length <= 2){ out.push({ a:s.a, b:s.b, lines }); return; }
     const gs = []; for (let i = 0; i < lines.length; i += 2) gs.push(lines.slice(i, i + 2)); const tot = gs.reduce((n, g) => n + g.join(' ').length, 0) || 1; let a = s.a;
     gs.forEach((g, i) => { const b = i === gs.length - 1 ? s.b : a + (s.b - s.a) * g.join(' ').length / tot; out.push({ a, b, lines:g }); a = b; }); });
@@ -13498,13 +13500,15 @@ function vxGBottom(ctx, slides, g, at){ /* une seule position par groupe : la pl
 function vxSubDraw(ctx, slides, t){
   if (!slides || !slides.mont || !vxOn()) return; const vo = vxVo(), u = t - (+vo.at || 0); if (u < 0) return;
   const g = vxGroups().find(x => u >= x.a && u < x.b); if (!g) return; const a = Math.min(1, (u - g.a) / 0.06, (g.b - u) / 0.06); if (a <= 0) return;
-  const S = vxSt(), Z = zoneX(), bh = Math.round(VX_SIZE * 1.42), gap = Math.round(VX_SIZE * 0.18), pad = Math.round(VX_SIZE * 0.42), r = S.sq ? 0 : Math.round(bh / 2 * 0.4);
-  const bottom = vxGBottom(ctx, slides, g, +vo.at || 0), n = g.lines.length;
+  const S = vxSt(), Z = zoneX(), SZ = vxSize(), bh = Math.round(SZ * 1.42), gap = Math.round(SZ * 0.18), pad = Math.round(SZ * 0.42), r = S.sq ? 0 : Math.round(bh / 2 * 0.4);
+  let bottom = vxGBottom(ctx, slides, g, +vo.at || 0); const n = g.lines.length;
   ctx.save(); ctx.globalAlpha *= a; ctx.font = vxFont(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  if (S.ang){ const ws = g.lines.map(l => ctx.measureText(l).width + pad * 2), mw = Math.max(...ws); bottom -= Math.ceil(mw / 2 * Math.sin(Math.abs(S.ang) * Math.PI / 180)) + 2; /* coins relevés : jamais sur le titre ni le synthé */ const cx = S.al === 'g' ? Z.l + 24 + mw / 2 : S.al === 'd' ? Z.r - 24 - mw / 2 : Z.cx, cy = bottom - (n * bh + (n - 1) * gap) / 2;
+    ctx.translate(cx, cy); ctx.rotate(S.ang * Math.PI / 180); ctx.translate(-cx, -cy); } /* version 296 : inclinaison du bloc autour de son centre */
   g.lines.forEach((ln, i) => { const tw = ctx.measureText(ln).width, w = Math.round(tw + pad * 2), y = bottom - (n - i) * bh - (n - 1 - i) * gap;
     const x = S.al === 'g' ? Z.l + 24 : S.al === 'd' ? Z.r - 24 - w : Math.round(Z.cx - w / 2);
     ctx.save(); ctx.globalAlpha *= 0.82; ctx.fillStyle = S.bg; ctx.beginPath(); if (r && ctx.roundRect) ctx.roundRect(x, y, w, bh, r); else ctx.rect(x, y, w, bh); ctx.fill(); ctx.restore();
-    ctx.fillStyle = S.fg; ctx.fillText(ln, x + pad, y + bh / 2 + Math.round(VX_SIZE * 0.04)); });
+    ctx.fillStyle = S.fg; ctx.fillText(ln, x + pad, y + bh / 2 + Math.round(SZ * 0.04)); });
   ctx.restore();
 }
 { const fd = filmDraw; filmDraw = function(ctx, slides, t){ fd.apply(this, arguments); try { vxSubDraw(ctx, slides, t); } catch(e){} }; }
@@ -13545,7 +13549,9 @@ function vxInfo(){
             <div class="seg" id="vxAl" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" data-v="g">Gauche</button><button type="button" data-v="c">Centre</button><button type="button" data-v="d">Droite</button></div>
             <div class="seg" id="vxSq" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-v="0">Coins arrondis</button><button type="button" data-v="1">Coins carrés</button></div>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><label class="f">Couleur du fond<input id="vxBg" type="color" style="width:100%;min-width:0;box-sizing:border-box;height:44px;padding:2px"></label><label class="f">Couleur du texte<input id="vxFg" type="color" style="width:100%;min-width:0;box-sizing:border-box;height:44px;padding:2px"></label></div>
-            <div class="actions"><button id="vxInv" class="small" type="button">Inverser noir et blanc</button><button id="vxStD" class="small" type="button">Style par défaut</button></div>
+            <label class="f"><span class="row">Taille des sous-titres <span class="count" id="cVxSz"></span></span><input id="vxSz" type="range" min="60" max="160" step="5"></label>
+            <label class="f"><span class="row">Inclinaison <span class="count" id="cVxAng"></span></span><input id="vxAng" type="range" min="-8" max="8" step="0.5"></label>
+            <div class="actions"><button id="vxInv" class="small" type="button">Inverser noir et blanc</button><button id="vxAng0" class="small" type="button">Remettre droit</button><button id="vxStD" class="small" type="button">Style par défaut</button></div>
           </div>
         </div>
       </div>
@@ -13571,6 +13577,8 @@ function vxUI(){
   $('vxWarn').hidden = !w.length; $('vxWarn').innerHTML = w.join('<br>');
   const n = (vo.subs || []).length; $('vxSubInfo').textContent = n ? `${n} sous-titre${n > 1 ? 's' : ''} lié${n > 1 ? 's' : ''} à la voix off, du ${vxTc(vo.subs[0].a)} au ${vxTc(vo.subs[n - 1].b)} du MP3.` : 'Aucun sous-titre pour cette voix off.';
   const S = vxSt(); $('vxAl').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.al))); $('vxSq').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.sq ? '1' : '0'))));
+  if (document.activeElement !== $('vxSz')) $('vxSz').value = String(S.sz); $('cVxSz').textContent = S.sz + ' %';
+  if (document.activeElement !== $('vxAng')) $('vxAng').value = String(S.ang); $('cVxAng').textContent = !S.ang ? 'droit' : (S.ang < 0 ? 'à gauche, ' : 'à droite, ') + vxNum(Math.abs(S.ang)) + '°';
   if (document.activeElement !== $('vxBg')) $('vxBg').value = S.bg; if (document.activeElement !== $('vxFg')) $('vxFg').value = S.fg;
 }
 function vxSet(fn){ const p = vxP(); if (!p || !p.vo) return; fn(p.vo); try { scheduleSave(); } catch(e){} vxUI(); redraw(); }
@@ -13608,6 +13616,9 @@ $('vxAl').addEventListener('click', e => { const b = e.target.closest('button');
 $('vxSq').addEventListener('click', e => { const b = e.target.closest('button'); if (b) vxStSet(s => { s.sq = b.dataset.v === '1'; }); });
 $('vxBg').addEventListener('input', e => vxStSet(s => { s.bg = e.target.value; }));
 $('vxFg').addEventListener('input', e => vxStSet(s => { s.fg = e.target.value; }));
+$('vxSz').addEventListener('input', e => vxStSet(s => { s.sz = +e.target.value; }));
+$('vxAng').addEventListener('input', e => vxStSet(s => { s.ang = +e.target.value; }));
+$('vxAng0').onclick = () => vxStSet(s => { s.ang = 0; });
 $('vxInv').onclick = () => vxStSet(s => { const b = s.bg; s.bg = s.fg; s.fg = b; });
 $('vxStD').onclick = () => vxStSet(s => { Object.assign(s, VX_ST0); });
 { const fi = filmInfo; filmInfo = function(){ const r = fi.apply(this, arguments); try { vxUI(); } catch(e){} return r; }; }
