@@ -1339,7 +1339,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.10</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.11</p>
     </div>
   </div>
 </div>
@@ -4767,6 +4767,7 @@ function fbFx(ctx, fx, bw, bh, c, seed, band){
 function fbDraw(ctx, p, t, k){
   const L = fbList(p); if (p && p.fbOff){ FB_BOX.length = 0; return; } if (!L.length || !(k > 0)) return; const cols = fbCols(), still = !(t >= 0);
   L.forEach((b, i) => {
+    if (b.tm){ fbtDraw(ctx, b, i, still ? -1 : t, k, cols); return; } /* version 11.11 : bande placée dans le temps */
     const txt = String(b.t || '').trim(); FB_BOX[i] = null; if (!txt) return;
     const size = Math.round(54 * (+b.s || 100) / 100), c = fbColOf(b, cols), ang = (+b.a || 0) * Math.PI / 180;
     ctx.save();
@@ -6546,6 +6547,7 @@ async function vbFilmAudio(vids, total, opt){
     any = true;
   }
   if (!any) return null;
+  try { fbtPcmHook(L, R, SR, opt); } catch(e){} /* bandes libres : bruitages mélangés avant l’encodage */
   if (opt && opt.raw) return { L, R, sr:SR }; /* version 9.34 : son mélangé pour l’aperçu du montage */
   const ecfg = await pickAudioEnc(SR, CH); if (!ecfg) return null;
   const out = []; let meta = null, fail = null;
@@ -11666,6 +11668,343 @@ function plansUI(force){
   plShown = true;
 }
 let rlT = 0; function relayout(){ clearTimeout(rlT); rlT = setTimeout(() => { try { dispatchEvent(new Event('resize')); } catch(e){} }, 0); }
+/* ===== bandes libres placées dans le temps (version 11.11) =====
+   Une bande « placée dans le temps » (b.tm) est rattachée au passage du plan qu'elle commente : b.pk = identifiant du plan (p.uid),
+   b.ps = moment du fichier d'origine (vidéo) ou temps écoulé depuis le début du plan (photo), b.dd = durée, entrée et sortie comprises.
+   Le repère dans le film n'est jamais enregistré : il se recalcule à chaque lecture et à l'export. Les autres bandes gardent leur comportement. */
+FIELDS.push('uid');
+{ const fs0 = filmSwap; filmSwap = function(a, b){ const A = pages[a], B = pages[b], ua = A && A.uid, ub = B && B.uid; fs0.apply(this, arguments); if (A && B && A.uid === ua && B.uid === ub){ A.uid = ub; B.uid = ua; } }; } /* l'identifiant suit le média quand on déplace un plan */
+const fbtSig = p => (p && p.blob && p.blob.size) || 0; /* média remplacé : le passage n'existe plus */
+const FBT_AIN = { aucune:{ n:'Aucune (apparition directe)', d:0 }, zoom:{ n:'Zoom depuis le fond', d:.20 }, pop:{ n:'Pose avec rebond', d:.14 }, volet:{ n:'Volet de gauche à droite', d:.18 }, mach:{ n:'Machine à écrire', d:.36 }, fondu:{ n:'Fondu', d:.18 } };
+const FBT_AOUT = { aucune:{ n:'Aucune (disparition d’un coup)', d:0 }, recul:{ n:'Recul vers le fond', d:.12 }, glisse:{ n:'Glissé sur le côté', d:.12 }, ferme:{ n:'Volet qui se referme', d:.12 }, fondu:{ n:'Fondu court', d:.12 } };
+const FBT_SIN = { none:'Aucun son', whoosh:'Whoosh court et doux', bref:'Souffle bref', pop:'Pop feutré', papier:'Froissement léger', tac:'Trois tac' };
+const FBT_SOUT = { none:'Aucun son', souffle:'Souffle court et doux', chuint:'Chuintement discret', papsec:'Papier plus sec' };
+const FBT_PRE = [
+  { n:'Zoom profondeur', iA:'zoom', iK:'whoosh', oA:'recul', oK:'souffle' },
+  { n:'Zoom puis glissé', iA:'zoom', iK:'whoosh', oA:'glisse', oK:'chuint' },
+  { n:'Pop puis coupe', iA:'pop', iK:'pop', oA:'aucune', oK:'none' },
+  { n:'Volet papier', iA:'volet', iK:'papier', oA:'ferme', oK:'papsec' },
+  { n:'Machine à écrire', iA:'mach', iK:'tac', oA:'fondu', oK:'none' },
+  { n:'Fondu sobre', iA:'fondu', iK:'none', oA:'fondu', oK:'none' }
+];
+const FBT_MIN = 1;
+function fbtFx(b){ const P = FBT_PRE[0]; if (!b.fx) b.fx = { pre:0, iA:P.iA, iK:P.iK, iS:false, oA:P.oA, oK:P.oK, oS:false }; return b.fx; }
+function fbtUid(p){ if (!p) return ''; if (!p.uid) p.uid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); return p.uid; }
+const fbtNum = v => String(Math.round(v * 10) / 10).replace('.', ',');
+function fbtTc(t){ t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1).replace('.', ','); }
+/* contexte : film (slides) ou vidéo seule de la story */
+function fbtCtx(slides){
+  if (slides) return { slides };
+  const p = pages[0]; if (!story() || !p) return null;
+  if (montOn() && pages.length >= 2) return { slides:filmSlides() };
+  if (isVid(p.img)) return { single:p };
+  if ((pages.length > 1 && !p.split) || soloOn()) return { slides:filmSlides() };
+  return null;
+}
+const fbtIsV = sl => !!sl && !!sl.p && !sl.seq && isVid(sl.p.img);
+/* fenêtre de la bande dans le film : a (début), d (durée réelle), k (plan), off (écart depuis le début du plan) ; st : ok, replacer */
+function fbtWin(b, C){
+  if (!b || !b.tm || !C) return null; const D0 = Math.max(FBT_MIN, +b.dd || 4);
+  if (C.single){ const p = C.single, v0 = p.vStart || 0, len = p.vDur || 0, off = (+b.ps || 0) - v0;
+    if ((b.pv && fbtSig(p) && b.pv !== fbtSig(p)) || off < 0 || off > len - FBT_MIN) return { st:'replacer', k:0 };
+    return { st:'ok', a:off, d:Math.min(D0, len - off), D0, k:0, off }; }
+  const S = C.slides; if (!S) return null; const n = S.filter(x => !x.credits).length;
+  const k = S.findIndex(x => x.p && !x.credits && (x.p.uid ? x.p.uid === b.pk : false)); if (k < 0) return { st:'replacer', k:-1 };
+  if (b.pv && fbtSig(S[k].p) && b.pv !== fbtSig(S[k].p)) return { st:'replacer', k };
+  const sl = S[k], v = fbtIsV(sl), off = v ? (+b.ps || 0) - (sl.p.vStart || 0) : (+b.ps || 0);
+  const nx = S[k + 1], end = nx ? nx.start : sl.start + sl.dur, usable = end - sl.start; /* jamais sur le plan suivant, ni sur son fondu */
+  if (off < 0 || off > usable - FBT_MIN) return { st:'replacer', k };
+  return { st:'ok', a:sl.start + off, d:Math.min(D0, usable - off), D0, k, off, n };
+}
+function fbtTimes(b, d){ const x = fbtFx(b); let ti = FBT_AIN[x.iA] ? FBT_AIN[x.iA].d : 0, to = FBT_AOUT[x.oA] ? FBT_AOUT[x.oA].d : 0;
+  const k = ti + to > 0.3 * d ? 0.3 * d / (ti + to) : 1; return { ti:ti * k, to:to * k }; } /* durée courte : la lecture passe avant l'effet */
+const fbtCl = v => Math.max(0, Math.min(1, v)), fbtZin = u => 1 + 13 * Math.pow(1 - u, 1.25), fbtZout = u => 1 + 7 * Math.pow(u, 1.5);
+const fbtBack = u => { const c1 = 2.0, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+function fbtState(b, u, d){
+  if (u < 0 || u >= d) return null; const x = fbtFx(b), { ti, to } = fbtTimes(b, d), s = { a:1, sc:1, dxq:0, clipL:1, ch:-1 };
+  if (ti > 0 && u < ti){ const q = u / ti;
+    if (x.iA === 'zoom'){ s.sc = 1 / fbtZin(q); s.a = fbtCl(q * 4); } else if (x.iA === 'pop'){ s.sc = Math.max(0, fbtBack(q)); s.a = fbtCl(q * 5); }
+    else if (x.iA === 'volet') s.clipL = 1 - Math.pow(1 - q, 3); else if (x.iA === 'mach') s.ch = q; else s.a = q; }
+  const v = u - (d - to);
+  if (to > 0 && v >= 0){ const q = v / to;
+    if (x.oA === 'recul'){ s.sc *= 1 / fbtZout(q); s.a *= 1 - q * q; } else if (x.oA === 'glisse') s.dxq = q * q;
+    else if (x.oA === 'ferme') s.clipL = Math.min(s.clipL, 1 - q * q); else s.a *= 1 - q; }
+  return s;
+}
+let FBT_C = null; /* contexte du dessin en cours (fbFilm), null pour la vidéo seule */
+function fbtGeo(ctx, b, i){ const txt = String(b.t || '').trim(), size = Math.round(54 * (+b.s || 100) / 100); ctx.font = f(700, size);
+  const tw = ctx.measureText(txt).width, bw = Math.round(tw + size * 0.84), bh = Math.round(size * 1.29);
+  return { txt, size, tw, bw, bh, cx:b.x == null ? W / 2 : +b.x, cy:b.y == null ? Math.round(H * 0.32) + i * 110 : +b.y, ang:(+b.a || 0) * Math.PI / 180 }; }
+function fbtDraw(ctx, b, i, t, k, cols){
+  const G = fbtGeo(ctx, b, i); FB_BOX[i] = null; if (!G.txt) return; let s = { a:1, sc:1, dxq:0, clipL:1, ch:-1 };
+  if (t < 0){ const C = fbtCtxUI(); if (C){ const w = fbtWin(b, C); if (!w || w.st !== 'ok') return; } } /* aperçu fixe : une bande à replacer n'est montrée sur aucune image */
+  if (t >= 0){ const C = FBT_C || (isVid(pages[0].img) && !(montOn() && pages.length >= 2) ? { single:pages[0] } : null); if (!C) return; const w = fbtWin(b, C); if (!w || w.st !== 'ok') return; s = fbtState(b, t - w.a, w.d); if (!s) return; }
+  FB_BOX[i] = { cx:G.cx, cy:G.cy, w:G.bw, h:G.bh, a:G.ang };
+  const c = fbColOf(b, cols), dx = s.dxq ? s.dxq * (W - G.cx + G.bw / 2 + 12) : 0;
+  ctx.save();
+  try {
+    ctx.globalAlpha *= fbtCl(k * s.a); ctx.translate(G.cx + dx, G.cy); if (G.ang) ctx.rotate(G.ang); if (s.sc !== 1) ctx.scale(s.sc, s.sc);
+    if (s.clipL < 1){ ctx.beginPath(); ctx.rect(-G.bw / 2 - 4, -G.bh / 2 - 4, (G.bw + 8) * s.clipL, G.bh + 8); ctx.clip(); }
+    ctx.fillStyle = c.bg; rBand(ctx, -G.bw / 2, -G.bh / 2, G.bw, G.bh); ctx.font = f(700, G.size); ctx.fillStyle = c.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(s.ch >= 0 ? G.txt.slice(0, Math.ceil(G.txt.length * s.ch)) : G.txt, -G.tw / 2, Math.round(G.size * 0.04));
+  } finally { ctx.restore(); }
+}
+/* ---------- bruitages : fabriqués dans l'outil, sans fichier son ---------- */
+const FBT_SR = 48000, FBT_PEAK = { whoosh:.12, souffle:.09, bref:.13, chuint:.07, pop:.20, papier:.12, papsec:.13, tac:.16 }, FBT_BUF = new Map();
+function fbtRnd(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function fbtCurve(n, fn){ const c = new Float32Array(n); for (let i = 0; i < n; i++) c[i] = fn(i / (n - 1)); return c; }
+function fbtSpeed(z, n){ const s = fbtCurve(n + 1, u => 1 / z(u)), d = new Float32Array(n); let m = 0; for (let i = 0; i < n; i++){ d[i] = Math.abs(s[i + 1] - s[i]); m = Math.max(m, d[i]); } for (let i = 0; i < n; i++) d[i] /= m || 1; return d; }
+const fbtSndLen = (kind, ti) => kind === 'pop' ? .09 : kind === 'bref' ? ti * .6 : ti;
+const fbtInAt = (kind, ti) => kind === 'pop' ? Math.max(0, ti - .004) : kind === 'bref' ? ti * .4 : 0;
+async function fbtSynth(kind, dur){
+  dur = Math.max(.03, Math.round(dur * 1000) / 1000); const key = kind + '|' + dur; if (FBT_BUF.has(key)) return FBT_BUF.get(key);
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return null; const SR = FBT_SR, len = Math.ceil((dur + 0.12) * SR), oc = new OAC(1, len, SR);
+  const nb = oc.createBuffer(1, len, SR), nd = nb.getChannelData(0), R = fbtRnd(kind.length * 977 + 3); for (let i = 0; i < len; i++) nd[i] = R() * 2 - 1;
+  const noise = () => { const s = oc.createBufferSource(); s.buffer = nb; return s; }, N = 96, out = oc.createGain(); out.connect(oc.destination);
+  const env = (g, c, d) => g.gain.setValueCurveAtTime(c, 0, d);
+  if (kind === 'whoosh' || kind === 'souffle' || kind === 'bref' || kind === 'chuint'){
+    const src = noise(), bp = oc.createBiquadFilter(), lp = oc.createBiquadFilter(), g = oc.createGain(); bp.type = 'bandpass'; bp.Q.value = .8; lp.type = 'lowpass'; lp.frequency.value = 5200; let e, fq;
+    const at = (sp, u) => sp[Math.min(N - 1, Math.round(u * (N - 1)))];
+    if (kind === 'whoosh'){ const sp = fbtSpeed(fbtZin, N); e = fbtCurve(N, u => u >= .985 ? 0 : Math.pow(at(sp, u), .8)); fq = fbtCurve(N, u => 350 + 2050 * at(sp, u)); }
+    else if (kind === 'souffle'){ const sp = fbtSpeed(fbtZout, N); e = fbtCurve(N, u => u >= .985 ? 0 : Math.pow(at(sp, u), .8) * Math.min(1, (1 - u) * 6)); fq = fbtCurve(N, u => 1500 - 1000 * u); }
+    else if (kind === 'bref'){ e = fbtCurve(N, u => u >= .985 ? 0 : Math.pow(u, 1.5)); fq = fbtCurve(N, u => 600 + 1300 * u); }
+    else { bp.type = 'highpass'; bp.Q.value = .5; lp.frequency.value = 8500; e = fbtCurve(N, u => u >= .985 ? 0 : Math.pow(u, .9) * Math.pow(1 - u, .25)); fq = fbtCurve(N, u => 3200 + 800 * u); }
+    bp.frequency.setValueCurveAtTime(fq, 0, dur); env(g, e, dur); src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(out); src.start(0); src.stop(dur);
+  } else if (kind === 'papier' || kind === 'papsec'){
+    const src = noise(), bp = oc.createBiquadFilter(), g = oc.createGain(), R2 = fbtRnd(kind === 'papier' ? 11 : 29), sec = kind === 'papsec';
+    bp.type = 'bandpass'; bp.frequency.value = sec ? 4200 : 2800; bp.Q.value = sec ? 1.2 : .7; const n = Math.max(24, Math.round(dur * (sec ? 260 : 420)));
+    env(g, fbtCurve(n, u => u >= .985 ? 0 : (sec ? Math.pow(u, .3) * Math.pow(1 - u, .4) : Math.pow(Math.sin(Math.PI * Math.min(u * 1.05, 1)), .5)) * (.2 + .8 * Math.pow(R2(), sec ? 5 : 3))), dur);
+    src.connect(bp); bp.connect(g); g.connect(out); src.start(0); src.stop(dur);
+  } else if (kind === 'pop'){
+    const o = oc.createOscillator(), g = oc.createGain(), lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+    o.type = 'sine'; o.frequency.setValueAtTime(240, 0); o.frequency.exponentialRampToValueAtTime(115, .06);
+    g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, .003); g.gain.exponentialRampToValueAtTime(.001, .08); o.connect(lp); lp.connect(g); g.connect(out); o.start(0); o.stop(.09);
+  } else if (kind === 'tac'){
+    for (let k = 0; k < 3; k++){ const t = k * dur / 3, s = noise(), bp = oc.createBiquadFilter(), g = oc.createGain(), o = oc.createOscillator(), g2 = oc.createGain();
+      bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 3; g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .001); g.gain.exponentialRampToValueAtTime(.001, t + .012);
+      o.frequency.value = 1600; g2.gain.setValueAtTime(0, 0); g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(.35, t + .001); g2.gain.exponentialRampToValueAtTime(.001, t + .02);
+      s.connect(bp); bp.connect(g); g.connect(out); o.connect(g2); g2.connect(out); s.start(t); s.stop(t + .03); o.start(t); o.stop(t + .03); }
+  } else return null;
+  const buf = await oc.startRendering(), dd = buf.getChannelData(0); let m = 0; for (let i = 0; i < dd.length; i++) m = Math.max(m, Math.abs(dd[i]));
+  const kk = m ? FBT_PEAK[kind] / m : 0; for (let i = 0; i < dd.length; i++) dd[i] *= kk;
+  FBT_BUF.set(key, buf); return buf;
+}
+/* événements sonores du film : début, type, durée */
+function fbtEvents(C){
+  const p = pages[0], ev = []; if (!p || p.fbOff || !C) return ev;
+  fbList(p).forEach((b, i) => { if (!b.tm || !String(b.t || '').trim()) return; const w = fbtWin(b, C); if (!w || w.st !== 'ok') return; const x = fbtFx(b), { ti, to } = fbtTimes(b, w.d);
+    if (x.iS && x.iK !== 'none' && ti > 0) ev.push({ at:w.a + fbtInAt(x.iK, ti), kind:x.iK, dur:fbtSndLen(x.iK, ti), i });
+    if (x.oS && x.oK !== 'none' && to > 0) ev.push({ at:w.a + w.d - to, kind:x.oK, dur:to, i }); });
+  return ev;
+}
+function fbtPrep(){ try { const C = fbtCtxUI(); fbtEvents(C).forEach(e => { fbtSynth(e.kind, e.dur).catch(() => {}); }); } catch(e){} }
+/* ---------- aperçu : le bruitage part quand la lecture franchit son début (jamais rejoué après un saut) ---------- */
+let FBT_AC = null, FBT_LAST = null, FBT_LIVE = [];
+function fbtAc(){ try { if (!FBT_AC){ const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; FBT_AC = new AC(); } if (FBT_AC.state === 'suspended') FBT_AC.resume(); } catch(e){} return FBT_AC; }
+document.addEventListener('pointerdown', () => { if (FBT_AC || (pages[0] && fbList(pages[0]).some(b => b.tm))) fbtAc(); }, true); /* iPhone : le son se déverrouille au toucher */
+const FBT_LOG = [];
+function fbtPlayBuf(buf, off, tag){ FBT_LOG.push({ tag:tag || '', off:+(off || 0).toFixed(3), at:Math.round(performance.now()) }); if (FBT_LOG.length > 30) FBT_LOG.shift(); const ac = fbtAc(); if (!ac || !buf) return; try { const s = ac.createBufferSource(); s.buffer = buf; s.connect(ac.destination); s.start(0, Math.max(0, off || 0)); FBT_LIVE.push(s); if (FBT_LIVE.length > 12) FBT_LIVE.shift(); } catch(e){} }
+function fbtStopSnd(){ FBT_LIVE.forEach(s => { try { s.stop(); } catch(e){} }); FBT_LIVE = []; }
+function fbtTick(t, C, live){
+  if (!live){ if (FBT_LAST !== null){ FBT_LAST = null; fbtStopSnd(); } return; }
+  if (FBT_LAST === null || t < FBT_LAST - 0.05 || t - FBT_LAST > 0.4){ fbtStopSnd(); FBT_LAST = t - 0.02; }
+  if (previewSound) fbtEvents(C).forEach(e => { if (e.at > FBT_LAST && e.at <= t){ const k = e.kind + '|' + Math.round(Math.max(.03, e.dur) * 1000) / 1000; const b = FBT_BUF.get(k); if (b) fbtPlayBuf(b, t - e.at, e.kind + '@' + e.at.toFixed(2)); else fbtSynth(e.kind, e.dur).catch(() => {}); } });
+  FBT_LAST = t;
+}
+{ const ff = fbFilm; fbFilm = function(ctx, slides, t){ FBT_C = { slides }; try { ff.apply(this, arguments); } finally { FBT_C = null; } try { fbtTick(t, { slides }, slides === filmSlidesLive && !!filmRun && !filmHeld); } catch(e){} }; }
+{ const dv = drawVideoFrame; drawVideoFrame = function(ctx, idx, p, L, t){ dv.apply(this, arguments); try { if (idx === 0 && story() && !(montOn() && pages.length >= 2)) fbtTick(t !== undefined ? t : (p && p.img ? p.img.currentTime - (p.vStart || 0) : -1), { single:pages[0] }, !!playing && !recording && t === undefined); } catch(e){} }; }
+/* ---------- export : les bruitages sont ajoutés au son du fichier exporté (comme la signature V31) ---------- */
+async function fbtMix(blob, C, sheet){
+  let evs = []; try { evs = fbtEvents(C); } catch(e){ evs = []; } if (!evs.length || !blob) return blob;
+  try {
+    if (!(window.AudioEncoder && window.AudioData && window.OfflineAudioContext)) throw 'audio';
+    if (sheet && sheet.set) sheet.set('Bandes libres : ajout des bruitages…', 0.99);
+    const d = await demuxFile(blob); if (!d.samples.length) throw 'vide';
+    const ts = d.samples[0].timescale, last = d.samples[d.samples.length - 1], total = (last.cts + last.duration) / ts;
+    const SR = 48000, CH = 2, len = Math.ceil(total * SR), Lc = new Float32Array(len), Rc = new Float32Array(len);
+    if (d.hasAudio){ const oc = new OfflineAudioContext(CH, SR, SR), ab = await oc.decodeAudioData(d.buf.slice(0)), c0 = ab.getChannelData(0), c1 = ab.numberOfChannels > 1 ? ab.getChannelData(1) : c0, n = Math.min(len, ab.length); Lc.set(c0.subarray(0, n)); Rc.set(c1.subarray(0, n)); }
+    for (const e of evs){ const b = await fbtSynth(e.kind, e.dur); if (!b) continue; const q = b.getChannelData(0), o = Math.round(e.at * SR); for (let i = 0; i < q.length && o + i < len; i++){ if (o + i < 0) continue; Lc[o + i] += q[i]; Rc[o + i] += q[i]; } }
+    for (let i = 0; i < len; i++){ if (Lc[i] > 1) Lc[i] = 1; else if (Lc[i] < -1) Lc[i] = -1; if (Rc[i] > 1) Rc[i] = 1; else if (Rc[i] < -1) Rc[i] = -1; }
+    const ecfg = await pickAudioEnc(SR, CH); if (!ecfg) throw 'enc';
+    const chunks = []; let meta = null, fail = null;
+    const enc = new AudioEncoder({ output:(c, md) => { if (!meta && md && md.decoderConfig) meta = md; chunks.push(c); }, error:e => { fail = fail || e; } });
+    enc.configure(ecfg);
+    for (let i = 0; i < len && !fail; i += 4800){ const m = Math.min(4800, len - i), data = new Float32Array(m * CH); data.set(Lc.subarray(i, i + m), 0); data.set(Rc.subarray(i, i + m), m);
+      const ad = new AudioData({ format:'f32-planar', sampleRate:SR, numberOfFrames:m, numberOfChannels:CH, timestamp:Math.round(i * 1e6 / SR), data }); enc.encode(ad); ad.close(); while (enc.encodeQueueSize > 20) await sleep0(); }
+    await enc.flush(); try { enc.close(); } catch(e){}
+    if (fail || !chunks.length) throw 'enc';
+    const target = new Mp4Muxer.ArrayBufferTarget();
+    const muxer = new Mp4Muxer.Muxer({ target, video:{ codec:'avc', width:d.codedWidth, height:d.codedHeight, frameRate:Math.round(d.fps) || 30 }, audio:{ codec:'aac', numberOfChannels:CH, sampleRate:SR }, fastStart:'in-memory' });
+    const vm = { decoderConfig:{ codec:d.codec, codedWidth:d.codedWidth, codedHeight:d.codedHeight, description:d.desc } };
+    d.samples.forEach((s, i) => { muxer.addVideoChunkRaw(new Uint8Array(d.buf, s.offset, s.size), s.is_sync ? 'key' : 'delta', Math.round(s.cts * 1e6 / ts), Math.round(s.duration * 1e6 / ts), i === 0 ? vm : undefined); });
+    addAacChunks(muxer, chunks, meta, SR, CH); muxer.finalize();
+    return new Blob([target.buffer], { type:'video/mp4' });
+  } catch(e){ try { logErr('bandes libres : bruitages non ajoutés (' + (e && e.message || e) + ')', true); } catch(_){} toast('Bandes libres : les bruitages n’ont pas pu être ajoutés, la vidéo garde son son d’origine.'); return blob; }
+}
+/* montage : les bruitages entrent dans le mélange du son avant son encodage (aucun encodage de plus, aucun décalage) ; sinon, ajout après coup */
+let FBT_EXP = null, FBT_EXP_DONE = false;
+function fbtPcmHook(L, R, SR, opt){
+  if (!FBT_EXP || (opt && opt.raw)) return; const len = L.length;
+  for (const e of FBT_EXP.evs){ const b = FBT_BUF.get(e.kind + '|' + Math.round(Math.max(.03, e.dur) * 1000) / 1000); if (!b) continue; const q = b.getChannelData(0), o = Math.round(e.at * SR);
+    for (let i = 0; i < q.length && o + i < len; i++){ if (o + i < 0) continue; const j = o + i; L[j] = Math.max(-1, Math.min(1, L[j] + q[i])); R[j] = Math.max(-1, Math.min(1, R[j] + q[i])); } }
+  FBT_EXP_DONE = true;
+}
+{ const ef = exportFilm; exportFilm = async function(sheet){
+    let C = null, evs = []; try { C = fbtCtx(filmSlides()); evs = story() ? fbtEvents(C) : []; for (const e of evs) await fbtSynth(e.kind, e.dur); } catch(e){ evs = []; }
+    FBT_EXP = evs.length ? { evs } : null; FBT_EXP_DONE = false; let b, done = false;
+    try { b = await ef.apply(this, arguments); } finally { done = FBT_EXP_DONE; FBT_EXP = null; FBT_EXP_DONE = false; }
+    return evs.length && !done ? await fbtMix(b, C, sheet) : b; }; }
+{ const ev = exportVideo; exportVideo = async function(i, sheet){ const r = await ev.apply(this, arguments); if (story() && i === 0 && r && r.blob && /mp4|mov/i.test(r.ext || 'mp4')){ const b = await fbtMix(r.blob, { single:pages[0] }, sheet); return b === r.blob ? r : Object.assign({}, r, { blob:b, ext:'mp4' }); } return r; }; }
+/* ---------- chevauchement avec le titre, un sous-titre ou le synthé : signalé, jamais corrigé à la place d'Eric ---------- */
+const FBT_BB = new WeakMap();
+function fbtBBox(cv){ if (!cv) return null; const S = cv.cv || cv; if (FBT_BB.has(S)) return FBT_BB.get(S);
+  let r = null; try { const k = 8, w = Math.ceil(S.width / k), h = Math.ceil(S.height / k), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(S, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 >= 0) r = { x0:x0 * k, y0:y0 * k, x1:(x1 + 1) * k, y1:(y1 + 1) * k }; } catch(e){}
+  FBT_BB.set(S, r); return r; }
+function fbtRect(b, i){ const G = fbtGeo(mx, b, i), c = Math.abs(Math.cos(G.ang)), s = Math.abs(Math.sin(G.ang)), hw = (G.bw * c + G.bh * s) / 2, hh = (G.bw * s + G.bh * c) / 2; return { x0:G.cx - hw, y0:G.cy - hh, x1:G.cx + hw, y1:G.cy + hh }; }
+const fbtHit = (a, r) => !!a && !!r && a.x0 < r.x1 && a.x1 > r.x0 && a.y0 < r.y1 && a.y1 > r.y0;
+let FBT_OC = null;
+function fbtSlideAt(S, t){ let k = 0; while (k < S.length - 1 && t >= S[k + 1].start) k++; return k; }
+/* on peint seul chaque élément (titre, sous-titres, synthé) sur un calque vide, puis on regarde s'il touche la bande : rien n'est déplacé */
+function fbtOverlap(b, i, w, C){
+  if (!w || w.st !== 'ok' || !C) return null; const R = fbtRect(b, i), hits = [];
+  if (!FBT_OC){ FBT_OC = document.createElement('canvas'); FBT_OC.width = W; FBT_OC.height = H; } const g = FBT_OC.getContext('2d', { willReadFrequently:true });
+  const x0 = Math.max(0, Math.floor(R.x0)), y0 = Math.max(0, Math.floor(R.y0)), ww = Math.min(W, Math.ceil(R.x1)) - x0, hh = Math.min(H, Math.ceil(R.y1)) - y0; if (ww <= 0 || hh <= 0) return null;
+  const cache = {};
+  for (let t = w.a; t <= w.a + w.d + 1e-6; t += 0.2){
+    for (const cat of ['le titre', 'un sous-titre', 'le synthé']){
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(x0, y0, ww, hh); g.save(); g.beginPath(); g.rect(x0, y0, ww, hh); g.clip();
+      try { fbtPaint(g, C, t, cat, cache); } catch(e){} g.restore();
+      const d = g.getImageData(x0, y0, ww, hh).data; let on = false; for (let q = 3; q < d.length; q += 12) if (d[q] > 40){ on = true; break; }
+      if (on){ const h = hits.find(y => y.w === cat); if (h) h.b = Math.min(w.a + w.d, t + 0.2); else hits.push({ w:cat, a:t, b:Math.min(w.a + w.d, t + 0.2) }); }
+    }
+  }
+  return hits.length ? hits : null;
+}
+/* ---------- interface : dans la fiche de la bande, sous l'inclinaison ---------- */
+{ const host = $('fbFields'), tm = document.createElement('div'); tm.id = 'fbTm'; tm.style.cssText = 'display:grid;gap:10px';
+  const o = (M, fn) => Object.keys(M).map(k => `<option value="${k}">${fn(M[k])}</option>`).join('');
+  const ad = a => a.n + (a.d ? ` (${String(a.d.toFixed(2)).replace('.', ',')} s)` : '');
+  tm.innerHTML = `<label class="check"><input id="fbTmOn" type="checkbox"> <strong>Placer dans le temps</strong></label>
+    <p class="note" id="fbTmOff" style="margin-top:-6px">Décochée : la bande garde le fonctionnement habituel (Arrivée, Arrive à, Durée à l’écran, Sortie).</p>
+    <div id="fbTmBox" style="display:grid;gap:10px" hidden>
+      <div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center"><button id="fbTmM" class="small" type="button" aria-label="Début 0,1 s plus tôt">− 0,1 s</button><button id="fbTmHere" class="small primary" type="button">⏱ Placer ici</button><button id="fbTmP" class="small" type="button" aria-label="Début 0,1 s plus tard">+ 0,1 s</button></div>
+      <div><span class="segLbl">Durée (entrée et sortie comprises)</span><div class="seg" id="fbTmDur" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button type="button" data-v="2">2 s</button><button type="button" data-v="4">4 s</button><button type="button" data-v="6">6 s</button><button type="button" data-v="L">Libre</button></div></div>
+      <label class="f" id="fbTmLw" hidden><span class="row">Durée libre <span class="count" id="cFbTmL"></span></span><input id="fbTmL" type="range" min="1" max="20" step="0.5"></label>
+      <p class="note" id="fbTmInfo" style="margin:0"></p>
+      <p class="note" id="fbTmWarn" style="margin:0;padding:8px 10px;border-radius:10px;background:#FFE7B3;color:#5a3a00;font-weight:600" hidden></p>
+      <button type="button" class="axH" id="fbFxH" aria-expanded="false"><span class="axT"><span class="axL">Effets</span><small id="fbFxS"></small></span></button>
+      <div id="fbFxB" style="display:grid;gap:10px" hidden>
+        <label class="f">Préréglage<select id="fbFxPre"><option value="-1" hidden>Personnalisé</option>${FBT_PRE.map((p, i) => `<option value="${i}">${p.n}</option>`).join('')}</select></label>
+        <div style="display:grid;gap:8px;padding:10px;border-radius:12px;background:rgba(0,0,0,.14)"><span class="segLbl">Entrée</span>
+          <label class="f">Animation<select id="fbFxIA">${o(FBT_AIN, ad)}</select></label><label class="f">Son<select id="fbFxIK">${o(FBT_SIN, n => n)}</select></label>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center"><label class="check" id="fbFxISw"><input id="fbFxIS" type="checkbox"> Activer le son d’entrée</label><button id="fbFxIP" class="small" type="button">▶ Écouter</button></div></div>
+        <div style="display:grid;gap:8px;padding:10px;border-radius:12px;background:rgba(0,0,0,.14)"><span class="segLbl">Sortie</span>
+          <label class="f">Animation<select id="fbFxOA">${o(FBT_AOUT, ad)}</select></label><label class="f">Son<select id="fbFxOK">${o(FBT_SOUT, n => n)}</select></label>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center"><label class="check" id="fbFxOSw"><input id="fbFxOS" type="checkbox"> Activer le son de sortie</label><button id="fbFxOP" class="small" type="button">▶ Écouter</button></div></div>
+        <p class="note">Sons coupés par défaut, activés un par un. Changer la sortie ne touche pas l’entrée.</p>
+      </div>
+    </div>`;
+  host.append(tm); }
+let fbFxOpen = false;
+let FBT_CC = { t:0, C:null };
+function fbtCtxUI(){ const n = performance.now(); if (n - FBT_CC.t > 400){ let C = null; try { C = fbtCtx(null); } catch(e){} FBT_CC = { t:n, C }; } return FBT_CC.C; }
+function fbtSecWarn(){ const box = $('fbBox'), sec = box && box._sec, w = sec && sec.querySelector('.axW'); if (!w) return; let bad = false;
+  try { const p = fbP(), C = fbtCtxUI(); fbList(p).forEach((b, i) => { if (!b.tm) return; const x = fbtWin(b, C); if (!x || x.st !== 'ok' || fbtOverlap(b, i, x, C)) bad = true; }); } catch(e){}
+  w.hidden = !bad; }
+function fbtUI(){
+  const p = fbP(), b = p && fbList(p)[fbSel]; if (!b){ fbtSecWarn(); return; }
+  const on = !!b.tm; $('fbTmOn').checked = on; $('fbTmOff').hidden = on; $('fbTmBox').hidden = !on; if (on){ $('fbTime').hidden = true; $('fbStill').hidden = true; }
+  fbtSecWarn(); if (!on) return;
+  const x = fbtFx(b), dd = +b.dd || 4, L = !!b.ddL || ![2, 4, 6].includes(dd);
+  $('fbTmDur').querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', String(L ? q.dataset.v === 'L' : +q.dataset.v === dd)));
+  $('fbTmLw').hidden = !L; $('fbTmL').value = dd; $('cFbTmL').textContent = fbtNum(dd) + ' s';
+  const C = fbtCtxUI(), w = fbtWin(b, C), info = $('fbTmInfo'), warn = $('fbTmWarn'); let wt = '';
+  if (!C) info.textContent = 'Sur une image fixe, la bande est simplement posée. Le placement dans le temps sert dès qu’il y a une vidéo, un film ou un montage.';
+  else if (!w || w.st !== 'ok'){ info.textContent = ''; wt = `⚠ Bande ${fbSel + 1} à replacer : le passage où elle était posée a été coupé ou supprimé. Elle n’est affichée sur aucune autre image.`; }
+  else { const multi = !!C.slides && C.slides.filter(s => !s.credits).length > 1;
+    info.innerHTML = `Début <b>${fbtTc(w.a)}</b> · fin <b>${fbtTc(w.a + w.d)}</b> dans le film` + (multi ? `<br>Rattachée au <b>plan ${w.k + 1}</b>, ${fbtNum(w.off)} s après son début` : '');
+    if (w.d < w.D0 - 0.05) wt = `Fin du plan proche : bande raccourcie à ${fbtNum(w.d)} s, sortie comprise, pour ne pas déborder sur le plan suivant.`;
+    const ov = fbtOverlap(b, fbSel, w, C); if (ov) wt = (wt ? wt + '<br>' : '') + ov.map(h => `⚠ La bande ${fbSel + 1} touche ${h.w} de ${fbtTc(h.a)} à ${fbtTc(h.b)}. Elle n’est pas déplacée.`).join('<br>'); }
+  warn.hidden = !wt; warn.innerHTML = wt;
+  const k = FBT_PRE.findIndex(q => q.iA === x.iA && q.iK === x.iK && q.oA === x.oA && q.oK === x.oK);
+  $('fbFxPre').value = String(k); $('fbFxIA').value = x.iA; $('fbFxIK').value = x.iK; $('fbFxOA').value = x.oA; $('fbFxOK').value = x.oK;
+  const iOk = x.iK !== 'none' && FBT_AIN[x.iA].d > 0, oOk = x.oK !== 'none' && FBT_AOUT[x.oA].d > 0;
+  $('fbFxIS').disabled = !iOk; $('fbFxOS').disabled = !oOk; $('fbFxIS').checked = iOk && !!x.iS; $('fbFxOS').checked = oOk && !!x.oS; $('fbFxISw').style.opacity = iOk ? '' : '.5'; $('fbFxOSw').style.opacity = oOk ? '' : '.5';
+  $('fbFxIP').disabled = x.iK === 'none'; $('fbFxOP').disabled = x.oK === 'none';
+  const sn = (x.iS && iOk) || (x.oS && oOk) ? [x.iS && iOk ? 'son d’entrée' : '', x.oS && oOk ? 'son de sortie' : ''].filter(Boolean).join(' et ') + ' activé' + (x.iS && iOk && x.oS && oOk ? 's' : '') : 'sons coupés';
+  $('fbFxS').textContent = (k >= 0 ? FBT_PRE[k].n : FBT_PRE[x.pre | 0].n + ', modifié') + ' · ' + sn;
+  $('fbFxH').setAttribute('aria-expanded', String(fbFxOpen)); $('fbFxB').hidden = !fbFxOpen;
+  fbtPrep();
+}
+{ const u0 = fbUI; fbUI = function(){ u0.apply(this, arguments); try { fbtUI(); } catch(e){ try { logErr('bandes libres : ' + errText(e), true); } catch(_){} } }; }
+function fbtHereT(){ /* position de lecture : film (lecture ou pause) ou vidéo seule */
+  const C = fbtCtx(null); if (!C) return { pk:fbtUid(pages[0]), ps:0, pv:fbtSig(pages[0]) };
+  if (C.single){ const p = C.single, v0 = p.vStart || 0; let t = p.img ? p.img.currentTime : v0; t = Math.max(v0, Math.min(v0 + Math.max(0, (p.vDur || 0) - FBT_MIN), t)); return { pk:fbtUid(p), ps:Math.round(t * 10) / 10, pv:fbtSig(p) }; }
+  const S = C.slides; let t = filmRun ? FILMT : 0;
+  if (!filmRun && montOn()){ try { const k = filmK(), x = montTimes().st[k]; if (x) t = x.start; } catch(e){} }
+  let sl = S[fbtSlideAt(S, t)]; if (!sl || sl.credits){ sl = S.filter(x => !x.credits).pop(); t = sl ? sl.start : 0; } if (!sl || !sl.p) return null;
+  const off = Math.max(0, t - sl.start); return { pk:fbtUid(sl.p), ps:Math.round(((fbtIsV(sl) ? (sl.p.vStart || 0) : 0) + off) * 10) / 10, pv:fbtSig(sl.p) };
+}
+function fbtPlace(b){ const h = fbtHereT(); if (!h) return false; b.pk = h.pk; b.ps = h.ps; b.pv = h.pv || 0; return true; }
+$('fbTmOn').addEventListener('change', e => fbSet(b => { b.tm = e.target.checked; if (b.tm){ fbtFx(b); if (!b.dd) b.dd = 4; if (!b.pk) fbtPlace(b); } }));
+$('fbTmHere').onclick = () => fbSet(b => { fbtPlace(b); });
+$('fbTmM').onclick = () => fbSet(b => { b.ps = Math.max(0, Math.round(((+b.ps || 0) - 0.1) * 10) / 10); });
+$('fbTmP').onclick = () => fbSet(b => { b.ps = Math.round(((+b.ps || 0) + 0.1) * 10) / 10; });
+$('fbTmDur').addEventListener('click', e => { const q = e.target.closest('button'); if (!q) return; fbSet(b => { if (q.dataset.v === 'L'){ b.ddL = true; b.dd = +$('fbTmL').value || b.dd || 4; } else { b.ddL = false; b.dd = +q.dataset.v; } }); });
+$('fbTmL').addEventListener('input', e => fbSet(b => { b.ddL = true; b.dd = +e.target.value || 4; }));
+$('fbFxH').onclick = () => { fbFxOpen = !fbFxOpen; fbtUI(); };
+$('fbFxPre').addEventListener('change', e => fbSet(b => { const k = +e.target.value, P = FBT_PRE[k]; if (!P) return; Object.assign(fbtFx(b), { pre:k, iA:P.iA, iK:P.iK, oA:P.oA, oK:P.oK, iS:false, oS:false }); }));
+$('fbFxIA').addEventListener('change', e => fbSet(b => { fbtFx(b).iA = e.target.value; }));
+$('fbFxIK').addEventListener('change', e => fbSet(b => { fbtFx(b).iK = e.target.value; }));
+$('fbFxOA').addEventListener('change', e => fbSet(b => { fbtFx(b).oA = e.target.value; }));
+$('fbFxOK').addEventListener('change', e => fbSet(b => { fbtFx(b).oK = e.target.value; }));
+$('fbFxIS').addEventListener('change', e => fbSet(b => { fbtFx(b).iS = e.target.checked; }));
+$('fbFxOS').addEventListener('change', e => fbSet(b => { fbtFx(b).oS = e.target.checked; }));
+async function fbtListen(io){ const p = fbP(), b = p && fbList(p)[fbSel]; if (!b) return; fbtAc(); const x = fbtFx(b), d = Math.max(FBT_MIN, +b.dd || 4), tt = fbtTimes(b, d);
+  const kind = io === 'i' ? x.iK : x.oK; if (kind === 'none') return; const dur = io === 'i' ? fbtSndLen(kind, tt.ti || .2) : (tt.to || .12); const buf = await fbtSynth(kind, dur); fbtPlayBuf(buf, 0); }
+$('fbFxIP').onclick = () => fbtListen('i'); $('fbFxOP').onclick = () => fbtListen('o');
+window.__fbt = { fbtWin, fbtCtx, fbtEvents, fbtOverlap, fbtSynth, fbtUid, pages:() => pages, sel:() => fbSel, FBT_BUF, log:FBT_LOG };
+
+function fbtPaint(g, C, t, cat, cache){ /* Pro : titre en trois bandes, sous-titres narratifs et d'interview, synthé */
+  const P0 = pages[0];
+  if (C.slides){ const S = C.slides, L = S.over || {};
+    if (cat === 'le titre'){ if (L.title && (S.mont ? montTitleA(S, t) : titleAlpha(P0, t)) > 0.05) g.drawImage(L.title, 0, 0); return; }
+    if (cat === 'un sous-titre'){ if (S.mont){ if (narrOn(P0)) montNarrDraw(g, S, t, 1); itvSubDraw(g, S, t, 1); } else if (narrOn(P0)) drawNarrAt(g, Object.assign({}, P0, { media:'image' }), t, S.len, 1); return; }
+    if (S.mont) montSynDraw(g, S, t, 1); else if (L.syn && synAlpha(P0, t) > 0.05) g.drawImage(L.syn, 0, 0);
+    return; }
+  const p = C.single, L = cache.L || (cache.L = buildLayers(0, p)) || {};
+  if (cat === 'le titre'){ if (L.title && titleAlpha(p, t) > 0.05) g.drawImage(L.title, 0, 0); return; }
+  if (cat === 'un sous-titre'){ if (narrOn(p)) drawNarrAt(g, p, t, p.vDur, 1); return; }
+  if (L.syn && synAlpha(p, t) > 0.05) g.drawImage(L.syn, 0, 0);
+}
+
+/* ===== version 11.11 : couleur du texte du titre en trois bandes (« Charte » par défaut, ou « Personnalisée » bande par bande).
+   Les fonds, l'ordre des bandes et les titres existants ne changent pas ; le réglage vaut pour tous les titres en trois bandes, comme les couleurs des bandes. ===== */
+const BT_OK = v => /^#[0-9a-f]{6}$/i.test(v || '');
+{ const bc0 = bandCols;
+  window.__btInk0 = () => bc0().map(x => x[1]);
+  bandCols = function(){ const r = bc0.apply(this, arguments), c = settings.bt; if (!c || c.m !== 'perso' || !Array.isArray(c.k)) return r; return r.map((x, i) => [x[0], BT_OK(c.k[i]) ? c.k[i] : x[1]]); }; }
+function btCfg(){ const c = settings.bt || {}, d = window.__btInk0(); return { m:c.m === 'perso' ? 'perso' : 'charte', k:[0, 1, 2].map(i => BT_OK(c.k && c.k[i]) ? c.k[i] : d[i]) }; }
+function btBlock(id){
+  const w = document.createElement('div'); w.className = 'btBlk'; w.id = id; w.style.cssText = 'display:grid;gap:8px';
+  w.innerHTML = `<span class="segLbl">Couleur du texte du titre</span>
+    <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-bt="charte">Charte</button><button type="button" data-bt="perso">Personnalisée</button></div>
+    <div class="btRows" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${[1, 2, 3].map(i => `<label style="display:grid;gap:4px;font-size:13px;text-align:center">Bande ${i}<input type="color" data-bi="${i - 1}" style="width:100%;min-width:0;box-sizing:border-box;height:40px;padding:2px;border-radius:8px"></label>`).join('')}</div>
+    <p class="note btNote" style="margin:0"></p>`;
+  w.addEventListener('click', e => { const b = e.target.closest('[data-bt]'); if (!b) return; const c = btCfg(); settings.bt = { m:b.dataset.bt, k:c.k }; btApply(); });
+  w.addEventListener('input', e => { const x = e.target.closest('[data-bi]'); if (!x) return; const c = btCfg(), k = c.k.slice(); k[+x.dataset.bi] = x.value; settings.bt = { m:'perso', k }; btApply(); });
+  return w;
+}
+function btSync(){ const c = btCfg(), BC = bandCols();
+  document.querySelectorAll('.btBlk').forEach(w => { w.querySelectorAll('[data-bt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bt === c.m)));
+    w.querySelector('.btRows').hidden = c.m !== 'perso'; w.querySelectorAll('[data-bi]').forEach(x => { if (document.activeElement !== x) x.value = String(c.k[+x.dataset.bi]).toLowerCase(); x.parentElement.style.setProperty('background', 'transparent'); });
+    w.querySelector('.btNote').textContent = c.m === 'perso' ? 'Fonds et ordre des bandes inchangés. Ce choix vaut pour tous les titres en trois bandes.' : 'Charte : texte noir sur jaune, blanc sur noir, noir sur blanc (ou noir et blanc selon les couleurs des bandes).'; }); }
+function btApply(){ saveSettings(); layersDirty = true; btSync(); try { if (qeEl) qePaint(); } catch(e){} redraw(); try { scheduleSave(); } catch(e){} }
+{ const n = $('bcNote'); if (n && n.parentElement){ const b = btBlock('btTexte'); b.style.marginTop = '10px'; n.parentElement.after(b); } btSync(); }
+{ const qo = qeOpen; qeOpen = function(p){ qo.apply(this, arguments); try { const box = $('qeBox'); if (box && box.getAttribute('aria-label') === 'Modifier le titre' && !car() && !box.querySelector('.btBlk')){ const b = btBlock('btQe'); b.style.cssText += ';margin-top:6px;padding:10px;border-radius:12px;background:rgba(0,0,0,.12)'; box.append(b); btSync(); } } catch(e){} }; }
+
 { const fs = filmStripUI; filmStripUI = function(){ const r = fs.apply(this, arguments); try { plansUI(); } catch(e){} return r; }; }
 { const fi = filmInfo; filmInfo = function(){ const r = fi.apply(this, arguments); try { plansUI(); } catch(e){} return r; }; }
 document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => setTimeout(() => { try { plansUI(); } catch(e){} }, 0)));
