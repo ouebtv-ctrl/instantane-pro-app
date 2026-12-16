@@ -5039,7 +5039,7 @@ function renderOne0(ctx, p){
 function synCfg(p){ const c = Object.assign({ on:false, n:'', fn:'', at:null, dur:5, y:null }, (p && p.syn) || {}); c.dur = Math.min(SYN_MAX, +c.dur || 5); return c; } /* version 268 : synthé 8 s au plus */
 const SYN_MAX = 8;
 function moreOnNow(){ return !!(settings[moreOnKey()] && (settings[moreKey()] || '').trim()); }
-function synAuto(p){ const D = (p && p.vDur) || 15; return moreOnNow() && D <= MORE_SHORT ? TITLE_HOLD + TITLE_FADE : 1; }
+function synAuto(p){ return 1; } /* version 300 : « Plus d’infos » ne passe plus avec le titre, le synthé arrive à 1 s sur toutes les vidéos (après le titre sur les vidéos courtes auparavant) */
 function synAtOf(p){ const c = synCfg(p); return c.at == null ? synAuto(p) : c.at; }
 function synOn(p){ const c = synCfg(p); return story() && c.on && !!(c.n.trim() || c.fn.trim()) && !montOn(); } /* version 83 : en montage, seul le synthé de chaque interview s’affiche */
 function synTarget(){ if (!montOn()) return -1; const k = filmK(); if (mType(pages[k]) === 'itv') return k; return pages.findIndex(q => mType(q) === 'itv'); }
@@ -5229,7 +5229,7 @@ function moreDraw(ctx, cv, ph, A){
 function morePhP(p, t){
   if (!tall() || !p) return ['on', -1];
   if (t === undefined){ if (!isVid(p.img) || !(playing || recording)) return ['on', -1]; t = p.img.currentTime - (p.vStart || 0); }
-  return morePh(p.vDur || 0, t);
+  return morePh(p.vDur || 0, t, p);
 }
 function montMorePh(slides, t){ return dustPh(t, slides.mA, slides.mB, MORE_IN, MORE_OUT); }
 /* perso : la poussière d’étoiles arrive en léger tourbillon et repart en s’envolant ; ligne de lumière blanche */
@@ -5242,8 +5242,15 @@ function dustMove(mode, p, r1, r2){
   const q = Math.pow(p, 1.5);
   return [q * (40 + r1 * 140) + Math.sin(r2 * 6.2832 + p * 6) * 16 * p, -q * (60 + r2 * 170), 1 - p];
 }
-function morePh(D, t){
-  if (D <= MORE_SHORT) return dustPh(t, 0, TITLE_HOLD + 0.6 + MORE_OUT, MORE_IN, MORE_OUT); /* vidéo courte : avec le titre, part un peu après le début de son effacement */
+/* version 300 : dans tout ce qui est animé, « Plus d’infos » ne s’affiche plus au début ni avec le titre. Vidéo ou film court (15 s ou moins) :
+   après le titre et après le synthé, 10 s avant la fin au plus tôt, 6 s au plus, jusqu’à 0,2 s de la fin ; s’il reste moins de 1,5 s, il ne s’affiche pas. Photo fixe inchangée. */
+function moreShortWin(D, p){
+  let a = Math.max(TITLE_HOLD + TITLE_FADE + 0.3, D - MORE_FROM_END);
+  try { if (p && synOn(p)){ const c = synCfg(p); a = Math.max(a, synAtOf(p) + c.dur + 0.3); } } catch(e){}
+  const b = Math.min(a + MORE_SHOW, D - 0.2); return b - a >= 1.5 ? [a, b] : null;
+}
+function morePh(D, t, p){
+  if (D <= MORE_SHORT){ const w = moreShortWin(D, p || pages[0]); return w ? dustPh(t, w[0], w[1], MORE_IN, MORE_OUT) : ['off', 0]; } /* version 300 : plus jamais avec le titre */
   const a = D - MORE_FROM_END; return dustPh(t, a, a + MORE_SHOW, MORE_IN, MORE_OUT);
 }
 let MORE_HAND = null;
@@ -8123,7 +8130,7 @@ function tlData(){
   L.push({ k:'titre', n:'Titre', s:[[0, Math.min(D, TITLE_HOLD + TITLE_FADE)]] });
   const S = narrOf(p), tm = narrTimes(p, D).map((T, i) => T && String((S[i] || {}).text || '').trim() ? [T.from, T.to] : null).filter(Boolean);
   if (tm.length) L.push({ k:'sous', n:'Sous-titres', s:tm });
-  if (moreOnNow()) L.push({ k:'plus', n:'Plus d’infos', s:[D <= MORE_SHORT ? [0, Math.min(D, TITLE_HOLD + TITLE_FADE)] : [D - MORE_FROM_END, D - MORE_FROM_END + MORE_SHOW]] });
+  if (moreOnNow()) L.push({ k:'plus', n:'Plus d’infos', s:D <= MORE_SHORT ? (moreShortWin(D, p) ? [moreShortWin(D, p)] : []) : [[D - MORE_FROM_END, D - MORE_FROM_END + MORE_SHOW]] }); /* version 300 */
   if (vid && synOn(p)){ const a = synAtOf(p); L.push({ k:'synth', n:'Synthé', s:[[a, Math.min(D, a + synCfg(p).dur)]] }); }
   const sd = sigCfg().dur; if (vid && sigOn() && D >= sd + 2 && !tailOn(p)) L.push({ k:'sig', n:'Signature', s:[[D - sd, D]] });
   const moreHit = narrBottom(p, null) > (isSplit(p) ? geo().base : titleBottom(p)) + 84; /* version 218 : « Plus d’infos » compte seulement si le sous-titre descend jusqu’à lui */
