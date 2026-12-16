@@ -5971,6 +5971,22 @@ function narrIlSlots(){
     for (let q = 0; q < m; q++){ const s0 = a + e + q * (MONT_NS + g); out.push([s0, s0 + MONT_NS]); } }
   return out;
 }
+/* version 302 : déroulé du montage donné à ChatGPT par l’assistant terrain quand la case est cochée : nombre et place des illustrations,
+   interviews (nom, propos collés en contexte), sous-titres attendus par plan, le dernier conclut */
+function narrIlBrief(){
+  if (!(story() && montOn() && pages.length >= 2 && narrIl())) return '';
+  const T = montTimes(), P = narrIlSlots(), n = pages.length, L = []; let j = 0;
+  const cut = t => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 700 ? t.slice(0, 700) + '…' : t; };
+  for (let k = 0; k < n; k++){ const x = T.st[k], d = Math.round(x.dur), p = pages[k];
+    if (k === 0){ L.push(`plan 1 : ouverture avec le titre (${d} s), pas de sous-titre`); continue; }
+    if (mType(p) === 'itv'){ const who = [String(p.msn || '').trim(), String(p.msf || '').trim()].filter(Boolean).join(', '), said = cut(itvList(p).map(s => s.t).join(' '));
+      L.push(`plan ${k + 1} : interview${who ? ' de ' + who : ''} (${d} s), pas de sous-titre narratif${said ? ` ; propos : « ${said} »` : ''}`); continue; }
+    const m = P.filter(([a]) => a >= x.start && a < x.start + x.dur).length, ids = Array.from({ length:m }, (_, q) => j + q + 1); j += m;
+    L.push(`plan ${k + 1} : illustration (${d} s), ${m ? (m > 1 ? `sous-titres ${ids.join(' et ')}` : `sous-titre ${ids[0]}`) : 'trop court, pas de sous-titre'}`); }
+  if (!j) return '';
+  return `\nDéroulé du montage (${n} plans, ${j} sous-titre${j > 1 ? 's' : ''} à écrire) :\n` + L.map(l => '- ' + l).join('\n') +
+`\nLes sous-titres comblent les plans d’illustration, entre les interviews : chacun amène ou prolonge ce que dira ou vient de dire l’interview voisine, avec les faits de l’article, sans répéter ni résumer les propos des interviews (ils sont déjà sous-titrés). Le sous-titre ${j} est le dernier de la story : il conclut le récit et ne laisse attendre aucune suite.`;
+}
 { const c = $('narrIl'); if (c) c.addEventListener('change', () => { settings.narrIl = c.checked; saveSettings(); layersDirty = true; try { narrUI(true); } catch(e){} try { filmInfo(); } catch(e){} redraw(); scheduleSave(); }); }
 function montNarrRoom(){ if (narrIl()) return narrIlSlots().length; const [a, b] = montNarrWin(), L = b - a; if (L < NARR_MIN) return 0; return Math.max(1, Math.floor((L + NARR_GAP + 1e-6) / (NARR_SHOW + NARR_GAP))); }
 function montNarrPlan(N){ const [a, b] = montNarrWin(); return narrSpread(Math.max(0, N), a, b); }
@@ -13846,7 +13862,7 @@ S’il n’y a pas assez de propos de personnes interrogées, rends seulement ce
       if (!keep) S.push(TITRES);
       if (story()) S.push(`[SOUS-TITRE 1] à [SOUS-TITRE ${nN || 8}] : ${nN ? `exactement ${nN} sous-titre${nN > 1 ? 's' : ''}` : '4 à 8 sous-titres'}, chacun avec
 texte : une phrase factuelle complète, 100 caractères au plus (vise 85), qui fait avancer le récit dans l’ordre de l’article, sans répéter le titre. Neutre : raconte ce qui s’est passé et le contexte, jamais ce que montre l’image ; ne laisse pas croire qu’il commente le plan affiché (pas de « on voit », pas de moment précis de l’événement placé au hasard dans la vidéo).
-couleur : 0 à 2 passages du texte (noms propres, chiffres clés) ; clé omise sinon.
+couleur : 0 à 2 passages du texte (noms propres, chiffres clés) ; clé omise sinon.${(() => { try { return narrIlBrief(); } catch(e){ return ''; } })()}
 
 [SYNTHE] : seulement si une personne interrogée est nommée dans l’article ; la personne principale.
 nom : Prénom NOM, 40 caractères au plus, exactement comme dans l’article.
