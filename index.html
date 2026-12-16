@@ -1098,6 +1098,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           <label class="check"><input id="montOn" type="checkbox"> <strong style="font-size:16px">Montage (vidéos et interviews)</strong></label>
           <p class="note" id="montNote">Photos et vidéos enchaînées en fondu, avec le son. Le titre reste sur la première vignette, « Plus d’infos » sur la dernière. Chaque interview reçoit son synthé. Les sous-titres narratifs s’affichent seulement sur les vignettes d’illustration, jamais pendant une interview ni avec le titre ; ils peuvent passer au-dessus de « Plus d’infos ».</p>
           <label class="check" id="narrPPWrap" hidden><input id="narrPP" type="checkbox"> <span>Un sous-titre par photo, affiché toute la photo<small style="display:block;opacity:.8">Décoché : les sous-titres sont répartis automatiquement, 6 s chacun.</small></span></label>
+          <label class="check" id="narrIlWrap" hidden><input id="narrIl" type="checkbox"> <span>Sous-titres narratifs sur les illustrations seulement<small style="display:block;opacity:.8">Jamais sur le plan du titre ni sur une interview. Décoché : répartis sur tout le film.</small></span></label>
           <div id="mJoinWrap" hidden><span class="segLbl">Enchaînement des vignettes</span><div class="seg seg2" id="mJoin"><button type="button" data-v="fondu">Transition (1,3 s)</button><button type="button" data-v="coupe">Coupe franche</button></div></div>
           <label class="f" id="montTrWrap" hidden>Transition entre les vignettes<select id="montTr"></select></label>
           <label class="f" id="montSynWrap"><span class="row">Hauteur du synthé des interviews <span class="count" id="cMontSyn"></span></span><input id="montSyn" type="range" min="-80" max="360" step="10"></label>
@@ -1545,7 +1546,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 301c</p>
+      <p class="ver">Atelier Instantané · version 302</p>
     </div>
   </div>
 </div>
@@ -5311,6 +5312,7 @@ function narrPlanFix(n, a, b){
 }
 function narrTimes(p, D){
   if (nvOn()) return nvTimes(); /* version 191 : Narration visuelle, répartition d’office */
+  if (montOn() && pages.length >= 2 && narrIl()){ const S = narrOf(p), P = narrIlSlots(); let j = 0; return S.map(x => String((x && x.text) || '').trim() && j < P.length ? { from:P[j][0], to:P[j++][1] } : null); } /* version 302 : sur les plans d’illustration seulement */
   if (montOn() && pages.length >= 2){ const S = narrOf(p), P = montNarrPlan(S.length); return S.map((x, i) => P[i] && P[i][1] - P[i][0] >= 1.5 ? { from:P[i][0], to:P[i][1] } : null); }
   const S = narrOf(p), n = S.length; if (!n || !D) return [];
   const [a, b] = narrSpan(D), plan = narrPlanS(n, a, b, D), show = narrShowFix(b - a); /* version 248 */
@@ -5953,7 +5955,40 @@ function narrSpread(n, a, b){
   return Array.from({ length:n }, (_, i) => [a + i * (show + gap), a + i * (show + gap) + show]);
 }
 function montNarrWin(){ const T = montTimes(); return [T.tEnd, T.me - NARR_TAIL]; }
-function montNarrRoom(){ const [a, b] = montNarrWin(), L = b - a; if (L < NARR_MIN) return 0; return Math.max(1, Math.floor((L + NARR_GAP + 1e-6) / (NARR_SHOW + NARR_GAP))); }
+/* version 302 : case « Sous-titres narratifs sur les illustrations seulement » (carte Film, montage). Cochée : les sous-titres narratifs se posent
+   seulement sur les plans d’illustration, jamais sur le plan 1 (titre) ni sur une interview ; le dernier plan est permis (jusqu’à 3 s avant la fin).
+   Sur chaque plan, autant de sous-titres de 5 s qu’il en tient (1,5 s d’image seule au moins entre deux), dans l’ordre de la liste.
+   L’assistant terrain demande alors à ChatGPT exactement ce nombre (narrWanted passe par montNarrRoom). */
+function narrIl(){ return !!settings.narrIl && !nvOn(); }
+function narrIlSlots(){
+  const T = montTimes(), f0 = montF(), n = pages.length, end = T.me - NARR_TAIL, out = [];
+  for (let k = 1; k < n; k++){ if (mType(pages[k]) === 'itv') continue;
+    const x = T.st[k], a = Math.max(x.start + f0 + NARR_BREATH, T.tEnd + NARR_MARGIN), b = Math.min(x.start + x.dur - (k < n - 1 ? f0 : 0) - NARR_BREATH, end);
+    const L = b - a; if (L < NARR_MIN - 1e-6) continue;
+    let m = Math.floor((L + MONT_GAP + 1e-6) / (MONT_NS + MONT_GAP));
+    if (!m){ out.push([a, b]); continue; }
+    const left = L - m * MONT_NS; let g = left / (m + 1), e = g; if (m > 1 && g < MONT_GAP){ g = MONT_GAP; e = (left - (m - 1) * g) / 2; }
+    for (let q = 0; q < m; q++){ const s0 = a + e + q * (MONT_NS + g); out.push([s0, s0 + MONT_NS]); } }
+  return out;
+}
+/* version 302 : déroulé du montage donné à ChatGPT par l’assistant terrain quand la case est cochée : nombre et place des illustrations,
+   interviews (nom, propos collés en contexte), sous-titres attendus par plan, le dernier conclut */
+function narrIlBrief(){
+  if (!(story() && montOn() && pages.length >= 2 && narrIl())) return '';
+  const T = montTimes(), P = narrIlSlots(), n = pages.length, L = []; let j = 0;
+  const cut = t => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 700 ? t.slice(0, 700) + '…' : t; };
+  for (let k = 0; k < n; k++){ const x = T.st[k], d = Math.round(x.dur), p = pages[k];
+    if (k === 0){ L.push(`plan 1 : ouverture avec le titre (${d} s), pas de sous-titre`); continue; }
+    if (mType(p) === 'itv'){ const who = [String(p.msn || '').trim(), String(p.msf || '').trim()].filter(Boolean).join(', '), said = cut(itvList(p).map(s => s.t).join(' '));
+      L.push(`plan ${k + 1} : interview${who ? ' de ' + who : ''} (${d} s), pas de sous-titre narratif${said ? ` ; propos : « ${said} »` : ''}`); continue; }
+    const m = P.filter(([a]) => a >= x.start && a < x.start + x.dur).length, ids = Array.from({ length:m }, (_, q) => j + q + 1); j += m;
+    L.push(`plan ${k + 1} : illustration (${d} s), ${m ? (m > 1 ? `sous-titres ${ids.join(' et ')}` : `sous-titre ${ids[0]}`) : 'trop court, pas de sous-titre'}`); }
+  if (!j) return '';
+  return `\nDéroulé du montage (${n} plans, ${j} sous-titre${j > 1 ? 's' : ''} à écrire) :\n` + L.map(l => '- ' + l).join('\n') +
+`\nLes sous-titres comblent les plans d’illustration, entre les interviews : chacun amène ou prolonge ce que dira ou vient de dire l’interview voisine, avec les faits de l’article, sans répéter ni résumer les propos des interviews (ils sont déjà sous-titrés). Le sous-titre ${j} est le dernier de la story : il conclut le récit et ne laisse attendre aucune suite.`;
+}
+{ const c = $('narrIl'); if (c) c.addEventListener('change', () => { settings.narrIl = c.checked; saveSettings(); layersDirty = true; try { narrUI(true); } catch(e){} try { filmInfo(); } catch(e){} redraw(); scheduleSave(); }); }
+function montNarrRoom(){ if (narrIl()) return narrIlSlots().length; const [a, b] = montNarrWin(), L = b - a; if (L < NARR_MIN) return 0; return Math.max(1, Math.floor((L + NARR_GAP + 1e-6) / (NARR_SHOW + NARR_GAP))); }
 function montNarrPlan(N){ const [a, b] = montNarrWin(); return narrSpread(Math.max(0, N), a, b); }
 { const c = $('narrPP'); if (c) c.addEventListener('change', () => { settings.narrPP = c.checked; saveSettings(); layersDirty = true; try { narrUI(true); } catch(e){} try { filmInfo(); } catch(e){} redraw(); scheduleSave(); }); } /* version 202 */
 /* ---------- version 191 : Narration visuelle simplifiée ----------
@@ -7021,6 +7056,7 @@ function cutBtnUI(){
   try { planBtnUI(); } catch(e){} /* version 223 */
   if ($('montTrWrap')){ $('montTrWrap').hidden = !montOn() || montCut(); $('montTr').value = settings.montTr || 'fondu'; }
   if ($('narrPPWrap')){ $('narrPPWrap').hidden = !montOn() || nvOn(); $('narrPP').checked = narrPP(); } /* version 202 */
+  if ($('narrIlWrap')){ $('narrIlWrap').hidden = !montOn() || nvOn() || pages.length < 2; $('narrIl').checked = !!settings.narrIl; } /* version 302 */
   if ($('mJoinWrap')){ const on = montOn(); $('mJoinWrap').hidden = !on; $('mJoin').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === 'coupe') === montCut()))); }
 }
 { const fi = filmInfo; filmInfo = function(){ const r = fi.apply(this, arguments); try { cutBtnUI(); } catch(e){} return r; }; }
@@ -13826,7 +13862,7 @@ S’il n’y a pas assez de propos de personnes interrogées, rends seulement ce
       if (!keep) S.push(TITRES);
       if (story()) S.push(`[SOUS-TITRE 1] à [SOUS-TITRE ${nN || 8}] : ${nN ? `exactement ${nN} sous-titre${nN > 1 ? 's' : ''}` : '4 à 8 sous-titres'}, chacun avec
 texte : une phrase factuelle complète, 100 caractères au plus (vise 85), qui fait avancer le récit dans l’ordre de l’article, sans répéter le titre. Neutre : raconte ce qui s’est passé et le contexte, jamais ce que montre l’image ; ne laisse pas croire qu’il commente le plan affiché (pas de « on voit », pas de moment précis de l’événement placé au hasard dans la vidéo).
-couleur : 0 à 2 passages du texte (noms propres, chiffres clés) ; clé omise sinon.
+couleur : 0 à 2 passages du texte (noms propres, chiffres clés) ; clé omise sinon.${(() => { try { return narrIlBrief(); } catch(e){ return ''; } })()}
 
 [SYNTHE] : seulement si une personne interrogée est nommée dans l’article ; la personne principale.
 nom : Prénom NOM, 40 caractères au plus, exactement comme dans l’article.
