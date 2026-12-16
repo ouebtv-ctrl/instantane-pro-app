@@ -1545,7 +1545,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 299b</p>
+      <p class="ver">Atelier Instantané · version 300</p>
     </div>
   </div>
 </div>
@@ -5039,7 +5039,7 @@ function renderOne0(ctx, p){
 function synCfg(p){ const c = Object.assign({ on:false, n:'', fn:'', at:null, dur:5, y:null }, (p && p.syn) || {}); c.dur = Math.min(SYN_MAX, +c.dur || 5); return c; } /* version 268 : synthé 8 s au plus */
 const SYN_MAX = 8;
 function moreOnNow(){ return !!(settings[moreOnKey()] && (settings[moreKey()] || '').trim()); }
-function synAuto(p){ const D = (p && p.vDur) || 15; return moreOnNow() && D <= MORE_SHORT ? TITLE_HOLD + TITLE_FADE : 1; }
+function synAuto(p){ try { if (tall() && !fbNoTit(p)) return TITLE_HOLD + TITLE_FADE + 0.3; } catch(e){} return 1; } /* version 300 : en plein écran, le synthé arrive après l’effacement complet du titre (demande d’Eric) ; à 1 s s’il n’y a pas de titre */
 function synAtOf(p){ const c = synCfg(p); return c.at == null ? synAuto(p) : c.at; }
 function synOn(p){ const c = synCfg(p); return story() && c.on && !!(c.n.trim() || c.fn.trim()) && !montOn(); } /* version 83 : en montage, seul le synthé de chaque interview s’affiche */
 function synTarget(){ if (!montOn()) return -1; const k = filmK(); if (mType(pages[k]) === 'itv') return k; return pages.findIndex(q => mType(q) === 'itv'); }
@@ -5229,7 +5229,7 @@ function moreDraw(ctx, cv, ph, A){
 function morePhP(p, t){
   if (!tall() || !p) return ['on', -1];
   if (t === undefined){ if (!isVid(p.img) || !(playing || recording)) return ['on', -1]; t = p.img.currentTime - (p.vStart || 0); }
-  return morePh(p.vDur || 0, t);
+  return morePh(p.vDur || 0, t, p);
 }
 function montMorePh(slides, t){ return dustPh(t, slides.mA, slides.mB, MORE_IN, MORE_OUT); }
 /* perso : la poussière d’étoiles arrive en léger tourbillon et repart en s’envolant ; ligne de lumière blanche */
@@ -5242,8 +5242,15 @@ function dustMove(mode, p, r1, r2){
   const q = Math.pow(p, 1.5);
   return [q * (40 + r1 * 140) + Math.sin(r2 * 6.2832 + p * 6) * 16 * p, -q * (60 + r2 * 170), 1 - p];
 }
-function morePh(D, t){
-  if (D <= MORE_SHORT) return dustPh(t, 0, TITLE_HOLD + 0.6 + MORE_OUT, MORE_IN, MORE_OUT); /* vidéo courte : avec le titre, part un peu après le début de son effacement */
+/* version 300 : dans tout ce qui est animé, « Plus d’infos » ne s’affiche plus au début ni avec le titre. Vidéo ou film court (15 s ou moins) :
+   après le titre et après le synthé, 10 s avant la fin au plus tôt, 6 s au plus, jusqu’à 0,2 s de la fin ; s’il reste moins de 1,5 s, il ne s’affiche pas. Photo fixe inchangée. */
+function moreShortWin(D, p){
+  let a = Math.max(TITLE_HOLD + TITLE_FADE + 0.3, D - MORE_FROM_END);
+  try { if (p && synOn(p)){ const c = synCfg(p); a = Math.max(a, synAtOf(p) + c.dur + 0.3); } } catch(e){}
+  const b = Math.min(a + MORE_SHOW, D - 0.2); return b - a >= 1.5 ? [a, b] : null;
+}
+function morePh(D, t, p){
+  if (D <= MORE_SHORT){ const w = moreShortWin(D, p || pages[0]); return w ? dustPh(t, w[0], w[1], MORE_IN, MORE_OUT) : ['off', 0]; } /* version 300 : plus jamais avec le titre */
   const a = D - MORE_FROM_END; return dustPh(t, a, a + MORE_SHOW, MORE_IN, MORE_OUT);
 }
 let MORE_HAND = null;
@@ -6046,6 +6053,16 @@ function itvEvDraw(ctx, slides, t, cut){
   const bottom = Math.min(itvSpTop(sl.p) - GAP_SUB, moreLineTop(pages[0]) - GAP_MORE), dx = Math.round((1 - Math.min(1, (t - s) / 0.4)) * -40);
   ctx.save(); ctx.globalAlpha = a; ctx.drawImage(cv, B.x, B.y, B.w, B.h, B.x + dx, bottom - B.h, B.w, B.h); ctx.restore();
 }
+/* version 300 : pendant le titre, les sous-titres d’interview passent sous le titre, posés sur la limite basse de la zone de sécurité (jamais au-delà) ;
+   le titre ne bouge pas. Quand le titre s’efface, ils remontent en douceur à leur place habituelle. Si la place manque sous le titre,
+   ou si « Plus d’infos » ou le synthé sont affichés en même temps, ils restent au-dessus du titre comme avant. */
+function itvLowB(ctx, p, L, ta, moreA, synVis){
+  if (!tall() || !(ta > 0.001) || moreA > 0.02 || synVis) return null;
+  const lo = SAFE_B - 24, h = Math.round(L.size * 1.16) * L.lines.length; let tb = titleBottom(p); try { tb += tShift(ctx, p); } catch(e){}
+  return lo - h >= tb + 16 ? lo : null;
+}
+const ITV_RISE = 0.45; /* remontée après l’effacement complet du titre, pour ne jamais passer sur le titre */
+function itvLowK(ta, since, had){ if (ta > 0.001) return 1; if (!had || !(since >= 0) || since >= ITV_RISE) return 0; return 1 - msm(since / ITV_RISE); }
 function itvSubDraw(ctx, slides, t, cut){ /* version 275 : pendant le fondu vers le plan suivant, le sous-titre du plan qui se termine reste affiché jusqu’à sa fin (ses derniers mots étaient coupés) */
   const n = slides.length; let k = 0; while (k < n - 1 && t >= slides[k + 1].start) k++;
   const C = [k]; if (k > 0 && t < slides[k].start + montF() + 0.01) C.unshift(k - 1);
@@ -6058,8 +6075,12 @@ function itvSubDraw1(ctx, slides, t, cut, k){
   const c = L0.find(x => src >= x.a && src < x.b); if (!c || !String(c.t || '').trim()) return false;
   const a = Math.min(1, (src - c.a) / ITV_FADE, (c.b - src) / ITV_FADE) * cut; if (a <= 0) return false;
   const L = itvLayout(ctx, String(c.t).trim()); let bottom = moreLineTop(pages[0]) - GAP_MORE; if (sl.syn){ const nm = String(sl.p.msn || '').trim(); let nn = 0; if (nm){ mx.font = f(800, 44); nn = synWrap(nm, zoneX().r - cartX() - 40).length; } bottom = sl.syn.cut - nn * Math.round(44 * 1.32) - GAP_SUB; } /* au-dessus du nom et de la fonction */
-  if (montTitleA(slides, t) > 0.02){ try { bottom = Math.min(bottom, titleBlockTop(ctx, pages[0]) + tShift(ctx, pages[0]) - 24); /* version 293 */ } catch(e){} }
   bottom = Math.min(bottom, (tall() ? SAFE_B : H) - 24); /* version 266 */
+  { const ta = montTitleA(slides, t); let lo = null, kk = 0; /* version 300 : sous le titre tant qu’il est affiché */
+    try { kk = itvLowK(ta, t - slides.tEnd, montTitleA(slides, 0) > 0.5); } catch(e){ kk = 0; }
+    if (kk > 0 && !planSp(sl.p)){ try { const sv = !!(sl.syn && t >= sl.syn.a - 0.3 && t <= sl.syn.b + 0.3); lo = itvLowB(ctx, pages[0], L, kk, montMoreA(slides, t), sv); } catch(e){ lo = null; } }
+    if (lo != null) bottom = Math.round(bottom + (lo - bottom) * kk);
+    else if (ta > 0.02){ try { bottom = Math.min(bottom, titleBlockTop(ctx, pages[0]) + tShift(ctx, pages[0]) - 24); /* version 293 */ } catch(e){} } }
   if (planSp(sl.p)){ const cy = hTop(sl.p) + LINE / 2; bottom = Math.min((tall() ? SAFE_B : H) - 24, Math.round(cy + Math.round(L.size * 1.16) * L.lines.length / 2)); } /* version 268 : vignette en écran partagé, sous-titres centrés sur sa ligne de séparation, jamais sur le synthé */
   ctx.save(); ctx.globalAlpha = a; drawOvNarr(ctx, L, bottom, ITV_OP); ctx.restore(); /* version 274 : fond à 75 % */
   return true;
@@ -6072,18 +6093,26 @@ function itvSolo(){ try { const p = pages[0]; return story() && pages.length ===
    Le synthé prend le nom et la fonction saisis sur la carte de l’interview (sinon ceux du synthé de la story). */
 { const _sc = synCfg; synCfg = function(p){ const c = _sc.apply(this, arguments); try { if (p && p.mtype === 'itv' && itvSolo()){ const n = String(p.msn || '').trim(), fn = String(p.msf || '').trim(); if (n || fn){ c.n = n; c.fn = fn; c.on = true; } } } catch(e){} return c; }; }
 { const _so = synOn; synOn = function(p){ try { if (p && p.mtype === 'itv' && itvSolo()){ const c = synCfg(p); return c.on && !!(c.n.trim() || c.fn.trim()); } } catch(e){} return _so.apply(this, arguments); }; }
-function synTopOf(p){ const c = synCfg(p), maxw = zoneX().r - cartX() - 40; let h = 0;
+function synRowsH(p){ const c = synCfg(p), maxw = zoneX().r - cartX() - 40; let h = 0;
   [[c.n.trim(), 44, 800], [c.fn.trim(), 32, 500]].forEach(([s, size, w]) => { if (!s) return; mx.font = f(w, size); h += synWrap(s, maxw).length * Math.round(size * 1.32); });
-  return synYOf(p) - h; }
+  return h; }
+function synTopOf(p){ return synYOf(p) - synRowsH(p); }
+/* version 300 : interview seule, synthé à la hauteur de « Plus d’infos » (le nom sur la ligne du texte, la fonction au niveau de la main), juste au-dessus de la limite basse de la zone de sécurité.
+   Les deux ne sont jamais affichés en même temps. Une hauteur réglée à la main dans « Synthé » est respectée. */
+{ const _sy = synYOf; synYOf = function(p){ try { if (p && p.mtype === 'itv' && itvSolo() && tall() && synCfg(p).y == null) return Math.min(moreLineTop(pages[0]) - 13 + synRowsH(p), SAFE_B - 12); } catch(e){} return _sy.apply(this, arguments); }; }
 function itvSoloDraw(ctx, p, tt, sk){
   if (!itvSolo() || !p) return; const L0 = itvList(p); if (!L0.length) return;
   if (tt > (p.vDur || 0) + 0.05) return; const src = (p.vStart || 0) + tt;
   const c = L0.find(x => src >= x.a && src < x.b); if (!c || !String(c.t || '').trim()) return;
   const a = Math.min(1, (src - c.a) / ITV_FADE, (c.b - src) / ITV_FADE) * (sk == null ? 1 : sk); if (a <= 0) return;
   const L = itvLayout(ctx, String(c.t).trim()); let bottom = moreLineTop(pages[0]) - GAP_MORE;
-  try { const sc = synCfg(p); if (sc.on && (sc.n.trim() || sc.fn.trim()) && synAlpha(p, tt) > 0.02) bottom = Math.min(bottom, synTopOf(p) - GAP_SUB); } catch(e){} /* au-dessus du nom et de la fonction */
-  try { if (titleAlpha(p, tt) > 0.02) bottom = Math.min(bottom, titleBlockTop(ctx, p) + tShift(ctx, p) - 24); } catch(e){} /* au-dessus du titre tant qu’il est affiché */
+  let sv = false; try { const sc = synCfg(p); if (sc.on && (sc.n.trim() || sc.fn.trim()) && synAlpha(p, tt) > 0.02){ sv = true; bottom = Math.min(bottom, synTopOf(p) - GAP_SUB); } } catch(e){} /* au-dessus du nom et de la fonction */
   bottom = Math.min(bottom, (tall() ? SAFE_B : H) - 24);
+  { let ta = 0; try { ta = titleAlpha(p, tt); } catch(e){} let lo = null; /* version 300 : sous le titre tant qu’il est affiché, puis remontée douce */
+    let kk = 0; try { kk = itvLowK(ta, tt - (TITLE_HOLD + TITLE_FADE), titleAlpha(p, 0) > 0.5); } catch(e){ kk = 0; }
+    if (kk > 0){ try { lo = itvLowB(ctx, p, L, kk, moreAlpha(p, tt), sv); } catch(e){ lo = null; } }
+    if (lo != null) bottom = Math.round(bottom + (lo - bottom) * kk);
+    else if (ta > 0.02){ try { bottom = Math.min(bottom, titleBlockTop(ctx, p) + tShift(ctx, p) - 24); } catch(e){} } } /* au-dessus du titre tant qu’il est affiché */
   ctx.save(); ctx.globalAlpha = a; drawOvNarr(ctx, L, bottom, ITV_OP); ctx.restore();
 }
 { const _na = narrAlpha; narrAlpha = function(p, i, t, D){ try { if (itvSolo() && itvList(pages[0]).length) return 0; } catch(e){} return _na.apply(this, arguments); }; } /* version 299 : interview seule avec ses sous-titres, un seul jeu de sous-titres à l’écran */
@@ -8105,7 +8134,7 @@ function tlData(){
   L.push({ k:'titre', n:'Titre', s:[[0, Math.min(D, TITLE_HOLD + TITLE_FADE)]] });
   const S = narrOf(p), tm = narrTimes(p, D).map((T, i) => T && String((S[i] || {}).text || '').trim() ? [T.from, T.to] : null).filter(Boolean);
   if (tm.length) L.push({ k:'sous', n:'Sous-titres', s:tm });
-  if (moreOnNow()) L.push({ k:'plus', n:'Plus d’infos', s:[D <= MORE_SHORT ? [0, Math.min(D, TITLE_HOLD + TITLE_FADE)] : [D - MORE_FROM_END, D - MORE_FROM_END + MORE_SHOW]] });
+  if (moreOnNow()) L.push({ k:'plus', n:'Plus d’infos', s:D <= MORE_SHORT ? (moreShortWin(D, p) ? [moreShortWin(D, p)] : []) : [[D - MORE_FROM_END, D - MORE_FROM_END + MORE_SHOW]] }); /* version 300 */
   if (vid && synOn(p)){ const a = synAtOf(p); L.push({ k:'synth', n:'Synthé', s:[[a, Math.min(D, a + synCfg(p).dur)]] }); }
   const sd = sigCfg().dur; if (vid && sigOn() && D >= sd + 2 && !tailOn(p)) L.push({ k:'sig', n:'Signature', s:[[D - sd, D]] });
   const moreHit = narrBottom(p, null) > (isSplit(p) ? geo().base : titleBottom(p)) + 84; /* version 218 : « Plus d’infos » compte seulement si le sous-titre descend jusqu’à lui */
