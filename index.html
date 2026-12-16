@@ -1545,7 +1545,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 298</p>
+      <p class="ver">Atelier Instantané · version 299</p>
     </div>
   </div>
 </div>
@@ -5365,6 +5365,7 @@ function drawVideoFrame(ctx, idx, p, L, t){
   if (L.more) moreDraw(ctx, L.more, morePhP(p, t), sk); /* version 147 : entrée et sortie en poussière, petite main qui tapote */
   if (L.narr && tt >= 0) L.narr.forEach((c, i) => { if (!c) return; const a = narrAlpha(p, i, tt, p.vDur || 0) * sk; if (a > 0){ ctx.save(); ctx.globalAlpha = a; ctx.drawImage(c, 0, 0); ctx.restore(); } });
   if (L.syn){ const a = synAlpha(p, t) * sk; if (a > 0){ ctx.save(); ctx.globalAlpha = a; ctx.drawImage(L.syn, 0, 0); ctx.restore(); } }
+  if (idx === 0 && tt >= 0) itvSoloDraw(ctx, p, tt, sk); /* version 299 : sous-titres d’une interview seule (story d’une seule vidéo réglée sur Interview) */
   if (L.stamp) stampAt(ctx, L.stamp, tt >= 0 ? tt : -1, sk, tailOn(p) ? sD : (sOn && sigOn() && sigFits(sD)) ? sD - sigCfg().dur : sD);
   if (idx === 0 && story() && p && pages[0] && p.fb && p.fb === pages[0].fb) fbDraw(ctx, p, tt, sk); /* version 174 : aussi à l’export, où la page est une copie */ /* version 170 : bandes libres */ /* lieu et date en tiroir (44 et 48) */
   if (sOn && sigOn() && sigFits(sD) && tt >= sD - sigCfg().dur) drawSig(ctx, tt - (sD - sigCfg().dur), 'over');
@@ -6063,6 +6064,25 @@ function itvSubDraw1(ctx, slides, t, cut, k){
   ctx.save(); ctx.globalAlpha = a; drawOvNarr(ctx, L, bottom, ITV_OP); ctx.restore(); /* version 274 : fond à 75 % */
   return true;
 }
+/* version 299 : interview seule. Story d’une seule vidéo, réglée sur Interview, avec ses sous-titres collés : mêmes sous-titres qu’en montage,
+   dans l’aperçu et dans la vidéo exportée. Au-dessus du synthé tant qu’il est affiché, du titre tant qu’il est affiché, de « Plus d’infos », dans la zone de sécurité.
+   Sans sous-titres d’interview, rien ne change. */
+function itvSolo(){ try { const p = pages[0]; return story() && !montOn() && pages.length === 1 && !!p && !p.split && !p.psp && mType(p) === 'itv'; } catch(e){ return false; } }
+function synTopOf(p){ const c = synCfg(p), maxw = zoneX().r - cartX() - 40; let h = 0;
+  [[c.n.trim(), 44, 800], [c.fn.trim(), 32, 500]].forEach(([s, size, w]) => { if (!s) return; mx.font = f(w, size); h += synWrap(s, maxw).length * Math.round(size * 1.32); });
+  return synYOf(p) - h; }
+function itvSoloDraw(ctx, p, tt, sk){
+  if (!itvSolo() || !p) return; const L0 = itvList(p); if (!L0.length) return;
+  if (tt > (p.vDur || 0) + 0.05) return; const src = (p.vStart || 0) + tt;
+  const c = L0.find(x => src >= x.a && src < x.b); if (!c || !String(c.t || '').trim()) return;
+  const a = Math.min(1, (src - c.a) / ITV_FADE, (c.b - src) / ITV_FADE) * (sk == null ? 1 : sk); if (a <= 0) return;
+  const L = itvLayout(ctx, String(c.t).trim()); let bottom = moreLineTop(pages[0]) - GAP_MORE;
+  try { const sc = synCfg(p); if (sc.on && (sc.n.trim() || sc.fn.trim()) && synAlpha(p, tt) > 0.02) bottom = Math.min(bottom, synTopOf(p) - GAP_SUB); } catch(e){} /* au-dessus du nom et de la fonction */
+  try { if (titleAlpha(p, tt) > 0.02) bottom = Math.min(bottom, titleBlockTop(ctx, p) + tShift(ctx, p) - 24); } catch(e){} /* au-dessus du titre tant qu’il est affiché */
+  bottom = Math.min(bottom, (tall() ? SAFE_B : H) - 24);
+  ctx.save(); ctx.globalAlpha = a; drawOvNarr(ctx, L, bottom, ITV_OP); ctx.restore();
+}
+{ const _na = narrAlpha; narrAlpha = function(p, i, t, D){ try { if (itvSolo() && itvList(pages[0]).length) return 0; } catch(e){} return _na.apply(this, arguments); }; } /* version 299 : interview seule avec ses sous-titres, un seul jeu de sous-titres à l’écran */
 /* lecture du bloc collé : « 0:16,9 → 0:20,3 | texte » (une ligne par sous-titre) ou fichier SRT */
 function itvParse(txt){
   const T = x => { const m = String(x).trim().replace(',', '.').match(/^(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/); if (m) return (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]); const s2 = String(x).trim().replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*s?$/); return s2 ? +s2[1] : NaN; };
@@ -11768,7 +11788,7 @@ function mcInit(){
   }
   /* --- une carte par vignette */
   function card(p, i, n){
-    const sp = !!p.psp, mo = montOn(), v = isVid(p.img), it = mo && mType(p) === 'itv', d = durOf(i);
+    const sp = !!p.psp, mo = montOn(), v = isVid(p.img), solo = !mo && n === 1 && v && !sp, it = (mo || solo) && mType(p) === 'itv', d = durOf(i); /* version 299 : une seule vidéo peut aussi être une interview */
     const c = el('div', 'mcCard' + (i === sel() ? ' sel' : '')); c.dataset.k = i; c.setAttribute('role', 'listitem');
     const hd = el('div', 'mcHead'); hd.append(el('span', 'mcNum', i + 1), el('b', '', i === 0 ? (sp ? 'Ouverture · écran partagé' : 'Ouverture') : sp ? 'Écran partagé' : 'Plein écran'),
       el('i', '', (i === 0 ? 'titre' : '') + (d ? (i === 0 ? ' · ' : '') + fx(d) : '')));
@@ -11778,13 +11798,13 @@ function mcInit(){
     if (i === sel()) c.append(el('p', 'mcSelTag', `Plan ${i + 1} · ${i === 0 ? (sp ? 'Ouverture en écran partagé' : 'Ouverture') : sp ? 'Écran partagé' : 'Plein écran'} · sélectionné`));
     if (i === 0) c.append(covSeg(p, sp)); /* version 293 : plein écran (par défaut) ou écran partagé pour l’ouverture */ /* version 274 : numéro et type */ /* version 273 : sélection signalée */
     let itv = null; /* version 273 : interrupteur Interview remonté sous l’en-tête, avant les images (même interrupteur, mêmes conditions) */
-    if (mo && (sp || v)){
+    if ((mo && (sp || v)) || solo){
       const tg = el('div', 'mcTog'), lb = el('span', '', 'Interview : synthé et sous-titres'), sw = el('button', 'mcSw'); sw.type = 'button';
       sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', it ? 'true' : 'false'); sw.setAttribute('aria-label', 'Interview : synthé et sous-titres'); sw.disabled = !v;
       sw.onclick = e => { e.stopPropagation(); set(i, q => { q.mtype = it ? 'illu' : 'itv'; if (q.mtype === 'itv' && q.vSound === false) q.vSound = true; }); };
       tg.append(lb, sw); c.append(tg);
       if (!v) c.append(el('p', 'note', 'Pour une interview, la vidéo avec le son doit être l’image principale (touchez la case pour la remplacer).'));
-      if (it) itv = itvBox(p, i);
+      if (it) itv = itvBox(p, i, solo);
     }
     const W0 = Math.max(240, (list.clientWidth || 340) - 22);
     if (!sp){
@@ -11829,10 +11849,10 @@ function mcInit(){
   function lpBtn(P){ /* « Lire ce plan » : l’extrait découpé de ce plan seulement, rejouable ; la carte reste choisie (version 275 : sur toutes les cartes) */
     const lp = btn('▶ Lire ce plan', 'mcPlayPlan', () => { const k = pages.indexOf(P); if (k < 0) return; if (filmK() !== k){ try { filmStop(); } catch(_){} filmEdit = k; try { filmStripUI(); fillEditor(); } catch(_){} } planPlayIso(k); setTimeout(lpSync, 50); }, 'Lire ce plan seulement');
     lp.dataset.pp = '1'; lp._p = P; setTimeout(lpSync, 0); return lp; }
-  function itvBox(p, i){
-    const b = el('div', 'mcItv');
-    const fld = (t, key, ml, ph) => { const l = el('label', '', t), x = document.createElement('input'); x.type = 'text'; x.maxLength = ml; x.placeholder = ph; x.value = p[key] || '';
-      x.addEventListener('input', () => { const q = pages[i]; if (!q) return; q[key] = x.value; try { layersDirty = true; } catch(e){} try { filmInfo(); redraw(); scheduleSave(); } catch(e){} });
+  function itvBox(p, i, solo){
+    const b = el('div', 'mcItv'), sk = { msn:'n', msf:'fn' }; /* version 299 : interview seule, le nom et la fonction remplissent le synthé de la story */
+    const fld = (t, key, ml, ph) => { const l = el('label', '', t), x = document.createElement('input'); x.type = 'text'; x.maxLength = ml; x.placeholder = ph; x.value = (solo ? synCfg(p)[sk[key]] : p[key]) || '';
+      x.addEventListener('input', () => { const q = pages[i]; if (!q) return; if (solo){ const c = synCfg(q); c[sk[key]] = x.value; c.on = !!(c.n.trim() || c.fn.trim()); q.syn = c; try { synUI(); } catch(e){} } else q[key] = x.value; try { layersDirty = true; } catch(e){} try { filmInfo(); redraw(); scheduleSave(); } catch(e){} });
       x.addEventListener('focus', () => { if (sel() !== i) choose(i, true); });
       l.append(x); return l; };
     b.append(fld('Nom de la personne (synthé)', 'msn', ($('mSn') || {}).maxLength || 40, 'Prénom NOM'), fld('Fonction', 'msf', ($('mSf') || {}).maxLength || 70, 'Fonction ou qualité'));
@@ -11842,10 +11862,10 @@ function mcInit(){
     if (L.length) r.append(btn('Retirer', '', () => { set(i, q => { delete q.itvSubs; }); toast('Sous-titres de l’interview retirés.'); }, 'Retirer les sous-titres'));
     const l2 = el('label', '', 'Sous-titres de l’interview'); l2.append(ta);
     let info = 'Les horaires partent du début du fichier d’origine : vous pouvez couper la vidéo avant ou après.';
-    if (L.length){ const v0 = p.vStart || 0, v1 = v0 + durOf(i), vis = L.filter(x => x.b > v0 && x.a < v1).length; info = `${L.length} sous-titre${L.length > 1 ? 's' : ''} en place, dont ${vis} dans la partie gardée. Pour les corriger un par un : « Vignettes du montage », plus bas.`; }
+    if (L.length){ const v0 = p.vStart || 0, v1 = v0 + durOf(i), vis = L.filter(x => x.b > v0 && x.a < v1).length; info = `${L.length} sous-titre${L.length > 1 ? 's' : ''} en place, dont ${vis} dans la partie gardée.` + (solo ? ' Lancez la lecture pour vérifier le calage.' : ' Pour les corriger un par un : « Vignettes du montage », plus bas.'); }
     b.append(l2, r, el('p', 'note', info));
     /* version 274 : « Lire ce plan » : l’extrait découpé de ce plan seulement (même lecture que « Lire le plan »), rejouable ; la carte reste choisie */
-    b.append(lpBtn(p));
+    if (!solo) b.append(lpBtn(p));
     return b;
   }
   /* --- actions */
