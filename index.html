@@ -1545,7 +1545,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 301b</p>
+      <p class="ver">Atelier Instantané · version 301c</p>
     </div>
   </div>
 </div>
@@ -16329,9 +16329,9 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
   #sh #shGrip #grL301 #ok301.bad{background:#C76A00!important;color:#fff!important}
   #sh.side #shGripX{top:3px!important}
   body.ui301 #sh #shGrip #grR301 #shTl:not([hidden]){display:inline-flex!important}
-  #vs301.on{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 2px;margin:0;scrollbar-width:none}
+  #vs301.on{display:flex;gap:7px;overflow-x:auto;padding:5px 2px 8px;margin:0;scrollbar-width:none}
   #vs301::-webkit-scrollbar{display:none}
-  #vs301 button{position:relative;flex:0 0 70px;width:70px;height:100px;min-width:0;min-height:0;margin:0;padding:0;border-radius:12px;overflow:hidden;border:2px solid transparent;background:rgba(0,0,0,.25);box-shadow:none}
+  #vs301 button{position:relative;flex:0 0 78px;width:78px;height:114px;min-width:0;min-height:0;margin:0;padding:0;border-radius:12px;overflow:hidden;border:2px solid transparent;background:rgba(0,0,0,.25);box-shadow:none}
   #vs301 button.on{border-color:var(--mcK,#FFC301);box-shadow:0 0 0 1px var(--mcK,#FFC301)}
   #sh #vs301 canvas{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;display:block;object-fit:cover}
   #vs301 b{position:absolute;left:6px;top:3px;color:#fff;font-size:18px;text-shadow:0 1px 3px #000}
@@ -16347,8 +16347,9 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
   body.vs301 #mcList .mcCard.sel .mcHead b{font-size:13px}
   body.vs301 #mcList .mcCard.sel .mcNum{width:22px;height:22px;line-height:22px;font-size:12px}
   .seg301{display:flex;margin:0 0 6px;padding:3px;border-radius:12px;background:rgba(0,0,0,.14)}
-  .seg301 button{flex:1;min-height:34px!important;height:34px;margin:0;padding:0;border:0!important;border-radius:9px;background:transparent!important;color:inherit!important;font-weight:700;font-size:15px;box-shadow:none!important}
-  .seg301 button[aria-pressed="true"]{background:#FFC83D!important;color:#2A2100!important}
+  .seg301 button{flex:1;min-height:34px!important;height:34px;margin:0;padding:0;border:0!important;border-radius:9px;background:transparent!important;color:#fff!important;font-weight:800!important;font-size:15px;box-shadow:none!important}
+  .seg301.ph301 span{flex:1;height:34px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px}
+  .seg301 button[aria-pressed="true"]{background:#FFC83D!important;color:#141412!important;font-weight:800!important}
   body.vs301 #mcList .mcCard.sel.has301 .mcTog{display:none!important}
 }`;
   document.head.append(css);
@@ -16419,7 +16420,7 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
     strip.textContent = '';
     L.forEach((c, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = c.classList.contains('sel') ? 'on' : ''; b.setAttribute('aria-label', 'Vignette ' + (i + 1));
-      const src = srcOf(c, i), cv = document.createElement('canvas'), CW = 140, CH = 200; cv.width = CW; cv.height = CH;
+      const src = srcOf(c, i), cv = document.createElement('canvas'), CW = 156, CH = 228; cv.width = CW; cv.height = CH;
       if (src && src.width){ try { const k = Math.max(CW / src.width, CH / src.height), w = src.width * k, h = src.height * k; cv.getContext('2d').drawImage(src, (CW - w) / 2, (CH - h) / 2, w, h); } catch(e){} }
       const n = document.createElement('b'); n.textContent = i + 1; const T = tagOf(c, i), t = document.createElement('em'); t.textContent = T[0]; if (T[1]) t.className = T[1];
       b.append(cv, n, t);
@@ -16435,7 +16436,10 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
   function seg(c){
     const sw = c.querySelector('.mcTog .mcSw'); c.classList.toggle('has301', !!sw);
     let g = c.querySelector('.seg301');
-    if (!sw){ if (g) g.remove(); return; }
+    if (!sw){ /* une photo est toujours une illustration : même hauteur que le choix, pour une fiche qui commence au même endroit */
+      if (g && !g.classList.contains('ph301')){ g.remove(); g = null; }
+      if (!g){ g = document.createElement('div'); g.className = 'seg301 ph301'; g.innerHTML = '<span>Photo · illustration</span>'; c.prepend(g); } return; }
+    if (g && g.classList.contains('ph301')){ g.remove(); g = null; }
     if (!g){ g = document.createElement('div'); g.className = 'seg301'; g.innerHTML = '<button type="button" data-v="0">Illustration</button><button type="button" data-v="1">Interview</button>';
       g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const s = c.querySelector('.mcTog .mcSw'), want = b.dataset.v === '1'; if (s && (s.getAttribute('aria-checked') === 'true') !== want) s.click(); setTimeout(() => { stripSig = ''; sync(); }, 30); });
       c.prepend(g); }
