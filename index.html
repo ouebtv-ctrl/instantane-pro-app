@@ -1545,7 +1545,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 299</p>
+      <p class="ver">Atelier Instantané · version 299b</p>
     </div>
   </div>
 </div>
@@ -6067,7 +6067,11 @@ function itvSubDraw1(ctx, slides, t, cut, k){
 /* version 299 : interview seule. Story d’une seule vidéo, réglée sur Interview, avec ses sous-titres collés : mêmes sous-titres qu’en montage,
    dans l’aperçu et dans la vidéo exportée. Au-dessus du synthé tant qu’il est affiché, du titre tant qu’il est affiché, de « Plus d’infos », dans la zone de sécurité.
    Sans sous-titres d’interview, rien ne change. */
-function itvSolo(){ try { const p = pages[0]; return story() && !montOn() && pages.length === 1 && !!p && !p.split && !p.psp && mType(p) === 'itv'; } catch(e){ return false; } }
+function itvSolo(){ try { const p = pages[0]; return story() && pages.length === 1 && !nvOn() && !!p && !p.split && !p.psp && mType(p) === 'itv'; } catch(e){ return false; } }
+/* version 299b : la case « Montage » cochée avec une seule vignette : l’aperçu et l’export restent ceux d’une vidéo seule, les sous-titres et le synthé de l’interview s’y affichent aussi.
+   Le synthé prend le nom et la fonction saisis sur la carte de l’interview (sinon ceux du synthé de la story). */
+{ const _sc = synCfg; synCfg = function(p){ const c = _sc.apply(this, arguments); try { if (p && p.mtype === 'itv' && itvSolo()){ const n = String(p.msn || '').trim(), fn = String(p.msf || '').trim(); if (n || fn){ c.n = n; c.fn = fn; c.on = true; } } } catch(e){} return c; }; }
+{ const _so = synOn; synOn = function(p){ try { if (p && p.mtype === 'itv' && itvSolo()){ const c = synCfg(p); return c.on && !!(c.n.trim() || c.fn.trim()); } } catch(e){} return _so.apply(this, arguments); }; }
 function synTopOf(p){ const c = synCfg(p), maxw = zoneX().r - cartX() - 40; let h = 0;
   [[c.n.trim(), 44, 800], [c.fn.trim(), 32, 500]].forEach(([s, size, w]) => { if (!s) return; mx.font = f(w, size); h += synWrap(s, maxw).length * Math.round(size * 1.32); });
   return synYOf(p) - h; }
