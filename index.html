@@ -1358,6 +1358,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           <div id="narrBox" class="vid" hidden style="display:grid;gap:10px">
             <strong style="font-size:16px">Sous-titres narratifs</strong>
             <p class="note" id="narrNote"></p>
+            <p class="note" id="narrVxNote" style="margin:0;padding:8px 10px;border-radius:10px;background:#FFE7B3;color:#5a3a00;font-weight:600" hidden></p>
             <div id="narrList" style="display:grid;gap:10px"></div>
             <div class="actions"><button id="narrAdd" class="small" type="button">Ajouter un sous-titre</button><button id="narrAuto" class="small" type="button">Répartir automatiquement</button><button id="narrTitle" class="small" type="button">Revoir le titre</button></div>
             <div><span class="segLbl">Fond des sous-titres</span><div class="seg seg2" id="narrBgSeg"><button type="button" data-v="noir">Noir</button><button type="button" data-v="blanc">Blanc</button></div></div>
@@ -1544,7 +1545,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 297</p>
+      <p class="ver">Atelier Instantané · version 298</p>
     </div>
   </div>
 </div>
@@ -13557,6 +13558,7 @@ function vxInfo(){
             <textarea id="vxSubTxt" rows="4" placeholder="Collez ici le SRT ou le bloc de sous-titres du MP3"></textarea>
             <div class="actions"><button id="vxSubOk" class="small primary" type="button">Placer les sous-titres</button><button id="vxSubFile" class="small" type="button">Importer les sous-titres</button><button id="vxSubDel" class="small" type="button">Retirer les sous-titres</button></div>
             <p class="note" id="vxSubInfo" style="margin:0"></p>
+            <p class="note" id="vxNarrOff" style="margin:0;padding:8px 10px;border-radius:10px;background:#FFE7B3;color:#5a3a00;font-weight:600" hidden></p>
             <span class="segLbl">Sous-titres en bandeaux</span>
             <div class="seg" id="vxAl" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" data-v="g">Gauche</button><button type="button" data-v="c">Centre</button><button type="button" data-v="d">Droite</button></div>
             <div class="seg" id="vxSq" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-v="0">Coins arrondis</button><button type="button" data-v="1">Coins carrés</button></div>
@@ -13650,6 +13652,17 @@ function narrDy297(S, i, c){
         g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H); if (itvSubDraw1(g, S, t, 1, k)) lim = Math.min(lim, narrTopOf(NARR_OC) - 18); }
       if (bb.y1 > lim) dy = Math.max(160 - bb.y0, lim - bb.y1); } } catch(e){ dy = 0; }
   M.set(i, dy); return dy; }
+/* version 298 : dès que la voix off du montage a des sous-titres, les sous-titres narratifs sont masqués (aperçu et MP4), pour ne jamais se superposer.
+   Ils restent enregistrés : ils reviennent si l'on retire les sous-titres de la voix off ou la voix off elle-même. */
+function vxHidesNarr(){ try { const vo = vxOn() ? vxVo() : null; return !!(vo && Array.isArray(vo.subs) && vo.subs.length); } catch(e){ return false; } }
+{ const _na = narrAlpha; narrAlpha = function(p, i, t, D){ return vxHidesNarr() ? 0 : _na.apply(this, arguments); }; }
+const VX_NARR_TXT = 'Sous-titres narratifs masqués : la voix off du montage a ses propres sous-titres, eux seuls s’affichent, dans l’aperçu comme dans le MP4. Vos sous-titres narratifs restent enregistrés et reviennent si vous retirez les sous-titres de la voix off.';
+function vxNarrNote(){ const h = vxHidesNarr(), n1 = $('narrVxNote'), n2 = $('vxNarrOff');
+  if (n1){ n1.hidden = !h; n1.textContent = h ? VX_NARR_TXT : ''; }
+  if (n2){ n2.hidden = !h; n2.textContent = h ? 'Les sous-titres narratifs du montage sont masqués tant que cette voix off a ses sous-titres : un seul jeu de sous-titres à l’écran.' : ''; } }
+{ const u0 = vxUI; vxUI = function(){ const r = u0.apply(this, arguments); try { vxNarrNote(); } catch(e){} return r; }; }
+{ const n0 = narrUI; narrUI = function(){ const r = n0.apply(this, arguments); try { vxNarrNote(); } catch(e){} return r; }; }
+vxNarrNote();
 window.__narr = { montNarrPlan, narrTimes, storyD, montNarrRoom }; window.__vx = { vxOn, vxInfo, vxGroups, vxLoad, VX, mix:() => montMixC ? { key:montMixC.key, url:!!montMixC.url } : null };
 
 /* ===== Version web (Netlify) d'Instantané To Go (Atelier perso) =====
