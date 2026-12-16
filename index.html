@@ -5039,7 +5039,7 @@ function renderOne0(ctx, p){
 function synCfg(p){ const c = Object.assign({ on:false, n:'', fn:'', at:null, dur:5, y:null }, (p && p.syn) || {}); c.dur = Math.min(SYN_MAX, +c.dur || 5); return c; } /* version 268 : synthé 8 s au plus */
 const SYN_MAX = 8;
 function moreOnNow(){ return !!(settings[moreOnKey()] && (settings[moreKey()] || '').trim()); }
-function synAuto(p){ return 1; } /* version 300 : « Plus d’infos » ne passe plus avec le titre, le synthé arrive à 1 s sur toutes les vidéos (après le titre sur les vidéos courtes auparavant) */
+function synAuto(p){ try { if (tall() && !fbNoTit(p)) return TITLE_HOLD + TITLE_FADE + 0.3; } catch(e){} return 1; } /* version 300 : en plein écran, le synthé arrive après l’effacement complet du titre (demande d’Eric) ; à 1 s s’il n’y a pas de titre */
 function synAtOf(p){ const c = synCfg(p); return c.at == null ? synAuto(p) : c.at; }
 function synOn(p){ const c = synCfg(p); return story() && c.on && !!(c.n.trim() || c.fn.trim()) && !montOn(); } /* version 83 : en montage, seul le synthé de chaque interview s’affiche */
 function synTarget(){ if (!montOn()) return -1; const k = filmK(); if (mType(pages[k]) === 'itv') return k; return pages.findIndex(q => mType(q) === 'itv'); }
