@@ -6093,9 +6093,13 @@ function itvSolo(){ try { const p = pages[0]; return story() && pages.length ===
    Le synthé prend le nom et la fonction saisis sur la carte de l’interview (sinon ceux du synthé de la story). */
 { const _sc = synCfg; synCfg = function(p){ const c = _sc.apply(this, arguments); try { if (p && p.mtype === 'itv' && itvSolo()){ const n = String(p.msn || '').trim(), fn = String(p.msf || '').trim(); if (n || fn){ c.n = n; c.fn = fn; c.on = true; } } } catch(e){} return c; }; }
 { const _so = synOn; synOn = function(p){ try { if (p && p.mtype === 'itv' && itvSolo()){ const c = synCfg(p); return c.on && !!(c.n.trim() || c.fn.trim()); } } catch(e){} return _so.apply(this, arguments); }; }
-function synTopOf(p){ const c = synCfg(p), maxw = zoneX().r - cartX() - 40; let h = 0;
+function synRowsH(p){ const c = synCfg(p), maxw = zoneX().r - cartX() - 40; let h = 0;
   [[c.n.trim(), 44, 800], [c.fn.trim(), 32, 500]].forEach(([s, size, w]) => { if (!s) return; mx.font = f(w, size); h += synWrap(s, maxw).length * Math.round(size * 1.32); });
-  return synYOf(p) - h; }
+  return h; }
+function synTopOf(p){ return synYOf(p) - synRowsH(p); }
+/* version 300 : interview seule, synthé à la hauteur de « Plus d’infos » (le nom sur la ligne du texte, la fonction au niveau de la main), juste au-dessus de la limite basse de la zone de sécurité.
+   Les deux ne sont jamais affichés en même temps. Une hauteur réglée à la main dans « Synthé » est respectée. */
+{ const _sy = synYOf; synYOf = function(p){ try { if (p && p.mtype === 'itv' && itvSolo() && tall() && synCfg(p).y == null) return Math.min(moreLineTop(pages[0]) - 13 + synRowsH(p), SAFE_B - 12); } catch(e){} return _sy.apply(this, arguments); }; }
 function itvSoloDraw(ctx, p, tt, sk){
   if (!itvSolo() || !p) return; const L0 = itvList(p); if (!L0.length) return;
   if (tt > (p.vDur || 0) + 0.05) return; const src = (p.vStart || 0) + tt;
