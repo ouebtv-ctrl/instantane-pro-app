@@ -1339,7 +1339,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.11</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.12</p>
     </div>
   </div>
 </div>
@@ -12422,15 +12422,26 @@ ${src.slice(0, 30000)}`;
   $('btnBig').addEventListener('click', () => { endTyping(); bigBack277 = null; if (!wide() && state !== 'closed'){ bigBack277 = { tool, state, top:body.scrollTop }; setState('closed'); show(null); } });
   $('bigClose').addEventListener('click', () => { const b = bigBack277; bigBack277 = null; if (!b || wide() || !b.tool) return; show(b.tool); setState(b.state); requestAnimationFrame(() => { body.scrollTop = b.top; }); });
   /* glisser la poignée : vers le haut = grand ouvert, vers le bas = mi-hauteur puis fermé */
-  let gy = null;
-  $('shGrip').addEventListener('pointerdown', e => { gy = e.clientY; $('shGrip').setPointerCapture(e.pointerId); });
+  let gy = null, gd0 = 0, gmv = false; /* version 11.12 : le volet suit le doigt, l’aperçu grandit en même temps ; au lâcher, il se cale sur la position la plus proche */
+  const dhOf = st => { const vv = window.visualViewport, vh = vv ? vv.height : innerHeight; return st === 'half' ? Math.round(vh * 0.5) : st === 'low' ? Math.round(vh * 0.35) : st === 'full' ? Math.round(vh - 58 - 78 - Math.min(170, vh * 0.2)) : 0; };
+  const dragD = dy => Math.max(0, Math.min(dhOf('full'), gd0 - dy));
+  $('shGrip').addEventListener('pointerdown', e => { gy = e.clientY; gd0 = dhOf(state); gmv = false; $('shGrip').setPointerCapture(e.pointerId); });
+  $('shGrip').addEventListener('pointermove', e => {
+    if (gy === null || wide() || document.body.classList.contains('typing')) return; const dy = e.clientY - gy;
+    if (!gmv){ if (Math.abs(dy) < 8) return; gmv = true; sh.classList.add('drag301'); }
+    sh.style.setProperty('--dh', dragD(dy) + 'px');
+  });
   $('shGrip').addEventListener('pointerup', e => {
     if (gy === null) return; const dy = e.clientY - gy; gy = null;
     if (document.body.classList.contains('typing')){ endTyping(); setState(dy > 30 ? 'closed' : 'half'); if (state === 'closed') show(null); return; }
+    if (gmv){ gmv = false; const d = dragD(dy); sh.classList.remove('drag301');
+      let best = 'closed', bd = Infinity; ['closed', 'low', 'half', 'full'].forEach(k => { const x = Math.abs(dhOf(k) - d); if (x < bd){ bd = x; best = k; } });
+      if (dy > 0 && d < dhOf('low') * 0.7) best = 'closed'; /* un grand geste vers le bas ferme le volet */
+      if (best === state) layout(); else setState(best); if (best === 'closed') show(null); return; }
     if (dy < -30) setState(state === 'low' ? 'half' : 'full'); else if (dy > 30){ if (state === 'full') setState('half'); else if (state === 'half') setState('low'); else { setState('closed'); show(null); } } /* version 9.72 : position abaissée */
     else setState(state === 'full' ? 'half' : state === 'low' ? 'half' : 'full');
   });
-  $('shGrip').addEventListener('pointercancel', () => { gy = null; });
+  $('shGrip').addEventListener('pointercancel', () => { gy = null; if (gmv){ gmv = false; sh.classList.remove('drag301'); layout(); } });
 
   /* dimensions : zone visible réelle (clavier compris), taille de l’aperçu */
   const stage = $('stage'), main = $('shMain');
@@ -12444,7 +12455,7 @@ ${src.slice(0, 30000)}`;
       else if (state === 'low') dh = Math.round(vh * 0.35);
       else if (state === 'full') dh = Math.round(vh - 58 - 78 - Math.min(170, vh * 0.2));
     }
-    sh.style.setProperty('--vt', vt + 'px'); sh.style.setProperty('--vh', vh + 'px'); sh.style.setProperty('--dh', dh + 'px');
+    sh.style.setProperty('--vt', vt + 'px'); sh.style.setProperty('--vh', vh + 'px'); if (!sh.classList.contains('drag301')) sh.style.setProperty('--dh', dh + 'px'); /* version 11.12 : pendant le glisser, la hauteur suit le doigt */
     const side = !wide() && state !== 'closed' && !typing; sh.classList.toggle('side', side); if (!side) sh.classList.remove('fitFull'); sideSync(); /* version 9.72 */
     if (typing){
       stage.style.maxWidth = 'none'; stage.style.width = main.clientWidth + 'px'; stage.style.height = main.clientHeight + 'px';
@@ -14497,5 +14508,200 @@ body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display
   })();
 })();
 
+</script>
+<script>
+/* ===== version 11.12 (reprise de To Go 301c) : « tout sous le pouce » sur iPhone (maquette v5 et point 5, validés par Eric le 16 décembre 2026)
+   barre du haut : Story, Titre ⚡, « Éven. », réglages (le point de rubrique, sans nom, est retiré) ;
+   onglet ouvert : rangée ✂ · ▶ Lire · ⬇ juste sous l’aperçu, l’aperçu garde sa taille ; en-tête du volet : 🔊, ✓, poignée, Frise, Repères, Plus, ✕
+   (le bouton « Réglages + / Aperçu + » disparaît : la poignée se glisse) ;
+   Film : bande de vignettes en tête, seule la vignette choisie est détaillée, réglages rarement touchés repliés ;
+   Publier : le téléchargement en premier. Rien ne change dans les visuels exportés ===== */
+(function(){
+  const $ = id => document.getElementById(id);
+  const sh = $('sh'), grip = $('shGrip'), drawer = $('shDrawer'); if (!sh || !grip || !drawer) return;
+  const phone = () => innerWidth < 900;
+  const side = () => sh.classList.contains('side');
+  const css = document.createElement('style'); css.id = 'ui301Css';
+  css.textContent = `
+#row301,#grL301,#grR301,#vs301{display:none}
+@media (max-width:899px){
+  #rubDot{display:none!important}
+  #shTop #evChip span,#shTop.evT1 #evChip span{display:inline!important}
+  #shGripSize{display:none!important}
+  body.row301 #sh.side #pvPlay,body.row301 #sh.side #shCut,body.row301 #sh.side #shDl,body.row301 #sh.side #shTl2,body.ui301.stTx277 #sh.side #fit,body.ui301.stTx277 #sh.side #shBlur,body.ui301.stTx277 #sh.side #shGuide{display:none!important}
+  body.ui301 #stRow277,body.ui301 #stState277{display:none!important}
+  body.ui301 #stBar277{margin:0!important;padding:0!important;gap:0!important}
+  #sh.drag301 #shDrawer,#sh.drag301 #shMain{transition:none!important}
+  #sh.side #row301.on{display:flex;flex:0 0 auto;height:50px;align-items:center;justify-content:center;gap:24px;background:var(--ui-head,#0A8AA6);border-radius:20px 20px 0 0}
+  #row301 button{margin:0;min-width:0;min-height:0;display:inline-flex;align-items:center;justify-content:center;border:0;box-shadow:0 2px 6px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent}
+  #sh #row301 .rd{width:42px;height:42px;padding:0;border-radius:50%;background:#fff!important;color:#0A5F74!important}
+  #sh #row301 .rd svg{width:21px;height:21px;fill:none!important;stroke:#0A5F74!important;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  #sh #row301 #rPlay301{height:42px;padding:0 26px;border-radius:21px;background:#FFC83D!important;color:#2A2100!important;font-size:17px;font-weight:800;white-space:nowrap}
+  #row301 button:disabled{opacity:.4;box-shadow:none}
+  body.ui301 #sh.side #shGrip{height:46px!important}
+  #sh.side #grL301,#sh.side #grR301{display:flex;position:absolute;top:6px;gap:5px;align-items:center}
+  #grL301{left:12px} #grR301{right:58px}
+  #sh #shGrip #grL301 button,#sh #shGrip #grR301 button,#sh #shGrip #grL301 #ok301{position:static!important;width:34px!important;height:34px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border-radius:50%!important;display:inline-flex!important;align-items:center;justify-content:center;background:rgba(0,0,0,.22)!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff!important;font-size:16px!important;line-height:1!important;box-shadow:none!important;outline:0!important}
+  #grL301 button[hidden],#grR301 button[hidden]{display:none!important}
+  #sh #shGrip #grR301 button.on,#sh #shGrip #grR301 button[aria-pressed="true"]{background:#FFC83D!important;color:#2A2100!important;border-color:#FFC83D!important}
+  #sh #shGrip #grL301 #ok301{background:#1E8E3E!important;color:#FFD54A!important;font-weight:900!important;cursor:default}
+  #sh #shGrip #grL301 #ok301.bad{background:#C76A00!important;color:#fff!important}
+  #sh.side #shGripX{top:3px!important}
+  body.ui301 #sh #shGrip #grR301 #shTl:not([hidden]){display:inline-flex!important}
+  #vs301.on{display:flex;gap:7px;overflow-x:auto;padding:5px 2px 8px;margin:0;scrollbar-width:none}
+  #vs301::-webkit-scrollbar{display:none}
+  #vs301 button{position:relative;flex:0 0 78px;width:78px;height:114px;min-width:0;min-height:0;margin:0;padding:0;border-radius:12px;overflow:hidden;border:2px solid transparent;background:rgba(0,0,0,.25);box-shadow:none}
+  #vs301 button.on{border-color:#FFC301;box-shadow:0 0 0 1px #FFC301}
+  #sh #vs301 canvas{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;display:block;object-fit:cover}
+  #vs301 b{position:absolute;left:6px;top:3px;color:#fff;font-size:18px;text-shadow:0 1px 3px #000}
+  #vs301 em{position:absolute;left:0;right:0;bottom:0;font:700 12px/18px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;color:#fff;background:rgba(0,0,0,.55)}
+  #vs301 em.itv{background:#7A4FE0}
+  #sh #vs301 .add{border:2px dashed rgba(10,95,116,.55);background:rgba(255,255,255,.35)!important;color:#0A5F74!important;font-size:34px!important;font-weight:300;line-height:1}
+  body.vs301 #mcList .mcCard:not(.sel){display:none!important}
+  body.vs301 #mcList .mcCard.sel .mcPic{display:none!important}
+  body.vs301 #mcHd{display:none!important}
+  body.vs301 #mcList .mcCard.sel{padding:4px 6px}
+  body.vs301 #shP-film{gap:6px}
+  body.vs301 #mcList .mcCard.sel .mcHead{margin:0 0 6px}
+  body.vs301 #mcList .mcCard.sel .mcHead b{font-size:13px}
+  body.vs301 #mcList .mcCard.sel .mcNum{width:22px;height:22px;line-height:22px;font-size:12px}
+  .seg301{display:flex;margin:0 0 6px;padding:3px;border-radius:12px;background:#2E3A46} /* Pro : fond sombre, pour le blanc du choix non retenu */
+  .seg301 button{flex:1;min-height:34px!important;height:34px;margin:0;padding:0;border:0!important;border-radius:9px;background:transparent!important;color:#fff!important;font-weight:800!important;font-size:15px;box-shadow:none!important}
+  .seg301.ph301 span{flex:1;height:34px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px}
+  .seg301 button[aria-pressed="true"]{background:#FFC83D!important;color:#141412!important;font-weight:800!important}
+  body.vs301 #mcList .mcCard.sel.has301 .mcTog{display:none!important}
+}`;
+  document.head.append(css);
+
+  /* ---------- barre du haut : « Éven. » après Titre ⚡ ---------- */
+  function top(){
+    const ec = $('evChip'), qc = $('qtChip'); if (!ec) return;
+    const sp = ec.querySelector('span'), t = phone() ? 'Éven.' : 'Événement'; if (sp && sp.textContent !== t) sp.textContent = t;
+    if (phone() && qc && !qc.hidden && qc.nextElementSibling !== ec) qc.after(ec);
+  }
+
+  /* ---------- rangée sous l’aperçu : ✂ · ▶ Lire · ⬇ ---------- */
+  const SC = '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg>';
+  const DL = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>';
+  const row = document.createElement('div'); row.id = 'row301';
+  row.innerHTML = `<button type="button" class="rd" id="rCut301" aria-label="Découper le plan choisi">${SC}</button><button type="button" id="rPlay301">▶ Lire</button><button type="button" class="rd" id="rDl301" aria-label="Télécharger">${DL}</button>`;
+  drawer.prepend(row);
+  const rCut = $('rCut301'), rPlay = $('rPlay301'), rDl = $('rDl301');
+  ['pointerdown', 'mousedown'].forEach(k => [rCut, rPlay, rDl].forEach(b => b.addEventListener(k, e => e.preventDefault()))); /* la saisie en cours garde le clavier */
+  const vis = e => !!e && !e.hidden && e.getClientRects().length > 0;
+  const mont = () => { const c = $('montOn'), b = $('montBox'); return !!(c && c.checked && b && !b.hidden); };
+  function cutState(){
+    const A = window.AX279, S = A && A.state ? A.state() : null;
+    if (S && S.on) return { ok:!!S.cut, go:() => A.cut() };
+    const v = $('vCut'); return { ok:!!(v && !v.hidden && !v.disabled), go:() => v.click() };
+  }
+  rCut.onclick = () => { const c = cutState(); if (c.ok) c.go(); };
+  rPlay.onclick = () => { const p = $('pvPlay'); if (p && !p.disabled) p.click(); };
+  rDl.onclick = () => {
+    const fs = $('filmSave'), one = $('btnOne');
+    if (mont() && fs && !fs.disabled) fs.click();
+    else if (one && !one.disabled && !one.hidden) one.click();
+    else { const t = document.querySelector('#shTools button[data-tool="publier"]'); if (t) t.click(); }
+  };
+
+  /* ---------- en-tête du volet : 🔊 ✓ à gauche ; Frise, Repères, Plus avant ✕ ---------- */
+  const gl = document.createElement('div'); gl.id = 'grL301';
+  const ok = document.createElement('span'); ok.id = 'ok301'; ok.setAttribute('role', 'img'); ok.textContent = '✓'; gl.append(ok);
+  const gr = document.createElement('div'); gr.id = 'grR301';
+  gr.innerHTML = '<button type="button" id="gGd301" aria-label="Repères" aria-pressed="false">⌗</button><button type="button" id="gMo301" aria-label="Plus" aria-expanded="false">⋯</button>';
+  grip.append(gl, gr);
+  [gl, gr].forEach(g => ['pointerdown', 'pointerup'].forEach(k => g.addEventListener(k, e => e.stopPropagation())));
+  $('gGd301').onclick = () => { const g = $('btnGuides'); if (g) g.click(); setTimeout(sync, 0); };
+  $('gMo301').onclick = () => { const m = document.querySelector('#stRow277 [data-a=more]'); if (m) m.click(); const b = $('shBody'); if (b) b.scrollTop = 0; setTimeout(sync, 0); };
+  function header(){
+    const on = phone() && side(), snd = $('shSnd'), fr = $('shTl');
+    if (on){
+      if (snd && snd.parentNode !== gl) gl.prepend(snd);
+      if (fr && fr.parentNode !== gr) gr.prepend(fr);
+    }
+    const g = $('btnGuides'), gOn = !!(g && g.getAttribute('aria-pressed') === 'true'), gb = $('gGd301');
+    if (gb.getAttribute('aria-pressed') !== String(gOn)) gb.setAttribute('aria-pressed', gOn); gb.hidden = !g || !document.body.classList.contains('stTx277');
+    const mo = $('stMore277'), mb = $('gMo301'); mb.hidden = !document.body.classList.contains('stTx277'); mb.setAttribute('aria-expanded', !!(mo && !mo.hidden));
+    const fi = $('fit'), bad = !!(fi && fi.classList.contains('bad')), lb = bad ? 'Texte à revoir' : 'Texte conforme';
+    if (ok.title !== lb){ ok.title = lb; ok.setAttribute('aria-label', lb); ok.textContent = bad ? '!' : '✓'; } ok.classList.toggle('bad', bad);
+  }
+
+  /* ---------- Film : bande de vignettes, une seule fiche, réglages repliés ---------- */
+  const strip = document.createElement('div'); strip.id = 'vs301'; strip.setAttribute('aria-label', 'Vignettes du montage');
+  let stripSig = '', folded = false;
+  const cards = () => [...document.querySelectorAll('#mcList .mcCard')];
+  function tagOf(c, i){ const sw = c.querySelector('.mcSw'); if (sw && sw.getAttribute('aria-checked') === 'true') return ['Interview', 'itv']; return i === 0 ? ['Titre', ''] : ['Illus.', '']; }
+  function buildStrip(L){
+    const PV = [...document.querySelectorAll('#plRow .pv:not(.add) canvas')]; /* version 301b : image entière de la vignette (la fiche coupait une bande au milieu) */
+    const srcOf = (c, i) => PV[i] || c.querySelector('.mcPic canvas');
+    const sig = L.map((c, i) => { const cv = srcOf(c, i); return [i, c.classList.contains('sel') ? 1 : 0, tagOf(c, i)[0], cv ? cv.width + 'x' + cv.height : ''].join(':'); }).join(';');
+    if (sig === stripSig) return; stripSig = sig;
+    strip.textContent = '';
+    L.forEach((c, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = c.classList.contains('sel') ? 'on' : ''; b.setAttribute('aria-label', 'Vignette ' + (i + 1));
+      const src = srcOf(c, i), cv = document.createElement('canvas'), CW = 156, CH = 228; cv.width = CW; cv.height = CH;
+      if (src && src.width){ try { const k = Math.max(CW / src.width, CH / src.height), w = src.width * k, h = src.height * k; cv.getContext('2d').drawImage(src, (CW - w) / 2, (CH - h) / 2, w, h); } catch(e){} }
+      const n = document.createElement('b'); n.textContent = i + 1; const T = tagOf(c, i), t = document.createElement('em'); t.textContent = T[0]; if (T[1]) t.className = T[1];
+      b.append(cv, n, t);
+      b.onclick = () => { const h = c.querySelector('.mcHead'); if (h) h.click(); setTimeout(() => { stripSig = ''; sync(); }, 30); };
+      strip.append(b);
+    });
+    const add = document.createElement('button'); add.type = 'button'; add.className = 'add'; add.textContent = '+'; add.setAttribute('aria-label', 'Ajouter une vignette');
+    add.onclick = () => { const a = $('mcAdd'); if (a) try { a.scrollIntoView({ block:'center', behavior:'smooth' }); } catch(e){} };
+    strip.append(add);
+    const on = strip.querySelector('button.on'); if (on) requestAnimationFrame(() => { const r = strip.getBoundingClientRect(), q = on.getBoundingClientRect(); if (q.left < r.left || q.right > r.right) strip.scrollLeft += q.left - r.left - 8; });
+  }
+  /* Illustration / Interview en tête de la fiche (le même interrupteur qu’avant) */
+  function seg(c){
+    const sw = c.querySelector('.mcTog .mcSw'); c.classList.toggle('has301', !!sw);
+    let g = c.querySelector('.seg301');
+    if (!sw){ /* une photo est toujours une illustration : même hauteur que le choix, pour une fiche qui commence au même endroit */
+      if (g && !g.classList.contains('ph301')){ g.remove(); g = null; }
+      if (!g){ g = document.createElement('div'); g.className = 'seg301 ph301'; g.innerHTML = '<span>Photo · illustration</span>'; c.prepend(g); } return; }
+    if (g && g.classList.contains('ph301')){ g.remove(); g = null; }
+    if (!g){ g = document.createElement('div'); g.className = 'seg301'; g.innerHTML = '<button type="button" data-v="0">Illustration</button><button type="button" data-v="1">Interview</button>';
+      g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const s = c.querySelector('.mcTog .mcSw'), want = b.dataset.v === '1'; if (s && (s.getAttribute('aria-checked') === 'true') !== want) s.click(); setTimeout(() => { stripSig = ''; sync(); }, 30); });
+      c.prepend(g); }
+    const itv = sw.getAttribute('aria-checked') === 'true';
+    g.children[0].setAttribute('aria-pressed', !itv); g.children[1].setAttribute('aria-pressed', itv);
+  }
+  function film(){
+    const pane = $('shP-film'), fc = $('filmCard'), L = cards();
+    const on = phone() && !!pane && !pane.hidden && pane.offsetParent !== null && L.length >= 2;
+    document.body.classList.toggle('vs301', on); strip.classList.toggle('on', on);
+    if (!on){ if (pane && pane.hidden) folded = false; return; }
+    if (strip.parentNode !== fc.parentNode || strip.nextSibling !== fc) fc.before(strip);
+    { const vx = $('vxBox'), inf = $('filmInfo'); if (vx && inf && inf.parentNode && vx.previousElementSibling !== inf) inf.after(vx); } /* la voix off passe sous la fiche de la vignette */
+    buildStrip(L);
+    const sel = L.find(c => c.classList.contains('sel')); if (sel) seg(sel);
+    if (!folded){ folded = true; /* à l’ouverture de Film : réglages rarement touchés repliés, la fiche choisie en tête */
+      const ax = $('axB13') && $('axB13').closest('.ax'), one = $('filmOne') && $('filmOne').closest('.ax');
+      [ax, one].forEach(s => { const h = s && s.querySelector(':scope > .axH'); if (h && h.getAttribute('aria-expanded') === 'true') h.click(); });
+      const b = $('shBody'); if (b) b.scrollTop = 0; }
+  }
+
+  /* ---------- Publier : le téléchargement en premier ---------- */
+  function pub(){
+    const pane = $('shP-publier'), d = $('dlTop'); if (!pane || !d || d.hidden || !phone()) return;
+    const bar = $('stBar277'), first = [...pane.children].find(x => x !== bar && x.id !== 'stBar277');
+    if (first && first !== d) first.before(d);
+  }
+
+  function sync(){
+    const on = phone(); document.body.classList.toggle('ui301', on); if (!on) document.body.classList.remove('row301', 'vs301');
+    top(); if (!on) return;
+    const bar = $('pvBar'), has = !!bar && !bar.hidden; row.classList.toggle('on', side() && has); document.body.classList.toggle('row301', side() && has);
+    if (row.classList.contains('on')){
+      const p = $('pvPlay'), t = p ? p.textContent || '' : '', lb = /^❚❚/.test(t) ? '❚❚ Pause' : /Reprendre/.test(t) ? '▶ Reprendre' : /^▶/.test(t) ? '▶ Lire' : '…';
+      if (rPlay.textContent !== lb) rPlay.textContent = lb; rPlay.disabled = !p || !!p.disabled;
+      rCut.disabled = !cutState().ok;
+    }
+    header(); film(); pub();
+  }
+  sync(); setInterval(sync, 250);
+  new MutationObserver(() => setTimeout(sync, 40)).observe(sh, { attributes:true, attributeFilter:['class', 'data-state'] });
+  document.addEventListener('click', () => setTimeout(sync, 60));
+  addEventListener('resize', () => setTimeout(sync, 0));
+})();
 </script>
 <script>/* fonctionnement sans réseau */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1')){addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}})}</script></body></html>
