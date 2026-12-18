@@ -1194,6 +1194,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
               <label class="f"><span class="row">Position des sous-titres (à gauche : plus haut, à droite : plus bas) <span class="count" id="cNarrY"></span></span><input id="narrY" type="range" min="420" max="1640" step="2"></label>
               <div class="actions"><button id="narrYT" class="small" type="button">Comme le titre</button><button id="narrYM" class="small" type="button">Au milieu</button></div>
               <p class="note" id="narrNote"></p>
+              <p class="note" id="narrVxNote" style="margin:0;padding:8px 10px;border-radius:10px;background:#FFE7B3;color:#5a3a00;font-weight:600" hidden></p>
             </div>
           </div>
           <div id="verbBox" class="vid" hidden style="display:grid;gap:10px">
@@ -1339,7 +1340,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.13</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.14</p>
     </div>
   </div>
 </div>
@@ -4469,7 +4470,7 @@ function synCfg(p){ const c = Object.assign({ on:false, n:'', fn:'', c:1, at:nul
 const SYN_MAX = 8;
 function moreOnNow(){ return !!(settings[moreOnKey()] && (settings[moreKey()] || '').trim()); }
 /* apparition automatique : juste après la disparition de « Plus d’infos » quand elle s’affiche au début (extrait de 15 s ou moins), sinon à 1 s */
-function synAuto(p){ const D = (p && p.vDur) || 15; return moreOnNow() && D <= MORE_SHORT ? TITLE_HOLD + TITLE_FADE : 1; }
+function synAuto(p){ try { if (tall() && !fbNoTit(p)) return TITLE_HOLD + TITLE_FADE + 0.3; } catch(e){} return 1; } /* version 11.14 (To Go 300) : en plein écran, le synthé arrive après l’effacement complet du titre ; à 1 s s’il n’y a pas de titre */
 function synAtOf(p){ const c = synCfg(p); return c.at == null ? synAuto(p) : c.at; }
 function synOn(p){ const c = synCfg(p); return story() && c.on && !!(c.n.trim() || c.fn.trim()) && !montOn(); } /* version 9.37 : en montage, seul le synthé de chaque interview s’affiche */
 function synTarget(){ if (!montOn()) return -1; const k = filmK(); if (mType(pages[k]) === 'itv') return k; return pages.findIndex(q => mType(q) === 'itv'); }
@@ -4986,7 +4987,7 @@ function moreDraw(ctx, cv, ph, A){
 function morePhP(p, t){
   if (!tall() || !p) return ['on', -1];
   if (t === undefined){ if (!isVid(p.img) || !(playing || recording)) return ['on', -1]; t = p.img.currentTime - (p.vStart || 0); }
-  return morePh(p.vDur || 0, t);
+  return morePh(p.vDur || 0, t, p);
 }
 function montMorePh(slides, t){ return dustPh(t, slides.mA, slides.mB, MORE_IN, MORE_OUT); }
 /* Pro : la poussière d’étoiles arrive de la gauche et repart vers la droite ; ligne de lumière jaune de la charte */
@@ -4995,8 +4996,15 @@ function dustMove(mode, p, r1, r2){
   if (mode === 'in'){ const q = Math.pow(1 - p, 3); return [-q * (110 + r1 * 240), q * (r2 - 0.5) * 60, Math.min(1, p * 1.8)]; }
   const q = p * p; return [q * (120 + r1 * 260), q * ((r2 - 0.5) * 70 - 20), 1 - p];
 }
-function morePh(D, t){
-  if (D <= MORE_SHORT) return dustPh(t, 0, TITLE_HOLD + MORE_OUT, MORE_IN, MORE_OUT); /* vidéo courte : avec le titre, part avec lui */
+/* version 11.14 (To Go 300) : dans tout ce qui est animé, « Plus d’infos » ne s’affiche plus au début ni avec le titre. Vidéo courte (15 s ou moins) :
+   après le titre et après le synthé, 10 s avant la fin au plus tôt, 6 s au plus, jusqu’à 0,2 s de la fin ; s’il reste moins de 1,5 s, il ne s’affiche pas. Photo fixe inchangée. */
+function moreShortWin(D, p){
+  let a = Math.max(TITLE_HOLD + TITLE_FADE + 0.3, D - MORE_FROM_END);
+  try { if (p && synOn(p)){ const c = synCfg(p); a = Math.max(a, synAtOf(p) + c.dur + 0.3); } } catch(e){}
+  const b = Math.min(a + MORE_SHOW, D - 0.2); return b - a >= 1.5 ? [a, b] : null;
+}
+function morePh(D, t, p){
+  if (D <= MORE_SHORT){ const w = moreShortWin(D, p || pages[0]); return w ? dustPh(t, w[0], w[1], MORE_IN, MORE_OUT) : ['off', 0]; } /* version 11.14 : plus jamais avec le titre */
   const a = D - MORE_FROM_END; return dustPh(t, a, a + MORE_SHOW, MORE_IN, MORE_OUT);
 }
 let MORE_HAND = null;
@@ -5491,6 +5499,7 @@ function drawVideoFrame(ctx, idx, p, L, t){
   if (L.title){ const a = titleAlpha(p, t) * sk; if (a > 0){ ctx.save(); ctx.globalAlpha = a; ctx.drawImage(L.title, 0, 0); ctx.restore(); } }
   if (L.more) moreDraw(ctx, L.more, morePhP(p, t), sk); /* version 9.80 : entrée et sortie en poussière */
   if (L.syn){ const a = synAlpha(p, t) * sk; if (a > 0){ ctx.save(); ctx.globalAlpha = a; ctx.drawImage(L.syn, 0, 0); ctx.restore(); } }
+  if (idx === 0 && tt >= 0) itvSoloDraw(ctx, p, tt, sk); /* version 11.14 (To Go 299) : sous-titres d’une interview seule */
   if (narrOn(p)) drawNarrAt(ctx, p, t, p.vDur, sk);
   if (verbOn(p)) drawVerbAt(ctx, p, t, p.vDur, sk);
   if (L.stamp) stampAt(ctx, L.stamp, tt >= 0 ? tt : -1, sk, tailOn(p) ? sD : endOn ? sD - ED : (sOn && sigOn() && sigFits(sD)) ? sD - SIG_DUR : sD);
@@ -6139,6 +6148,16 @@ function itvEvDraw(ctx, slides, t, cut){
   const bottom = Math.min(itvSpTop(sl.p) - GAP_SUB, moreLineTop(pages[0]) - GAP_MORE), dx = Math.round((1 - Math.min(1, (t - s) / 0.4)) * -40);
   ctx.save(); ctx.globalAlpha = a; ctx.drawImage(cv, B.x, B.y, B.w, B.h, B.x + dx, bottom - B.h, B.w, B.h); ctx.restore();
 }
+/* version 11.14 (To Go 300) : pendant le titre, les sous-titres d’interview passent sous le titre, posés sur la limite basse de la zone de sécurité (jamais au-delà) ;
+   le titre ne bouge pas. Quand le titre s’efface, ils remontent en douceur à leur place habituelle. Si la place manque sous le titre,
+   ou si « Plus d’infos » ou le synthé sont affichés en même temps, ils restent au-dessus du titre comme avant. */
+function itvLowB(ctx, p, L, ta, moreA, synVis){
+  if (!tall() || !(ta > 0.001) || moreA > 0.02 || synVis) return null;
+  const lo = ITV_SAFE_B, h = L.bh * L.lines.length; let tb = GEO.story.base + Math.round(p.dy || 0); try { tb += tShiftPro(ctx, p); } catch(e){}
+  return lo - h >= tb + 16 ? lo : null;
+}
+const ITV_RISE = 0.45; /* remontée après l’effacement complet du titre, pour ne jamais passer sur le titre */
+function itvLowK(ta, since, had){ if (ta > 0.001) return 1; if (!had || !(since >= 0) || since >= ITV_RISE) return 0; return 1 - msm(since / ITV_RISE); }
 function itvSubDraw(ctx, slides, t, cut){ /* version 275 : pendant le fondu vers le plan suivant, le sous-titre du plan qui se termine reste affiché jusqu’à sa fin (ses derniers mots étaient coupés) */
   const n = slides.length; let k = 0; while (k < n - 1 && t >= slides[k + 1].start) k++;
   const C = [k]; if (k > 0 && t < slides[k].start + montF() + 0.01) C.unshift(k - 1);
@@ -6152,9 +6171,13 @@ function itvSubDraw1(ctx, slides, t, cut, k){
   const a = Math.min(1, (src - c.a) / ITV_FADE, (c.b - src) / ITV_FADE) * cut; if (a <= 0) return false;
   let bottom = moreLineTop(pages[0]) - GAP_MORE;
   if (sl.syn){ const nm = String(sl.p.msn || '').trim(); let nn = 0; if (nm){ mx.font = f(700, 44); nn = synWrap(nm, zoneX().r - 113 - 44).length; } bottom = sl.syn.cut - nn * Math.round(44 * 1.29) - GAP_SUB; } /* au-dessus du nom et de la fonction */
-  if (montTitleA(slides, t) > 0.02) bottom = Math.min(bottom, itvTitleTop(ctx, pages[0]) + tShiftPro(ctx, pages[0]) - 24); /* version 11.10 */
   bottom = Math.min(bottom, ITV_SAFE_B);
   const L = itvLayout(String(c.t).trim()), op = 0.75, ZC = zoneX().cx; /* version 10.91 : fond des sous-titres d’interview à 75 % (narratifs inchangés) */
+  { const ta = montTitleA(slides, t); let lo = null, kk = 0; /* version 11.14 (To Go 300) : sous le titre tant qu’il est affiché, puis remontée douce */
+    try { kk = itvLowK(ta, t - slides.tEnd, montTitleA(slides, 0) > 0.5); } catch(e){ kk = 0; }
+    if (kk > 0 && !planSp(sl.p)){ try { const sv = !!(sl.syn && t >= sl.syn.a - 0.3 && t <= sl.syn.b + 0.3); lo = itvLowB(ctx, pages[0], L, kk, montMoreA(slides, t), sv); } catch(e){ lo = null; } }
+    if (lo != null) bottom = Math.round(bottom + (lo - bottom) * kk);
+    else if (ta > 0.02) bottom = Math.min(bottom, itvTitleTop(ctx, pages[0]) + tShiftPro(ctx, pages[0]) - 24); /* version 11.10 */ }
   if (planSp(sl.p)) bottom = Math.min(ITV_SAFE_B, Math.round(hTop(sl.p) + LINE / 2 + L.bh * L.lines.length / 2)); /* version 10.85 : vignette en écran partagé, sous-titres centrés sur sa ligne de séparation, jamais sur le synthé */
   let y = bottom - L.bh * L.lines.length;
   ctx.save(); ctx.globalAlpha = a; ctx.font = f(700, L.size); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; const cap = capH(ctx, L.size);
@@ -6164,6 +6187,42 @@ function itvSubDraw1(ctx, slides, t, cut, k){
   ctx.restore();
   return true;
 }
+/* version 11.14 (reprise de To Go 299, 299b et 300) : interview seule. Story d’une seule vidéo réglée sur Interview, avec ses sous-titres collés :
+   mêmes sous-titres qu’en montage, dans l’aperçu et dans la vidéo exportée, même si la case « Montage » est cochée avec une seule vignette.
+   Le synthé prend le nom et la fonction saisis sur la carte de l’interview ; il arrive après le titre, à la hauteur de « Plus d’infos » (jamais affichés ensemble).
+   Les sous-titres passent sous le titre tant qu’il est affiché, puis remontent au-dessus du synthé. Les sous-titres narratifs sont masqués. Sans sous-titres d’interview, rien ne change. */
+function itvSolo(){ try { const p = pages[0]; return story() && pages.length === 1 && !nvOn() && !!p && !p.split && !p.psp && mType(p) === 'itv'; } catch(e){ return false; } }
+{ const _sc = synCfg; synCfg = function(p){ const c = _sc.apply(this, arguments); try { if (p && p.mtype === 'itv' && itvSolo()){ const n = String(p.msn || '').trim(), fn = String(p.msf || '').trim(); if (n || fn){ c.n = n; c.fn = fn; c.on = true; } } } catch(e){} return c; }; }
+{ const _so = synOn; synOn = function(p){ try { if (p && p.mtype === 'itv' && itvSolo()){ const c = synCfg(p); return story() && c.on && !!(c.n.trim() || c.fn.trim()); } } catch(e){} return _so.apply(this, arguments); }; }
+function synRowsH(p){ const c = synCfg(p), maxw = zoneX().r - 113 - 44; let h = 0;
+  [[c.n.trim(), 44, 700], [c.fn.trim(), 32, 400]].forEach(([s, size, w]) => { if (!s) return; mx.font = f(w, size); h += synWrap(s, maxw).length * Math.round(size * 1.29); });
+  return h; }
+function synTopOf(p){ return synYOf(p) - synRowsH(p); }
+{ const _sy = synYOf; synYOf = function(p){ try { if (p && p.mtype === 'itv' && itvSolo() && tall() && synCfg(p).y == null) return Math.min(moreLineTop(pages[0]) - 13 + synRowsH(p), ITV_SAFE_B + 28); } catch(e){} return _sy.apply(this, arguments); }; }
+function itvBand(ctx, L, bottom, a){ /* même dessin que les sous-titres d’interview du montage (fond à 75 %) */
+  const op = 0.75, ZC = zoneX().cx; let y = bottom - L.bh * L.lines.length;
+  ctx.save(); ctx.globalAlpha = a; ctx.font = f(700, L.size); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; const cap = capH(ctx, L.size);
+  L.lines.forEach(l => { const w = ctx.measureText(l).width * ITV_CX, x = ZC - w / 2;
+    ctx.fillStyle = `rgba(0,0,0,${op})`; rBand(ctx, Math.round(x - L.pad), y, Math.round(w + 2 * L.pad), L.bh, L.bh);
+    ctx.fillStyle = '#fff'; ctx.save(); ctx.translate(x, y + Math.round((L.bh + cap) / 2)); ctx.scale(ITV_CX, 1); ctx.fillText(l, 0, 0); ctx.restore(); y += L.bh; });
+  ctx.restore();
+}
+function itvSoloDraw(ctx, p, tt, sk){
+  if (!itvSolo() || !p) return; const L0 = itvList(p); if (!L0.length) return;
+  if (tt > (p.vDur || 0) + 0.05) return; const src = (p.vStart || 0) + tt;
+  const c = L0.find(x => src >= x.a && src < x.b); if (!c || !String(c.t || '').trim()) return;
+  const a = Math.min(1, (src - c.a) / ITV_FADE, (c.b - src) / ITV_FADE) * (sk == null ? 1 : sk); if (a <= 0) return;
+  const L = itvLayout(String(c.t).trim()); let bottom = moreLineTop(pages[0]) - GAP_MORE;
+  let sv = false; try { if (synOn(p) && synAlpha(p, tt) > 0.02){ sv = true; bottom = Math.min(bottom, synTopOf(p) - GAP_SUB); } } catch(e){} /* au-dessus du nom et de la fonction */
+  bottom = Math.min(bottom, tall() ? ITV_SAFE_B : H - 24);
+  { let ta = 0; try { ta = titleAlpha(p, tt); } catch(e){} let lo = null; /* sous le titre tant qu’il est affiché, puis remontée douce */
+    let kk = 0; try { kk = itvLowK(ta, tt - (TITLE_HOLD + TITLE_FADE), titleAlpha(p, 0) > 0.5); } catch(e){ kk = 0; }
+    if (kk > 0){ try { lo = itvLowB(ctx, p, L, kk, moreAlpha(p, tt), sv); } catch(e){ lo = null; } }
+    if (lo != null) bottom = Math.round(bottom + (lo - bottom) * kk);
+    else if (ta > 0.02){ try { bottom = Math.min(bottom, itvTitleTop(ctx, p) + tShiftPro(ctx, p) - 24); } catch(e){} } } /* au-dessus du titre tant qu’il est affiché */
+  itvBand(ctx, L, bottom, a);
+}
+{ const _dn = drawNarrAt; drawNarrAt = function(){ try { if (itvSolo() && itvList(pages[0]).length) return; } catch(e){} return _dn.apply(this, arguments); }; } /* un seul jeu de sous-titres à l’écran */
 /* lecture du bloc collé : « 0:16,9 → 0:20,3 | texte » (une ligne par sous-titre) ou fichier SRT */
 function itvParse(txt){
   const T = x => { const m = String(x).trim().replace(',', '.').match(/^(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/); if (m) return (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]); const s2 = String(x).trim().replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*s?$/); return s2 ? +s2[1] : NaN; };
@@ -6435,7 +6494,7 @@ async function montSoundAac(sl, SR){
   return { buf:await oc.startRendering(), base };
 }
 async function montMixPrep(slides){
-  const vids = audSlides(slides).filter(sl => sl.p.vSound !== false); if (!vids.length) return null; /* version 11.06 */
+  const vids = audSlides(slides).filter(sl => sl.p.vSound !== false); if (!vids.length && !vxOn()) return null; /* version 11.14 : voix off seule possible */ /* version 11.06 */
   const key = montMixKey(slides); if (montMixC && montMixC.key === key && montMixC.url) return montMixC;
   const fails = [], how = [];
   const m = await vbFilmAudio(vids, slides.total, { fd:montAF(), eq:true, raw:true, fails, how, tail:montTail(slides) });
@@ -6551,6 +6610,7 @@ $('filmPlay').onclick = async (ev, at0, held0) => { at0 = Math.max(0, +at0 || 0)
 async function vbFilmAudio(vids, total, opt){
   if (!window.OfflineAudioContext || (!(opt && opt.raw) && (!window.AudioEncoder || !window.AudioData))) return null;
   const SR = 48000, CH = 2, len = Math.ceil(total * SR), L = new Float32Array(len), R = new Float32Array(len); let any = false;
+  const DK = await vxDuck(len, SR, opt); /* version 11.14 : ambiance baissée sous la voix off, interviews jamais baissées */
   for (const sl of vids){
     if (sl.p.vSound === false) continue;
     let buf, base = 0;
@@ -6560,9 +6620,10 @@ async function vbFilmAudio(vids, total, opt){
     if (n <= 0) continue;
     const c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0, G = sl.gain == null ? 1 : sl.gain, eq = !!(opt && opt.eq);
     /* version 72 (montage) : fondus croisés à puissance constante sur la durée du fondu d’image, son d’ambiance des illustrations à 30 % */
-    for (let i = 0; i < n && o + i < len; i++){ const x = Math.min(1, i / fd, (n - i) / fe), g = (eq ? Math.sin(x * Math.PI / 2) : x) * G; L[o + i] += c0[a0 + i] * g; R[o + i] += c1[a0 + i] * g; }
+    for (let i = 0; i < n && o + i < len; i++){ const x = Math.min(1, i / fd, (n - i) / fe), g = (eq ? Math.sin(x * Math.PI / 2) : x) * G * (DK && sl.p.mtype !== 'itv' && !sl.itv ? DK[o + i] : 1); L[o + i] += c0[a0 + i] * g; R[o + i] += c1[a0 + i] * g; }
     any = true;
   }
+  try { if (vxMixIn(L, R, SR, opt)) any = true; } catch(e){} /* version 11.14 : voix off mélangée au son du montage */
   if (!any) return null;
   try { fbtPcmHook(L, R, SR, opt); } catch(e){} /* bandes libres : bruitages mélangés avant l’encodage */
   if (opt && opt.raw) return { L, R, sr:SR }; /* version 9.34 : son mélangé pour l’aperçu du montage */
@@ -6597,7 +6658,7 @@ async function exportFilm(sheet){
   const N = Math.round(slides.total * fps);
   if (slides.mont){ settings.montFps = fps; saveSettings(); }
   if (!slides.mont) for (const sl of vids){ sheet.set('Préparation des vidéos…', 0); if (!sl.reader) sl.reader = await frameReader(sl.p.blob); } /* montage : chaque vidéo est ouverte au moment où elle arrive, puis refermée (9.27) */
-  let aud = null; if (avids.length){ sheet.set('Préparation du son…', 0); try { aud = await vbFilmAudio(avids, slides.total, slides.mont ? { fd:montAF(), eq:true, tail:montTail(slides) } : null); } catch(e){ aud = null; } }
+  let aud = null; if (avids.length || (slides.mont && vxOn())){ sheet.set('Préparation du son…', 0); try { aud = await vbFilmAudio(avids, slides.total, slides.mont ? { fd:montAF(), eq:true, tail:montTail(slides) } : null); } catch(e){ aud = null; } }
   const target = new Mp4Muxer.ArrayBufferTarget();
   const muxer = new Mp4Muxer.Muxer({ target, video:{ codec:'avc', width:W, height:H, frameRate:fps }, audio:aud ? { codec:'aac', numberOfChannels:aud.ch, sampleRate:aud.sr } : undefined, fastStart:'in-memory' });
   let failure = null;
@@ -8082,7 +8143,7 @@ function tlData(){
   L.push({ k:'titre', n:'Titre', s:[[0, Math.min(D, TITLE_HOLD + TITLE_FADE)]] });
   if (narrOn(p)){ const tm = narrTimes(p, D); if (tm.length) L.push({ k:'sous', n:'Sous-titres', s:tm.map(x => [x.a, x.b]) }); }
   if (verbOn(p)){ const [a, b] = verbWin(D); if (b - a >= 2) L.push({ k:'sous', n:'Verbatim', s:[[a, b]] }); }
-  if (moreOnNow()) L.push({ k:'plus', n:'Plus d’infos', s:[D <= MORE_SHORT ? [0, Math.min(D, TITLE_HOLD + TITLE_FADE)] : [D - MORE_FROM_END, D - MORE_FROM_END + MORE_SHOW]] });
+  if (moreOnNow()) L.push({ k:'plus', n:'Plus d’infos', s:D <= MORE_SHORT ? (moreShortWin(D, p) ? [moreShortWin(D, p)] : []) : [[D - MORE_FROM_END, D - MORE_FROM_END + MORE_SHOW]] }); /* version 11.14 */
   if (vid && synOn(p)){ const a = synAtOf(p); L.push({ k:'synth', n:'Synthé', s:[[a, Math.min(D, a + synCfg(p).dur)]] }); }
   if (vid && sigOn() && sigFits(D) && !tailOn(p)) L.push({ k:'sig', n:'Signature', s:[[D - SIG_DUR, D]] });
   /* contrôle : un sous-titre ne doit jamais croiser le titre, « Plus d’infos » ni la signature */
@@ -9444,8 +9505,8 @@ async function pruneMedia(){
   try {
     const all = (await dbDo('readonly', st => st.getAll())) || [], used = new Set();
     const mark = o => { if (!o) return; if (o.mid) used.add(o.mid); (o.extra || []).forEach(e => { if (e && e.mid) used.add(e.mid); }); };
-    all.forEach(d => (d.pages || []).forEach(q => { mark(q); mark(q.sub); (q.spA || []).forEach(mark); (q.spB || []).forEach(mark); }));
-    MODES.forEach(m => { work[m].pages.forEach(p => { mark(p); mark(p.sub); (p.spA || []).forEach(mark); (p.spB || []).forEach(mark); }); (work[m].imported || []).forEach(mark); });
+    all.forEach(d => (d.pages || []).forEach(q => { mark(q); mark(q.vo); mark(q.sub); (q.spA || []).forEach(mark); (q.spB || []).forEach(mark); }));
+    MODES.forEach(m => { work[m].pages.forEach(p => { mark(p); mark(p.vo); mark(p.sub); (p.spA || []).forEach(mark); (p.spB || []).forEach(mark); }); (work[m].imported || []).forEach(mark); });
     const keys = (await dbDo('readonly', st => st.getAllKeys(), 'media')) || [];
     for (const k of keys) if (!used.has(k)) await dbDo('readwrite', st => st.delete(k), 'media');
   } catch(e){}
@@ -11402,7 +11463,7 @@ function mcInit(){
   }
   /* --- une carte par vignette */
   function card(p, i, n){
-    const sp = !!p.psp, mo = montOn(), v = isVid(p.img), it = mo && mType(p) === 'itv', d = durOf(i);
+    const sp = !!p.psp, mo = montOn(), v = isVid(p.img), solo = !mo && n === 1 && v && !sp, it = (mo || solo) && mType(p) === 'itv', d = durOf(i); /* version 11.14 : une seule vidéo peut aussi être une interview */
     const c = el('div', 'mcCard' + (i === sel() ? ' sel' : '')); c.dataset.k = i; c.setAttribute('role', 'listitem');
     const hd = el('div', 'mcHead'); hd.append(el('span', 'mcNum', i + 1), el('b', '', i === 0 ? (sp ? 'Ouverture · écran partagé' : 'Ouverture') : sp ? 'Écran partagé' : 'Plein écran'),
       el('i', '', (i === 0 ? 'titre' : '') + (d ? (i === 0 ? ' · ' : '') + fx(d) : '')));
@@ -11412,13 +11473,13 @@ function mcInit(){
     if (i === sel()) c.append(el('p', 'mcSelTag', `Plan ${i + 1} · ${i === 0 ? (sp ? 'Ouverture en écran partagé' : 'Ouverture') : sp ? 'Écran partagé' : 'Plein écran'} · sélectionné`));
     if (i === 0) c.append(covSeg(p, sp)); /* version 11.10 : plein écran (par défaut) ou écran partagé pour l’ouverture */ /* version 10.91 : numéro et type */ /* version 10.90 : sélection signalée */
     let itv = null; /* version 10.90 : interrupteur Interview remonté sous l’en-tête, avant les images (même interrupteur, mêmes conditions) */
-    if (mo && (sp || v)){
+    if ((mo && (sp || v)) || solo){
       const tg = el('div', 'mcTog'), lb = el('span', '', 'Interview : synthé et sous-titres'), sw = el('button', 'mcSw'); sw.type = 'button';
       sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', it ? 'true' : 'false'); sw.setAttribute('aria-label', 'Interview : synthé et sous-titres'); sw.disabled = !v;
       sw.onclick = e => { e.stopPropagation(); set(i, q => { q.mtype = it ? 'illu' : 'itv'; if (q.mtype === 'itv' && q.vSound === false) q.vSound = true; }); };
       tg.append(lb, sw); c.append(tg);
       if (!v) c.append(el('p', 'note', 'Pour une interview, la vidéo avec le son doit être l’image principale (touchez la case pour la remplacer).'));
-      if (it) itv = itvBox(p, i);
+      if (it) itv = itvBox(p, i, solo);
     }
     const W0 = Math.max(240, (list.clientWidth || 340) - 22);
     if (!sp){
@@ -11463,10 +11524,10 @@ function mcInit(){
   function lpBtn(P){ /* « Lire ce plan » : l’extrait découpé de ce plan seulement, rejouable ; la carte reste choisie (version 10.92 : sur toutes les cartes) */
     const lp = btn('▶ Lire ce plan', 'mcPlayPlan', () => { const k = pages.indexOf(P); if (k < 0) return; if (filmK() !== k){ try { filmStop(); } catch(_){} filmEdit = k; try { filmStripUI(); fillEditor(); } catch(_){} } planPlayIso(k); setTimeout(lpSync, 50); }, 'Lire ce plan seulement');
     lp.dataset.pp = '1'; lp._p = P; setTimeout(lpSync, 0); return lp; }
-  function itvBox(p, i){
-    const b = el('div', 'mcItv');
-    const fld = (t, key, ml, ph) => { const l = el('label', '', t), x = document.createElement('input'); x.type = 'text'; x.maxLength = ml; x.placeholder = ph; x.value = p[key] || '';
-      x.addEventListener('input', () => { const q = pages[i]; if (!q) return; q[key] = x.value; try { layersDirty = true; } catch(e){} try { filmInfo(); redraw(); scheduleSave(); } catch(e){} });
+  function itvBox(p, i, solo){
+    const b = el('div', 'mcItv'), sk = { msn:'n', msf:'fn' }; /* version 11.14 : interview seule, le nom et la fonction remplissent le synthé de la story */
+    const fld = (t, key, ml, ph) => { const l = el('label', '', t), x = document.createElement('input'); x.type = 'text'; x.maxLength = ml; x.placeholder = ph; x.value = (solo ? synCfg(p)[sk[key]] : p[key]) || '';
+      x.addEventListener('input', () => { const q = pages[i]; if (!q) return; if (solo){ const c = synCfg(q); c[sk[key]] = x.value; c.on = !!(c.n.trim() || c.fn.trim()); q.syn = c; q[key] = x.value; try { synUI(); } catch(e){} } else q[key] = x.value; try { layersDirty = true; } catch(e){} try { filmInfo(); redraw(); scheduleSave(); } catch(e){} });
       x.addEventListener('focus', () => { if (sel() !== i) choose(i, true); });
       l.append(x); return l; };
     b.append(fld('Nom de la personne (synthé)', 'msn', ($('mSn') || {}).maxLength || 40, 'Prénom NOM'), fld('Fonction', 'msf', ($('mSf') || {}).maxLength || 70, 'Fonction ou qualité'));
@@ -11476,10 +11537,10 @@ function mcInit(){
     if (L.length) r.append(btn('Retirer', '', () => { set(i, q => { delete q.itvSubs; }); toast('Sous-titres de l’interview retirés.'); }, 'Retirer les sous-titres'));
     const l2 = el('label', '', 'Sous-titres de l’interview'); l2.append(ta);
     let info = 'Les horaires partent du début du fichier d’origine : vous pouvez couper la vidéo avant ou après.';
-    if (L.length){ const v0 = p.vStart || 0, v1 = v0 + durOf(i), vis = L.filter(x => x.b > v0 && x.a < v1).length; info = `${L.length} sous-titre${L.length > 1 ? 's' : ''} en place, dont ${vis} dans la partie gardée. Pour les corriger un par un : « Vignettes du montage », plus bas.`; }
+    if (L.length){ const v0 = p.vStart || 0, v1 = v0 + durOf(i), vis = L.filter(x => x.b > v0 && x.a < v1).length; info = `${L.length} sous-titre${L.length > 1 ? 's' : ''} en place, dont ${vis} dans la partie gardée.` + (solo ? ' Lancez la lecture pour vérifier le calage.' : ' Pour les corriger un par un : « Vignettes du montage », plus bas.'); }
     b.append(l2, r, el('p', 'note', info));
     /* version 10.91 : « Lire ce plan » : l’extrait découpé de ce plan seulement (même lecture que « Lire le plan »), rejouable ; la carte reste choisie */
-    b.append(lpBtn(p));
+    if (!solo) b.append(lpBtn(p));
     return b;
   }
   /* --- actions */
@@ -12102,6 +12163,205 @@ AD.onclick = () => { stopPlay(); if (!anyImg() || story()) $('photos').click(); 
 setInterval(() => { try { addUI(); } catch(e){} }, 250);
 addEventListener('resize', () => setTimeout(() => { try { addUI(); } catch(e){} }, 30));
 }
+/* ===== version 11.14 (reprise de To Go 295, 296 et 298) : voix off du montage (MP3) et sous-titres liés, en bandeaux.
+   Données sur la première vignette : pages[0].vo = { mid, name, dur, at, vol, amb, subs:[{ a, b, t }] } ; les temps des sous-titres sont comptés
+   depuis le début du MP3 : ils suivent la voix quand on la déplace. Le son du MP3 est dans la base des médias (identifiant vo_…).
+   La voix entre dans le même mélange pour l'aperçu et pour le MP4 ; l'ambiance des vignettes (sauf interviews) descend sous le commentaire. ===== */
+FIELDS.push('vo');
+const VX = { mid:'', buf:null, url:'', load:null };
+const VX_ST0 = { al:'c', bg:'#000000', fg:'#ffffff', sq:false, sz:100, ang:0 };
+const vxP = () => pages[0];
+const vxVo = () => { const p = vxP(); return p && p.vo && p.vo.mid ? p.vo : null; };
+function vxOn(){ try { return story() && montOn() && pages.length >= 2 && !!vxVo(); } catch(e){ return false; } }
+function vxSt(){ const c = settings.vxSt || {}, ok = v => /^#[0-9a-f]{6}$/i.test(v || ''); const sz = Math.max(60, Math.min(160, +c.sz || 100)), ang = Math.max(-8, Math.min(8, +c.ang || 0));
+  return { al:['g', 'c', 'd'].includes(c.al) ? c.al : 'c', bg:ok(c.bg) ? c.bg : VX_ST0.bg, fg:ok(c.fg) ? c.fg : VX_ST0.fg, sq:!!c.sq, sz, ang }; }
+const vxNum = v => String(Math.round(v * 10) / 10).replace('.', ',');
+function vxTc(t){ t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1).replace('.', ','); }
+async function vxDecode(ab){ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; const oc = new OAC(2, 48000, 48000); return await new Promise((ok, ko) => { const r = oc.decodeAudioData(ab, ok, ko); if (r && r.then) r.then(ok, ko); }); }
+async function vxLoad(){
+  const vo = vxVo(); if (!vo) return null; if (VX.mid === vo.mid && VX.buf) return VX.buf;
+  if (VX.load && VX.load.mid === vo.mid) return VX.load.p;
+  const p = (async () => { const b = await getMedia(vo.mid); if (!b) throw { code:'MP3 introuvable dans l’appareil' }; const buf = await vxDecode(await b.arrayBuffer());
+    if (VX.url) try { URL.revokeObjectURL(VX.url); } catch(e){} Object.assign(VX, { mid:vo.mid, buf, url:URL.createObjectURL(b) }); return buf; })();
+  VX.load = { mid:vo.mid, p }; try { return await p; } finally { VX.load = null; }
+}
+/* niveau de l'ambiance : normal hors commentaire, baissé (amb) pendant la voix, avec des rampes douces */
+async function vxDuck(len, SR, opt){
+  if (!opt || !opt.eq || !vxOn()) return null; let buf = null; try { buf = await vxLoad(); } catch(e){ return null; } if (!buf) return null;
+  const vo = vxVo(), amb = Math.max(0, Math.min(1, vo.amb == null ? 0.4 : +vo.amb)); if (amb >= 0.999) return null;
+  const a = +vo.at || 0, b = a + buf.duration, A0 = 0.25, A1 = 0.4, D = new Float32Array(len);
+  for (let i = 0; i < len; i++){ const t = i / SR; let g = 1; if (t >= a - A0 && t < a) g = 1 - (1 - amb) * (t - (a - A0)) / A0; else if (t >= a && t <= b) g = amb; else if (t > b && t < b + A1) g = amb + (1 - amb) * (t - b) / A1; D[i] = g; }
+  return D;
+}
+function vxMixIn(L, R, SR, opt){
+  if (!opt || !opt.eq || !vxOn() || !VX.buf || VX.mid !== vxVo().mid) return false;
+  const vo = vxVo(), buf = VX.buf, v = Math.max(0, +vo.vol || (vo.vol === 0 ? 0 : 1)), c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0, o = Math.round((+vo.at || 0) * SR), n = buf.length, F = Math.round(0.01 * SR);
+  for (let i = 0; i < n; i++){ const j = o + i; if (j < 0) continue; if (j >= L.length) break; const e = Math.min(1, i / F, (n - i) / F) * v;
+    L[j] = Math.max(-1, Math.min(1, L[j] + c0[i] * e)); R[j] = Math.max(-1, Math.min(1, R[j] + c1[i] * e)); }
+  return true;
+}
+{ const k0 = montMixKey; montMixKey = function(s){ const vo = vxOn() ? vxVo() : null; return k0.apply(this, arguments) + (vo ? `|vo:${vo.mid}:${vo.at}:${vo.vol}:${vo.amb}` : ''); }; }
+/* ---------- sous-titres en bandeaux : groupes de deux lignes au plus, un bandeau par ligne ---------- */
+const VX_GRP = new Map();
+function vxSize(){ return Math.round(52 * vxSt().sz / 100); } /* version 296 : taille réglable, 100 % = 52 px */
+function vxFont(){ return f(700, vxSize()); } /* Pro : police de la charte */
+function vxMaxW(){ const Z = zoneX(); return Math.round((Z.r - Z.l) * 0.9); }
+function vxWrap(t, maxw){ mx.font = vxFont(); const words = String(t).trim().split(/\s+/), out = []; let cur = '';
+  words.forEach(w => { const x = cur ? cur + ' ' + w : w; if (cur && mx.measureText(x).width > maxw){ out.push(cur); cur = w; } else cur = x; }); if (cur) out.push(cur); return out; }
+function vxGroups(){ const vo = vxVo(); if (!vo || !Array.isArray(vo.subs) || !vo.subs.length) return [];
+  const key = JSON.stringify(vo.subs) + '|' + vxMaxW() + '|' + vxSize(); if (VX_GRP.has(key)) return VX_GRP.get(key);
+  const out = []; vo.subs.forEach(s => { const lines = vxWrap(s.t, vxMaxW()); if (lines.length <= 2){ out.push({ a:s.a, b:s.b, lines }); return; }
+    const gs = []; for (let i = 0; i < lines.length; i += 2) gs.push(lines.slice(i, i + 2)); const tot = gs.reduce((n, g) => n + g.join(' ').length, 0) || 1; let a = s.a;
+    gs.forEach((g, i) => { const b = i === gs.length - 1 ? s.b : a + (s.b - s.a) * g.join(' ').length / tot; out.push({ a, b, lines:g }); a = b; }); });
+  VX_GRP.clear(); VX_GRP.set(key, out); return out; }
+function vxBottom(ctx, slides, t){
+  let bottom = moreLineTop(pages[0]) - GAP_MORE; const k = fbtSlideAt(slides, t), sl = slides[k];
+  if (sl && sl.syn && t >= sl.syn.a - 0.3 && t <= sl.syn.b + 0.3){ const nm = String(sl.p.msn || '').trim(); let nn = 0; if (nm){ mx.font = f(700, 44); nn = synWrap(nm, zoneX().r - 113 - 44).length; } bottom = Math.min(bottom, sl.syn.cut - nn * Math.round(44 * 1.29) - GAP_SUB); } /* Pro : synthé à 113 px, lignes de 1,29 */
+  if (montTitleA(slides, t) > 0.02){ try { bottom = Math.min(bottom, itvTitleTop(ctx, pages[0]) + tShiftPro(ctx, pages[0]) - 24); } catch(e){} } /* jamais sur le titre */
+  return Math.min(bottom, tall() ? ITV_SAFE_B : H - 24); /* Pro : même limite basse que les sous-titres d’interview */
+}
+const VX_BOT = new WeakMap();
+function vxGBottom(ctx, slides, g, at){ /* une seule position par groupe : la plus haute nécessaire pendant tout le groupe (titre, synthé), pour qu'il ne saute pas */
+  let M = VX_BOT.get(slides); if (!M){ M = new Map(); VX_BOT.set(slides, M); } const key = at + '|' + g.a + '|' + g.b + '|' + g.lines.join('/'); if (M.has(key)) return M.get(key);
+  let b = Infinity; for (let t = at + g.a; t <= at + g.b + 1e-6; t += 0.2) b = Math.min(b, vxBottom(ctx, slides, t)); b = Math.min(b, vxBottom(ctx, slides, at + g.b - 0.01)); M.set(key, b); return b; }
+function vxSubDraw(ctx, slides, t){
+  if (!slides || !slides.mont || !vxOn()) return; const vo = vxVo(), u = t - (+vo.at || 0); if (u < 0) return;
+  const g = vxGroups().find(x => u >= x.a && u < x.b); if (!g) return; const a = Math.min(1, (u - g.a) / 0.06, (g.b - u) / 0.06); if (a <= 0) return;
+  const S = vxSt(), Z = zoneX(), SZ = vxSize(), bh = Math.round(SZ * 1.42), gap = Math.round(SZ * 0.18), pad = Math.round(SZ * 0.42), r = S.sq ? 0 : Math.round(bh / 2 * 0.4);
+  let bottom = vxGBottom(ctx, slides, g, +vo.at || 0); const n = g.lines.length;
+  ctx.save(); ctx.globalAlpha *= a; ctx.font = vxFont(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  if (S.ang){ const ws = g.lines.map(l => ctx.measureText(l).width + pad * 2), mw = Math.max(...ws); bottom -= Math.ceil(mw / 2 * Math.sin(Math.abs(S.ang) * Math.PI / 180)) + 2; /* coins relevés : jamais sur le titre ni le synthé */ const cx = S.al === 'g' ? Z.l + 24 + mw / 2 : S.al === 'd' ? Z.r - 24 - mw / 2 : Z.cx, cy = bottom - (n * bh + (n - 1) * gap) / 2;
+    ctx.translate(cx, cy); ctx.rotate(S.ang * Math.PI / 180); ctx.translate(-cx, -cy); } /* version 296 : inclinaison du bloc autour de son centre */
+  g.lines.forEach((ln, i) => { const tw = ctx.measureText(ln).width, w = Math.round(tw + pad * 2), y = bottom - (n - i) * bh - (n - 1 - i) * gap;
+    const x = S.al === 'g' ? Z.l + 24 : S.al === 'd' ? Z.r - 24 - w : Math.round(Z.cx - w / 2);
+    ctx.save(); ctx.globalAlpha *= 0.82; ctx.fillStyle = S.bg; ctx.beginPath(); if (r && ctx.roundRect) ctx.roundRect(x, y, w, bh, r); else ctx.rect(x, y, w, bh); ctx.fill(); ctx.restore();
+    ctx.fillStyle = S.fg; ctx.fillText(ln, x + pad, y + bh / 2 + Math.round(SZ * 0.04)); });
+  ctx.restore();
+}
+{ const fd = filmDraw; filmDraw = function(ctx, slides, t){ fd.apply(this, arguments); try { vxSubDraw(ctx, slides, t); } catch(e){} }; }
+/* ---------- repères et chevauchements ---------- */
+function vxInfo(){
+  const vo = vxVo(); if (!vo) return null; let S = null; try { S = filmSlides(); } catch(e){} if (!S || !S.mont) return null;
+  const a = +vo.at || 0, d = +vo.dur || (VX.buf ? VX.buf.duration : 0), b = a + d, cr = S.find(x => x.credits), gen = cr ? cr.start : S.total;
+  const itv = []; S.forEach((sl, k) => { if (sl.credits || !sl.p) return; const isI = sl.p.mtype === 'itv' || sl.itv; if (!isI) return; const x0 = Math.max(a, sl.start), x1 = Math.min(b, sl.start + sl.dur); if (x1 - x0 > 0.05) itv.push({ k:k + 1, x0, x1 }); });
+  const subs = (vo.subs || []).length ? { a:a + vo.subs[0].a, b:a + vo.subs[vo.subs.length - 1].b } : null;
+  return { a, b, d, gen, total:S.total, itv, subs, hasCr:!!cr };
+}
+/* ---------- interface : dans Film, juste sous l'aperçu, au-dessus du montage ---------- */
+{ const card = $('filmCard'), box = document.createElement('div'); box.id = 'vxBox'; box.className = 'vid'; box.style.cssText = 'display:grid;gap:10px;margin-bottom:12px';
+  box.innerHTML = `<button type="button" class="axH" id="vxH" aria-expanded="false"><span class="axT"><span class="axL">🎙 Voix off et sous-titres</span><small id="vxSum"></small></span></button>
+    <div id="vxBody" style="display:grid;gap:10px" hidden>
+      <p class="note" id="vxNo" hidden>La voix off se pose sur un montage de deux vignettes ou plus.</p>
+      <div id="vxMain" style="display:grid;gap:10px">
+        <input id="vxFile" type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/wav,.mp3,.m4a,.wav" hidden>
+        <div class="actions" id="vxImpRow"><button id="vxImp" class="small primary" type="button">Importer un MP3</button></div>
+        <div id="vxHas" style="display:grid;gap:10px" hidden>
+          <p class="note" id="vxName" style="margin:0"></p>
+          <div class="actions"><button id="vxListen" class="small" type="button">▶ Écouter le MP3</button><button id="vxPlayFilm" class="small primary" type="button">▶ Lire le film depuis la voix</button></div>
+          <label class="f"><span class="row">Départ de la voix dans le film <span class="count" id="cVxAt"></span></span><input id="vxAt" type="range" min="0" max="60" step="0.1"></label>
+          <div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center"><button id="vxAtM" class="small" type="button" aria-label="Voix 0,1 s plus tôt">− 0,1 s</button><button id="vxAtHere" class="small" type="button">⏱ Placer à la tête de lecture</button><button id="vxAtP" class="small" type="button" aria-label="Voix 0,1 s plus tard">+ 0,1 s</button></div>
+          <label class="f"><span class="row">Volume de la voix <span class="count" id="cVxVol"></span></span><input id="vxVol" type="range" min="0" max="2" step="0.05"></label>
+          <label class="f"><span class="row">Ambiance sous le commentaire <span class="count" id="cVxAmb"></span></span><input id="vxAmb" type="range" min="0" max="1" step="0.05"></label>
+          <p class="note" id="vxMarks" style="margin:0"></p>
+          <p class="note" id="vxWarn" style="margin:0;padding:8px 10px;border-radius:10px;background:#FFE7B3;color:#5a3a00;font-weight:600" hidden></p>
+          <div class="actions"><button id="vxRep" class="small" type="button">Remplacer le MP3</button><button id="vxDel" class="small" type="button">Retirer la voix off</button></div>
+          <div style="display:grid;gap:8px;padding:10px;border-radius:12px;background:rgba(0,0,0,.14)">
+            <span class="segLbl">Sous-titres de la voix off</span>
+            <p class="note" style="margin:0">Format accepté : fichier SRT, ou bloc Instantané, une ligne par sous-titre : « 0:00,4 → 0:02,9 | texte ». Les temps se comptent depuis le début du MP3 : les sous-titres suivent la voix quand vous la déplacez.</p>
+            <input id="vxSrtFile" type="file" accept=".srt,.txt,text/plain,application/x-subrip" hidden>
+            <textarea id="vxSubTxt" rows="4" placeholder="Collez ici le SRT ou le bloc de sous-titres du MP3"></textarea>
+            <div class="actions"><button id="vxSubOk" class="small primary" type="button">Placer les sous-titres</button><button id="vxSubFile" class="small" type="button">Importer les sous-titres</button><button id="vxSubDel" class="small" type="button">Retirer les sous-titres</button></div>
+            <p class="note" id="vxSubInfo" style="margin:0"></p>
+            <p class="note" id="vxNarrOff" style="margin:0;padding:8px 10px;border-radius:10px;background:#FFE7B3;color:#5a3a00;font-weight:600" hidden></p>
+            <span class="segLbl">Sous-titres en bandeaux</span>
+            <div class="seg" id="vxAl" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" data-v="g">Gauche</button><button type="button" data-v="c">Centre</button><button type="button" data-v="d">Droite</button></div>
+            <div class="seg" id="vxSq" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-v="0">Coins arrondis</button><button type="button" data-v="1">Coins carrés</button></div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><label class="f">Couleur du fond<input id="vxBg" type="color" style="width:100%;min-width:0;box-sizing:border-box;height:44px;padding:2px"></label><label class="f">Couleur du texte<input id="vxFg" type="color" style="width:100%;min-width:0;box-sizing:border-box;height:44px;padding:2px"></label></div>
+            <label class="f"><span class="row">Taille des sous-titres <span class="count" id="cVxSz"></span></span><input id="vxSz" type="range" min="60" max="160" step="5"></label>
+            <label class="f"><span class="row">Inclinaison <span class="count" id="cVxAng"></span></span><input id="vxAng" type="range" min="-8" max="8" step="0.5"></label>
+            <div class="actions"><button id="vxInv" class="small" type="button">Inverser noir et blanc</button><button id="vxAng0" class="small" type="button">Remettre droit</button><button id="vxStD" class="small" type="button">Style par défaut</button></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  if (card) card.prepend(box); }
+let vxOpen = false;
+function vxUI(){
+  const box = $('vxBox'); if (!box) return; const st = story(); box.hidden = !st; if (!st) return;
+  const mont = montOn() && pages.length >= 2, vo = vxVo();
+  $('vxH').setAttribute('aria-expanded', String(vxOpen)); $('vxBody').hidden = !vxOpen; $('vxNo').hidden = mont; $('vxMain').hidden = !mont;
+  $('vxSum').textContent = vo ? `${vo.name || 'voix off'} · départ ${vxTc(+vo.at || 0)}${(vo.subs || []).length ? ' · ' + vo.subs.length + ' sous-titres' : ''}` : 'Aucune voix off';
+  $('vxImpRow').hidden = !!vo; $('vxHas').hidden = !vo; if (!vo || !mont || !vxOpen) return;
+  const I = vxInfo(); const tot = I ? I.total : 60;
+  $('vxName').textContent = `${vo.name || 'MP3'} · ${vxTc(+vo.dur || 0)}`;
+  $('vxAt').max = String(Math.max(1, Math.floor(tot * 10) / 10)); $('vxAt').value = String(+vo.at || 0); $('cVxAt').textContent = vxTc(+vo.at || 0);
+  $('vxVol').value = String(vo.vol == null ? 1 : vo.vol); $('cVxVol').textContent = Math.round((vo.vol == null ? 1 : vo.vol) * 100) + ' %';
+  $('vxAmb').value = String(vo.amb == null ? 0.4 : vo.amb); $('cVxAmb').textContent = Math.round((vo.amb == null ? 0.4 : vo.amb) * 100) + ' % du niveau d’origine';
+  let w = [];
+  if (I){ const gap = I.gen - I.b;
+    $('vxMarks').innerHTML = `Voix de <b>${vxTc(I.a)}</b> à <b>${vxTc(I.b)}</b>` + (I.hasCr ? ` · générique à ${vxTc(I.gen)}, soit ${vxNum(gap)} s après la fin de la voix (repère habituel : 7 s)` : ` · film de ${vxTc(I.total)}`) + (I.subs ? `<br>Sous-titres de ${vxTc(I.subs.a)} à ${vxTc(I.subs.b)}` : '');
+    I.itv.forEach(x => w.push(`⚠ La voix passe sur l’interview de la vignette ${x.k} de ${vxTc(x.x0)} à ${vxTc(x.x1)}. Le son de l’interview n’est pas baissé.`));
+    if (I.b > I.total + 0.05) w.push(`⚠ La voix dépasse la fin du film de ${vxNum(I.b - I.total)} s : la fin sera coupée.`); }
+  $('vxWarn').hidden = !w.length; $('vxWarn').innerHTML = w.join('<br>');
+  const n = (vo.subs || []).length; $('vxSubInfo').textContent = n ? `${n} sous-titre${n > 1 ? 's' : ''} lié${n > 1 ? 's' : ''} à la voix off, du ${vxTc(vo.subs[0].a)} au ${vxTc(vo.subs[n - 1].b)} du MP3.` : 'Aucun sous-titre pour cette voix off.';
+  const S = vxSt(); $('vxAl').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.al))); $('vxSq').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.sq ? '1' : '0'))));
+  if (document.activeElement !== $('vxSz')) $('vxSz').value = String(S.sz); $('cVxSz').textContent = S.sz + ' %';
+  if (document.activeElement !== $('vxAng')) $('vxAng').value = String(S.ang); $('cVxAng').textContent = !S.ang ? 'droit' : (S.ang < 0 ? 'à gauche, ' : 'à droite, ') + vxNum(Math.abs(S.ang)) + '°';
+  if (document.activeElement !== $('vxBg')) $('vxBg').value = S.bg; if (document.activeElement !== $('vxFg')) $('vxFg').value = S.fg;
+}
+function vxSet(fn){ const p = vxP(); if (!p || !p.vo) return; fn(p.vo); try { scheduleSave(); } catch(e){} vxUI(); redraw(); }
+function vxStSet(fn){ const s = vxSt(); fn(s); settings.vxSt = s; saveSettings(); vxUI(); redraw(); }
+async function vxImport(file){
+  if (!file) return; const p = vxP(); if (!p) return;
+  try {
+    const ab = await file.arrayBuffer(), buf = await vxDecode(ab.slice(0)); const id = 'vo_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await putMedia(id, ab, file.type || 'audio/mpeg'); const old = p.vo || null;
+    p.vo = { mid:id, name:file.name || 'voix off.mp3', dur:Math.round(buf.duration * 100) / 100, at:old ? old.at : 1, vol:old && old.vol != null ? old.vol : 1, amb:old && old.amb != null ? old.amb : 0.4, subs:old && old.subs ? old.subs : [] };
+    if (VX.url) try { URL.revokeObjectURL(VX.url); } catch(e){} Object.assign(VX, { mid:id, buf, url:URL.createObjectURL(new Blob([ab], { type:file.type || 'audio/mpeg' })) });
+    try { scheduleSave(); } catch(e){} vxUI(); redraw(); toast(old ? 'MP3 remplacé. Départ, volume et sous-titres gardés : vérifiez qu’ils correspondent au nouveau son.' : 'Voix off ajoutée à ' + vxTc(p.vo.at) + '.');
+  } catch(e){ try { logErr('voix off : ' + errText(e), true); } catch(_){} toast('Ce fichier son n’a pas pu être lu. Essayez un MP3.'); }
+}
+$('vxH').onclick = () => { vxOpen = !vxOpen; vxUI(); };
+$('vxImp').onclick = () => $('vxFile').click(); $('vxRep').onclick = () => $('vxFile').click();
+$('vxFile').addEventListener('change', e => { const f0 = e.target.files && e.target.files[0]; e.target.value = ''; vxImport(f0); });
+$('vxDel').onclick = () => { const p = vxP(); if (!p || !p.vo) return; delete p.vo; VX.mid = ''; VX.buf = null; try { scheduleSave(); } catch(e){} vxUI(); redraw(); toast('Voix off retirée. Le montage n’a pas changé.'); };
+let vxAud = null;
+$('vxListen').onclick = async () => { try { await vxLoad(); if (!vxAud) vxAud = new Audio(); if (!vxAud.paused){ vxAud.pause(); $('vxListen').textContent = '▶ Écouter le MP3'; return; } vxAud.src = VX.url; vxAud.onended = () => { $('vxListen').textContent = '▶ Écouter le MP3'; }; await vxAud.play(); $('vxListen').textContent = '■ Arrêter l’écoute'; } catch(e){ toast('Écoute impossible : ' + errText(e)); } };
+$('vxPlayFilm').onclick = () => { try { if (vxAud) vxAud.pause(); } catch(e){} const vo = vxVo(); if (!vo) return; try { $('filmPlay').onclick(null, Math.max(0, (+vo.at || 0) - 0.5)); } catch(e){} };
+$('vxAt').addEventListener('input', e => vxSet(v => { v.at = Math.round(+e.target.value * 10) / 10; }));
+$('vxAtM').onclick = () => vxSet(v => { v.at = Math.max(0, Math.round(((+v.at || 0) - 0.1) * 10) / 10); });
+$('vxAtP').onclick = () => vxSet(v => { v.at = Math.round(((+v.at || 0) + 0.1) * 10) / 10; });
+$('vxAtHere').onclick = () => vxSet(v => { v.at = Math.round((filmRun ? FILMT : (+v.at || 0)) * 10) / 10; });
+$('vxVol').addEventListener('input', e => vxSet(v => { v.vol = +e.target.value; }));
+$('vxAmb').addEventListener('input', e => vxSet(v => { v.amb = +e.target.value; }));
+function vxSubsSet(txt){ const L = itvParse(txt); if (!L.length){ toast('Aucun sous-titre reconnu. Format : SRT, ou « 0:00,4 → 0:02,9 | texte ».'); return false; }
+  vxSet(v => { v.subs = L.map(x => ({ a:x.a, b:x.b, t:String(x.t).replace(/<[^>]+>/g, '').trim() })).filter(x => x.t); }); toast(`${L.length} sous-titre${L.length > 1 ? 's' : ''} lié${L.length > 1 ? 's' : ''} à la voix off.`); return true; }
+$('vxSubOk').onclick = () => { if (vxSubsSet($('vxSubTxt').value)) $('vxSubTxt').value = ''; };
+$('vxSubFile').onclick = () => $('vxSrtFile').click();
+$('vxSrtFile').addEventListener('change', async e => { const f0 = e.target.files && e.target.files[0]; e.target.value = ''; if (!f0) return; try { vxSubsSet(await f0.text()); } catch(err){ toast('Fichier de sous-titres illisible.'); } });
+$('vxSubDel').onclick = () => vxSet(v => { v.subs = []; });
+$('vxAl').addEventListener('click', e => { const b = e.target.closest('button'); if (b) vxStSet(s => { s.al = b.dataset.v; }); });
+$('vxSq').addEventListener('click', e => { const b = e.target.closest('button'); if (b) vxStSet(s => { s.sq = b.dataset.v === '1'; }); });
+$('vxBg').addEventListener('input', e => vxStSet(s => { s.bg = e.target.value; }));
+$('vxFg').addEventListener('input', e => vxStSet(s => { s.fg = e.target.value; }));
+$('vxSz').addEventListener('input', e => vxStSet(s => { s.sz = +e.target.value; }));
+$('vxAng').addEventListener('input', e => vxStSet(s => { s.ang = +e.target.value; }));
+$('vxAng0').onclick = () => vxStSet(s => { s.ang = 0; });
+$('vxInv').onclick = () => vxStSet(s => { const b = s.bg; s.bg = s.fg; s.fg = b; });
+$('vxStD').onclick = () => vxStSet(s => { Object.assign(s, VX_ST0); });
+{ const fi = filmInfo; filmInfo = function(){ const r = fi.apply(this, arguments); try { vxUI(); } catch(e){} return r; }; }
+vxUI();
+/* version 298 : dès que la voix off du montage a des sous-titres, les sous-titres narratifs sont masqués (aperçu et MP4), pour ne jamais se superposer.
+   Ils restent enregistrés : ils reviennent si l'on retire les sous-titres de la voix off ou la voix off elle-même. */
+function vxHidesNarr(){ try { const vo = vxOn() ? vxVo() : null; return !!(vo && Array.isArray(vo.subs) && vo.subs.length); } catch(e){ return false; } }
+{ const _nd = montNarrDraw; montNarrDraw = function(){ if (vxHidesNarr()) return; return _nd.apply(this, arguments); }; } /* Pro : les narratifs du montage passent par montNarrDraw */
+const VX_NARR_TXT = 'Sous-titres narratifs masqués : la voix off du montage a ses propres sous-titres, eux seuls s’affichent, dans l’aperçu comme dans le MP4. Vos sous-titres narratifs restent enregistrés et reviennent si vous retirez les sous-titres de la voix off.';
+function vxNarrNote(){ const h = vxHidesNarr(), n1 = $('narrVxNote'), n2 = $('vxNarrOff');
+  if (n1){ n1.hidden = !h; n1.textContent = h ? VX_NARR_TXT : ''; }
+  if (n2){ n2.hidden = !h; n2.textContent = h ? 'Les sous-titres narratifs du montage sont masqués tant que cette voix off a ses sous-titres : un seul jeu de sous-titres à l’écran.' : ''; } }
+{ const u0 = vxUI; vxUI = function(){ const r = u0.apply(this, arguments); try { vxNarrNote(); } catch(e){} return r; }; }
+{ const n0 = narrUI; narrUI = function(){ const r = n0.apply(this, arguments); try { vxNarrNote(); } catch(e){} return r; }; }
+
 /* ===== Version web (Netlify) d'Instantané Pro =====
    Ce fichier est inséré par build_netlify.py à la fin de l'index.html de la version Claude.
    Aucun appel à Claude : les trois boutons qui appelaient Claude copient une demande
