@@ -962,6 +962,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           <label class="check"><input id="montOn" type="checkbox"> <strong style="font-size:16px">Montage (vidéos et interviews)</strong></label>
           <p class="note" id="montNote">Photos et vidéos enchaînées en fondu, avec le son. Le titre reste sur la première vignette, « Plus d’infos » sur la dernière. Chaque interview reçoit son synthé. Les sous-titres narratifs s’affichent seulement sur les vignettes d’illustration, jamais pendant une interview ni avec le titre ; ils peuvent passer au-dessus de « Plus d’infos ». Le verbatim n’est pas utilisé dans un montage.</p>
           <label class="check" id="narrPPWrap" hidden><input id="narrPP" type="checkbox"> <span>Un sous-titre par photo, affiché toute la photo<small style="display:block;opacity:.8">Décoché : les sous-titres sont répartis automatiquement, 6 s chacun.</small></span></label>
+          <label class="check" id="narrIlWrap" hidden><input id="narrIl" type="checkbox"> <span>Sous-titres narratifs sur les illustrations seulement<small style="display:block;opacity:.8">Jamais sur le plan du titre ni sur une interview. Décoché : répartis sur tout le film.</small></span></label>
           <div id="mJoinWrap" hidden><span class="segLbl">Enchaînement des vignettes</span><div class="seg seg2" id="mJoin"><button type="button" data-v="fondu">Transition (1,3 s)</button><button type="button" data-v="coupe">Coupe franche</button></div></div>
           <label class="f" id="montTrWrap" hidden>Transition entre les vignettes<select id="montTr"></select></label>
           <label class="f" id="montSynWrap"><span class="row">Hauteur du synthé des interviews <span class="count" id="cMontSyn"></span></span><input id="montSyn" type="range" min="-80" max="320" step="10"></label>
@@ -1340,7 +1341,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.14</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.15</p>
     </div>
   </div>
 </div>
@@ -4562,7 +4563,7 @@ function narrPlanFix(n, a, b){
 }
 function narrTimes(p, D){
   if (nvOn()){ const I = narrCfg(p).items; return nvTimes().map((x, k) => x ? { it:I[k], a:x.from, b:x.to } : null).filter(Boolean); } /* version 10.25 : Narration visuelle, répartition d’office */
-  if (montOn() && pages.length >= 2){ if (narrPP()){ const I = narrCfg(p).items, out = []; montNarrPlan(I.length).forEach(([x, y], k) => { if (I[k] && String(I[k].t || '').trim()) out.push({ it:I[k], a:x, b:y }); }); return out; } /* version 11.04 : un sous-titre par plan, à sa place dans la liste ; une ligne vide laisse son plan sans sous-titre (comme dans le To Go) */
+  if (montOn() && pages.length >= 2){ /* version 11.15 : tous les sous-titres remplis, dans l’ordre, sur les places calculées par montNarrPlan */ /* version 11.04 : un sous-titre par plan, à sa place dans la liste ; une ligne vide laisse son plan sans sous-titre (comme dans le To Go) */
     const it = narrItems(p); return montNarrPlan(it.length).map(([x, y], k) => ({ it:it[k], a:x, b:y })); }
   const items = narrItems(p), n = items.length;
   if (!n) return [];
@@ -4619,7 +4620,7 @@ function montNarrDraw(ctx, slides, t, k0){
     let a = narrEase(Math.min((t - q.a) / NARR_FADE, (q.b - t) / NARR_FADE)); /* version 10.33 : fondu adouci */
     a = Math.min(a, 1 - montTitleA(slides, t)) * k0; if (a <= 0) return;
     const rise = Math.round((1 - Math.min(1, (t - q.a) / NARR_FADE)) * 18);
-    ctx.save(); ctx.globalAlpha = a; drawNarrBlock(ctx, p, q.it, rise); ctx.restore(); return;
+    ctx.save(); ctx.globalAlpha = a; drawNarrBlock(ctx, p, q.it, rise + narrDyPro(slides, q, p)); ctx.restore(); return;
   }
 }
 function storyLenD(){ const p = pages[0]; if (!p) return 0; if (montOn() && pages.length >= 2) return montLen(); if (isVid(p.img)) return p.vDur || 0; if (pages.length > 1 && !p.split){ const { d, f } = filmCfg(); return pages.length * d - (pages.length - 1) * f; } if (soloOn()) return soloDur(); return 0; }
@@ -6032,7 +6033,7 @@ function narrPP(){ return settings.narrPP !== false; }
    (nom, propos collés en contexte), sous-titres attendus par plan, le dernier conclut. Dans Pro, les sous-titres narratifs sont déjà posés
    sur les plans d’illustration seulement (jamais sur le titre ni sur une interview) : la case du To Go n’a pas lieu d’être */
 function narrIlBrief(){
-  if (!(story() && montOn() && pages.length >= 2) || nvOn()) return '';
+  if (!(story() && montOn() && pages.length >= 2 && narrIl())) return ''; /* version 11.15 : seulement case « illustrations seulement » cochée, comme dans le To Go 302 */
   const T = montTimes(), P = montNarrPlan(montNarrRoom()), n = pages.length, L = []; let j = 0;
   const cut = t => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 700 ? t.slice(0, 700) + '…' : t; };
   for (let k = 0; k < n; k++){ const x = T.st[k], d = Math.round(x.dur), p = pages[k];
@@ -6045,13 +6046,59 @@ function narrIlBrief(){
   return `\nDéroulé du montage (${n} plans, ${j} sous-titre${j > 1 ? 's' : ''} à écrire) :\n` + L.map(l => '- ' + l).join('\n') +
 `\nLes sous-titres comblent les plans d’illustration, entre les interviews : chacun amène ou prolonge ce que dira ou vient de dire l’interview voisine, avec les faits de l’article, sans répéter ni résumer les propos des interviews (ils sont déjà sous-titrés). Le sous-titre ${j} est le dernier de la story : il conclut le récit et ne laisse attendre aucune suite.`;
 }
-function montNarrRoom(){ if (narrPP()) return montNarrSlots().length; return montNarrSlots().reduce((q, [a, b]) => q + narrRoom(b - a), 0); }
-function montNarrPlan(N){ /* répartition sur les vignettes d’illustration, en donnant la priorité aux plus longues */
-  if (narrPP()) return montNarrSlots().slice(0, Math.max(0, N));
-  const Wn = montNarrSlots(), room = Wn.map(([a, b]) => narrRoom(b - a)), cnt = Wn.map(() => 0);
-  for (let m = 0, M = Math.min(N, room.reduce((q, x) => q + x, 0)); m < M; m++){ let best = -1, bv = -1; Wn.forEach(([a, b], j) => { if (cnt[j] < room[j] && (b - a) / (cnt[j] + 1) > bv){ bv = (b - a) / (cnt[j] + 1); best = j; } }); if (best < 0) break; cnt[best]++; }
-  const out = []; Wn.forEach(([a, b], j) => narrPlan(cnt[j], a, b).forEach(x => out.push(x))); return out;
+/* version 11.15 (reprise des To Go 297 et 302) : sous-titres narratifs du montage (hors Narration visuelle).
+   Case « Sous-titres narratifs sur les illustrations seulement » décochée : tous les sous-titres remplis sont répartis régulièrement sur tout le film,
+   de la fin du titre (puis 1 s d’image seule si la place le permet) jusqu’à 3 s avant la fin (avant la page de fin), interviews comprises ;
+   5 s chacun, 2,5 s d’image seule au moins entre deux ; si la place manque, l’écart descend à 1,5 s, puis l’affichage à 4,5 s ;
+   un sous-titre n’est retiré que si la durée ne permet vraiment pas de le placer.
+   Case cochée : seulement sur les plans d’illustration, jamais sur le plan 1 (titre) ni sur une interview, le dernier plan permis
+   (jusqu’à 3 s avant la fin) ; sur chaque plan, autant de sous-titres qu’il en tient, dans l’ordre de la liste.
+   Remplace la règle « un sous-titre par plan d’illustration » (versions 9.33 à 11.14), qui écartait le dernier plan et faisait disparaître
+   les sous-titres en trop. La case « Un sous-titre par photo » ne règle plus que le collage du bloc IA plan par plan. */
+function narrSpread(n, a, b){
+  if (n <= 0 || b - a < NARR_MIN) return [];
+  if (b - a - 1 >= n * NARR_SHOW + (n - 1) * NARR_GAP) a += 1;
+  const L = b - a; let show = NARR_SHOW;
+  if (n === 1){ show = Math.min(NARR_SHOW, L); const x = a + (L - show) / 2; return [[x, x + show]]; }
+  while (n > 1 && n * NARR_MIN + (n - 1) * NARR_GAPMIN > L + 1e-6) n--;
+  if (n === 1){ show = Math.min(NARR_SHOW, L); const x = a + (L - show) / 2; return [[x, x + show]]; }
+  if (n * show + (n - 1) * NARR_GAPMIN > L) show = Math.max(NARR_MIN, (L - (n - 1) * NARR_GAPMIN) / n);
+  const gap = (L - n * show) / (n - 1);
+  return Array.from({ length:n }, (_, i) => [a + i * (show + gap), a + i * (show + gap) + show]);
 }
+function montNarrWin(){ const T = montTimes(); return [T.tEnd, T.me - NARR_TAIL]; }
+function narrIl(){ return !!settings.narrIl && !nvOn(); }
+function narrIlSlots(){
+  const T = montTimes(), f0 = montF(), n = pages.length, end = T.me - NARR_TAIL, out = [];
+  for (let k = 1; k < n; k++){ if (mType(pages[k]) === 'itv') continue;
+    const x = T.st[k], a = Math.max(x.start + f0 + NARR_BREATH, T.tEnd + NARR_MARGIN), b = Math.min(x.start + x.dur - (k < n - 1 ? f0 : 0) - NARR_BREATH, end);
+    const L = b - a; if (L < NARR_MIN - 1e-6) continue;
+    let m = Math.floor((L + MONT_GAP + 1e-6) / (MONT_NS + MONT_GAP));
+    if (!m){ out.push([a, b]); continue; }
+    const left = L - m * MONT_NS; let g = left / (m + 1), e = g; if (m > 1 && g < MONT_GAP){ g = MONT_GAP; e = (left - (m - 1) * g) / 2; }
+    for (let q = 0; q < m; q++){ const s0 = a + e + q * (MONT_NS + g); out.push([s0, s0 + MONT_NS]); } }
+  return out;
+}
+function montNarrRoom(){ if (narrIl()) return narrIlSlots().length; const [a, b] = montNarrWin(), L = b - a; if (L < NARR_MIN) return 0; return Math.max(1, Math.floor((L + NARR_GAP + 1e-6) / (NARR_SHOW + NARR_GAP))); }
+function montNarrPlan(N){ if (narrIl()) return narrIlSlots().slice(0, Math.max(0, N)); const [a, b] = montNarrWin(); return narrSpread(Math.max(0, N), a, b); }
+/* dans le montage, un sous-titre narratif qui passe pendant une interview monte au-dessus du synthé et des sous-titres d’interview (To Go 297) ;
+   le décalage est calculé une fois pour tout le sous-titre, qui ne bouge pas pendant son affichage */
+const NARR_DY = new WeakMap(); let NARR_OC = null, NARR_SC = null, NARR_BC = null;
+function narrScan(cv){ if (!NARR_SC){ NARR_SC = document.createElement('canvas'); NARR_SC.width = Math.ceil(W / 8); NARR_SC.height = Math.ceil(H / 8); }
+  const g = NARR_SC.getContext('2d', { willReadFrequently:true }); g.clearRect(0, 0, NARR_SC.width, NARR_SC.height); g.drawImage(cv, 0, 0, NARR_SC.width, NARR_SC.height);
+  const d = g.getImageData(0, 0, NARR_SC.width, NARR_SC.height).data, w = NARR_SC.width; let top = Infinity, bot = -1; for (let k = 3; k < d.length; k += 4) if (d[k] > 24){ const y = Math.floor((k >> 2) / w) * 8; if (y < top) top = y; bot = y + 8; } return bot < 0 ? null : { y0:top, y1:bot }; }
+function narrDyPro(S, q, p){
+  let M = NARR_DY.get(S); if (!M){ M = new Map(); NARR_DY.set(S, M); } const key = q.a + '|' + q.b; if (M.has(key)) return M.get(key);
+  let dy = 0; try {
+    if (!NARR_BC){ NARR_BC = document.createElement('canvas'); NARR_BC.width = W; NARR_BC.height = H; } const gb = NARR_BC.getContext('2d'); gb.setTransform(1, 0, 0, 1, 0, 0); gb.clearRect(0, 0, W, H); drawNarrBlock(gb, p, q.it, 0);
+    const bb = p.split ? null : narrScan(NARR_BC);
+    if (bb){ let lim = Infinity; if (!NARR_OC){ NARR_OC = document.createElement('canvas'); NARR_OC.width = W; NARR_OC.height = H; } const g = NARR_OC.getContext('2d');
+      for (let t = q.a; t <= q.b + 1e-6; t += 0.25){ const k = fbtSlideAt(S, t), sl = S[k]; if (!sl || sl.credits) continue;
+        if (sl.syn && t >= sl.syn.a - 0.2 && t <= sl.syn.b + 0.2){ const sb = fbtBBox(sl.syn); if (sb) lim = Math.min(lim, sb.y0 - 18); }
+        g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H); if (itvSubDraw1(g, S, t, 1, k)){ const ob = narrScan(NARR_OC); if (ob) lim = Math.min(lim, ob.y0 - 18); } }
+      if (bb.y1 > lim) dy = Math.max(160 - bb.y0, lim - bb.y1); } } catch(e){ dy = 0; }
+  M.set(key, dy); return dy; }
+{ const c = $('narrIl'); if (c) c.addEventListener('change', () => { settings.narrIl = c.checked; saveSettings(); layersDirty = true; try { narrUI(true); } catch(e){} try { filmInfo(); } catch(e){} redraw(); scheduleSave(); }); } /* version 11.15 */
 { const c = $('narrPP'); if (c) c.addEventListener('change', () => { settings.narrPP = c.checked; saveSettings(); layersDirty = true; try { narrUI(true); } catch(e){} try { filmInfo(); } catch(e){} redraw(); scheduleSave(); }); } /* version 10.33 */
 /* ---------- version 10.25 : Narration visuelle simplifiée ----------
    Mode facultatif de la Story (case dans la carte Film). Il s’appuie sur le montage (photos, transitions, effet Ken Burns) sans rien changer
@@ -7168,6 +7215,7 @@ function cutBtnUI(){
   if ($('vCut')){ const s = !!vp && cutAble(vp) && !isSplit(vp); $('vCut').hidden = !s; $('vCutInfo').hidden = !s; $('vCutInfo').textContent = s ? cutNoteOf(vp) : ''; }
   try { planBtnUI(); } catch(e){} /* version 10.52 */
   if ($('montTrWrap')){ $('montTrWrap').hidden = !montOn() || montCut(); $('montTr').value = settings.montTr || 'fondu'; }
+  if ($('narrIlWrap')){ $('narrIlWrap').hidden = !montOn() || nvOn() || pages.length < 2; $('narrIl').checked = !!settings.narrIl; } /* version 11.15 */
   if ($('narrPPWrap')){ $('narrPPWrap').hidden = !montOn() || nvOn(); $('narrPP').checked = narrPP(); } /* version 10.33 */
   if ($('mJoinWrap')){ const on = montOn(); $('mJoinWrap').hidden = !on; $('mJoin').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === 'coupe') === montCut()))); }
 }
@@ -12350,6 +12398,7 @@ $('vxAng0').onclick = () => vxStSet(s => { s.ang = 0; });
 $('vxInv').onclick = () => vxStSet(s => { const b = s.bg; s.bg = s.fg; s.fg = b; });
 $('vxStD').onclick = () => vxStSet(s => { Object.assign(s, VX_ST0); });
 { const fi = filmInfo; filmInfo = function(){ const r = fi.apply(this, arguments); try { vxUI(); } catch(e){} return r; }; }
+window.__narr = { montNarrPlan, narrTimes, montNarrRoom, storyLenD, narrIl };
 vxUI();
 /* version 298 : dès que la voix off du montage a des sous-titres, les sous-titres narratifs sont masqués (aperçu et MP4), pour ne jamais se superposer.
    Ils restent enregistrés : ils reviennent si l'on retire les sous-titres de la voix off ou la voix off elle-même. */
