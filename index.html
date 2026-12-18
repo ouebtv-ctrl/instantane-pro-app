@@ -12249,7 +12249,7 @@ function vxInfo(){
 }
 /* ---------- interface : dans Film, juste sous l'aperçu, au-dessus du montage ---------- */
 { const card = $('filmCard'), box = document.createElement('div'); box.id = 'vxBox'; box.className = 'vid'; box.style.cssText = 'display:grid;gap:10px;margin-bottom:12px';
-  box.innerHTML = `<button type="button" class="axH" id="vxH" aria-expanded="false"><span class="axT"><span class="axL">🎙 Voix off et sous-titres</span><small id="vxSum"></small></span></button>
+  box.innerHTML = `<style>/* version 11.14 : le bloc passe sous la fiche du plan (#filmTop) : ses rangées gardent leur disposition */#vxBox .actions{display:flex!important;flex-wrap:wrap}#vxBox [hidden]{display:none!important}</style><button type="button" class="axH" id="vxH" aria-expanded="false"><span class="axT"><span class="axL">🎙 Voix off et sous-titres</span><small id="vxSum"></small></span></button>
     <div id="vxBody" style="display:grid;gap:10px" hidden>
       <p class="note" id="vxNo" hidden>La voix off se pose sur un montage de deux vignettes ou plus.</p>
       <div id="vxMain" style="display:grid;gap:10px">
