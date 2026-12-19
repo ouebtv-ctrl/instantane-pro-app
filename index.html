@@ -1341,7 +1341,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.15</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.16</p>
     </div>
   </div>
 </div>
@@ -12272,6 +12272,22 @@ const VX_BOT = new WeakMap();
 function vxGBottom(ctx, slides, g, at){ /* une seule position par groupe : la plus haute nécessaire pendant tout le groupe (titre, synthé), pour qu'il ne saute pas */
   let M = VX_BOT.get(slides); if (!M){ M = new Map(); VX_BOT.set(slides, M); } const key = at + '|' + g.a + '|' + g.b + '|' + g.lines.join('/'); if (M.has(key)) return M.get(key);
   let b = Infinity; for (let t = at + g.a; t <= at + g.b + 1e-6; t += 0.2) b = Math.min(b, vxBottom(ctx, slides, t)); b = Math.min(b, vxBottom(ctx, slides, at + g.b - 0.01)); M.set(key, b); return b; }
+/* version 11.16 : comme les sous-titres d’interview (To Go 300), un groupe de sous-titres de la voix off qui passe pendant le titre se pose
+   sous le titre, sur la limite basse de la zone de sécurité, pour toute sa durée (il ne bouge pas) : il ne touche plus le bas du titre.
+   Le titre ne bouge pas. Si la place manque sous le titre, ou si « Plus d’infos » ou un synthé sont affichés pendant le groupe,
+   il reste au-dessus du titre comme avant. */
+const VX_LOW = new WeakMap();
+{ const g0 = vxGBottom; vxGBottom = function(ctx, slides, g, at){
+  let M = VX_LOW.get(slides); if (!M){ M = new Map(); VX_LOW.set(slides, M); } const key = at + '|' + g.a + '|' + g.b + '|' + g.lines.join('/') + '|' + vxSize() + '|' + vxSt().ang;
+  if (!M.has(key)){ let v = null; try {
+    if (tall()){ let title = false, busy = false;
+      for (let t = at + g.a; t <= at + g.b + 1e-6; t += 0.2){ if (montTitleA(slides, t) > 0.02) title = true; if (montMoreA(slides, t) > 0.02) busy = true;
+        const k = fbtSlideAt(slides, t), sl = slides[k]; if (sl && sl.syn && t >= sl.syn.a - 0.3 && t <= sl.syn.b + 0.3) busy = true; }
+      if (title && !busy){ const S = vxSt(), SZ = vxSize(), bh = Math.round(SZ * 1.42), gap = Math.round(SZ * 0.18), pad = Math.round(SZ * 0.42), n = g.lines.length, h = n * bh + (n - 1) * gap;
+        let raise = 0; if (S.ang){ ctx.save(); ctx.font = vxFont(); const mw = Math.max(...g.lines.map(l => ctx.measureText(l).width + pad * 2)); ctx.restore(); raise = Math.ceil(mw / 2 * Math.sin(Math.abs(S.ang) * Math.PI / 180)) + 2; }
+        const lo = ITV_SAFE_B, tb = GEO.story.base + Math.round(pages[0].dy || 0) + (() => { try { return tShiftPro(ctx, pages[0]); } catch(e){ return 0; } })(); if (lo - 2 * raise - h >= tb + 16) v = lo; } }
+  } catch(e){ v = null; } M.set(key, v); }
+  const v = M.get(key); return v != null ? v : g0.apply(this, arguments); }; }
 function vxSubDraw(ctx, slides, t){
   if (!slides || !slides.mont || !vxOn()) return; const vo = vxVo(), u = t - (+vo.at || 0); if (u < 0) return;
   const g = vxGroups().find(x => u >= x.a && u < x.b); if (!g) return; const a = Math.min(1, (u - g.a) / 0.06, (g.b - u) / 0.06); if (a <= 0) return;
