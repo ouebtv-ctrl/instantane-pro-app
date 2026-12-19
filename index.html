@@ -1341,7 +1341,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.16</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.17</p>
     </div>
   </div>
 </div>
@@ -6201,7 +6201,7 @@ function itvEvDraw(ctx, slides, t, cut){
 function itvLowB(ctx, p, L, ta, moreA, synVis){
   if (!tall() || !(ta > 0.001) || moreA > 0.02 || synVis) return null;
   const lo = ITV_SAFE_B, h = L.bh * L.lines.length; let tb = GEO.story.base + Math.round(p.dy || 0); try { tb += tShiftPro(ctx, p); } catch(e){}
-  return lo - h >= tb + 16 ? lo : null;
+  return lo - h >= tb + 48 ? lo : null; /* écart d’au moins 48 points avec le titre affiché en même temps */
 }
 const ITV_RISE = 0.45; /* remontée après l’effacement complet du titre, pour ne jamais passer sur le titre */
 function itvLowK(ta, since, had){ if (ta > 0.001) return 1; if (!had || !(since >= 0) || since >= ITV_RISE) return 0; return 1 - msm(since / ITV_RISE); }
@@ -6224,7 +6224,7 @@ function itvSubDraw1(ctx, slides, t, cut, k){
     try { kk = itvLowK(ta, t - slides.tEnd, montTitleA(slides, 0) > 0.5); } catch(e){ kk = 0; }
     if (kk > 0 && !planSp(sl.p)){ try { const sv = !!(sl.syn && t >= sl.syn.a - 0.3 && t <= sl.syn.b + 0.3); lo = itvLowB(ctx, pages[0], L, kk, montMoreA(slides, t), sv); } catch(e){ lo = null; } }
     if (lo != null) bottom = Math.round(bottom + (lo - bottom) * kk);
-    else if (ta > 0.02) bottom = Math.min(bottom, itvTitleTop(ctx, pages[0]) + tShiftPro(ctx, pages[0]) - 24); /* version 11.10 */ }
+    else if (ta > 0.02) bottom = Math.min(bottom, itvTitleTop(ctx, pages[0]) + tShiftPro(ctx, pages[0]) - 48); /* version 11.10 ; version 11.17 : écart de 48 */ }
   if (planSp(sl.p)) bottom = Math.min(ITV_SAFE_B, Math.round(hTop(sl.p) + LINE / 2 + L.bh * L.lines.length / 2)); /* version 10.85 : vignette en écran partagé, sous-titres centrés sur sa ligne de séparation, jamais sur le synthé */
   let y = bottom - L.bh * L.lines.length;
   ctx.save(); ctx.globalAlpha = a; ctx.font = f(700, L.size); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; const cap = capH(ctx, L.size);
@@ -6266,7 +6266,7 @@ function itvSoloDraw(ctx, p, tt, sk){
     let kk = 0; try { kk = itvLowK(ta, tt - (TITLE_HOLD + TITLE_FADE), titleAlpha(p, 0) > 0.5); } catch(e){ kk = 0; }
     if (kk > 0){ try { lo = itvLowB(ctx, p, L, kk, moreAlpha(p, tt), sv); } catch(e){ lo = null; } }
     if (lo != null) bottom = Math.round(bottom + (lo - bottom) * kk);
-    else if (ta > 0.02){ try { bottom = Math.min(bottom, itvTitleTop(ctx, p) + tShiftPro(ctx, p) - 24); } catch(e){} } } /* au-dessus du titre tant qu’il est affiché */
+    else if (ta > 0.02){ try { bottom = Math.min(bottom, itvTitleTop(ctx, p) + tShiftPro(ctx, p) - 48); } catch(e){} } } /* au-dessus du titre tant qu’il est affiché, à 48 points au moins (version 11.17) */
   itvBand(ctx, L, bottom, a);
 }
 { const _dn = drawNarrAt; drawNarrAt = function(){ try { if (itvSolo() && itvList(pages[0]).length) return; } catch(e){} return _dn.apply(this, arguments); }; } /* un seul jeu de sous-titres à l’écran */
@@ -12265,7 +12265,7 @@ function vxGroups(){ const vo = vxVo(); if (!vo || !Array.isArray(vo.subs) || !v
 function vxBottom(ctx, slides, t){
   let bottom = moreLineTop(pages[0]) - GAP_MORE; const k = fbtSlideAt(slides, t), sl = slides[k];
   if (sl && sl.syn && t >= sl.syn.a - 0.3 && t <= sl.syn.b + 0.3){ const nm = String(sl.p.msn || '').trim(); let nn = 0; if (nm){ mx.font = f(700, 44); nn = synWrap(nm, zoneX().r - 113 - 44).length; } bottom = Math.min(bottom, sl.syn.cut - nn * Math.round(44 * 1.29) - GAP_SUB); } /* Pro : synthé à 113 px, lignes de 1,29 */
-  if (montTitleA(slides, t) > 0.02){ try { bottom = Math.min(bottom, itvTitleTop(ctx, pages[0]) + tShiftPro(ctx, pages[0]) - 24); } catch(e){} } /* jamais sur le titre */
+  if (montTitleA(slides, t) > 0.02){ try { bottom = Math.min(bottom, itvTitleTop(ctx, pages[0]) + tShiftPro(ctx, pages[0]) - 48); } catch(e){} } /* jamais sur le titre, à 48 points au moins (version 11.17) */
   return Math.min(bottom, tall() ? ITV_SAFE_B : H - 24); /* Pro : même limite basse que les sous-titres d’interview */
 }
 const VX_BOT = new WeakMap();
@@ -12285,7 +12285,7 @@ const VX_LOW = new WeakMap();
         const k = fbtSlideAt(slides, t), sl = slides[k]; if (sl && sl.syn && t >= sl.syn.a - 0.3 && t <= sl.syn.b + 0.3) busy = true; }
       if (title && !busy){ const S = vxSt(), SZ = vxSize(), bh = Math.round(SZ * 1.42), gap = Math.round(SZ * 0.18), pad = Math.round(SZ * 0.42), n = g.lines.length, h = n * bh + (n - 1) * gap;
         let raise = 0; if (S.ang){ ctx.save(); ctx.font = vxFont(); const mw = Math.max(...g.lines.map(l => ctx.measureText(l).width + pad * 2)); ctx.restore(); raise = Math.ceil(mw / 2 * Math.sin(Math.abs(S.ang) * Math.PI / 180)) + 2; }
-        const lo = ITV_SAFE_B, tb = GEO.story.base + Math.round(pages[0].dy || 0) + (() => { try { return tShiftPro(ctx, pages[0]); } catch(e){ return 0; } })(); if (lo - 2 * raise - h >= tb + 16) v = lo; } }
+        const lo = ITV_SAFE_B, tb = GEO.story.base + Math.round(pages[0].dy || 0) + (() => { try { return tShiftPro(ctx, pages[0]); } catch(e){ return 0; } })(); if (lo - 2 * raise - h >= tb + 48) v = lo; /* version 11.17 : 48 points au moins sous le titre */ } }
   } catch(e){ v = null; } M.set(key, v); }
   const v = M.get(key); return v != null ? v : g0.apply(this, arguments); }; }
 function vxSubDraw(ctx, slides, t){
