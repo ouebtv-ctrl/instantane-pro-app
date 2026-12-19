@@ -1341,7 +1341,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.17</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.18</p>
     </div>
   </div>
 </div>
@@ -5377,14 +5377,14 @@ function qtClose(){ $('qtBox').hidden = true; document.body.classList.remove('qt
   $('qtOk').onclick = () => {
     const o = qtProps[qtSel], p = pages[0]; if (!o || !p) return;
     if (o.b.map(qtBad).find(Boolean)) return;
-    stopPlay(); ['b1', 'b2', 'b3'].forEach((k, i) => { p[k] = o.b[i]; });
+    stopPlay(); ['b1', 'b2', 'b3'].forEach((k, i) => { p[k] = o.b[i]; }); const wasHid = !!p.noTit; p.noTit = false; /* version 11.18 : un titre posé par Titre ⚡ est toujours affiché (« Bandes seules » le cachait) */
     const S = qtProps.subs || []; let note = '', subsDone = false;
     if (S.length && qtSubsOn && story() && !qtSubsKo()){ /* version 10.75 : comme l’Import IA */
       p.narr = Object.assign(narrCfg(p), { on:true, items:S.map(t => ({ t, hl:'' })) }); narrPeek = -1; subsDone = true;
       const Dur = storyLenD(); if (Dur){ const fit = narrTimes(p, Dur).length; if (fit < S.length) note = ` La durée de la story ne laisse passer que ${fit} sous-titre${fit > 1 ? 's' : ''} sur ${S.length}.`; }
     }
     if (sel !== 0){ sel = 0; } fillEditor(); counts(); try { narrUI(); } catch(e){} redraw(); runChecks(); scheduleSave(); try { renderMinis(); } catch(e){}
-    qtClose(); toast((subsDone ? `Titre et ${S.length} sous-titre${S.length > 1 ? 's' : ''} posés. Pour retoucher : Texte.` : 'Titre posé dans les 3 bandes. Pour retoucher un mot : Texte, puis Titre.') + note);
+    qtClose(); toast((subsDone ? `Titre et ${S.length} sous-titre${S.length > 1 ? 's' : ''} posés. Pour retoucher : Texte.` : 'Titre posé dans les 3 bandes. Pour retoucher un mot : Texte, puis Titre.') + note + (wasHid ? ' Le titre était masqué (« Bandes seules ») : il est de nouveau affiché.' : ''));
   };
   window.qtOpen = qtOpen;
 }
