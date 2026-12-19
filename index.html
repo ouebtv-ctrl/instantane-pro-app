@@ -1546,7 +1546,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 304</p>
+      <p class="ver">Atelier Instantané · version 305</p>
     </div>
   </div>
 </div>
@@ -12525,7 +12525,7 @@ function qtClose(){ $('qtBox').hidden = true; document.body.classList.remove('qt
   };
   $('qtOk').onclick = () => {
     const o = qtProps[qtSel], p = pages[0]; if (!o || !p || qtKo(o)) return;
-    stopPlay(); p.text = o.tit; p.hl = ''; /* les mots en couleur de l’ancien titre ne correspondent plus */
+    stopPlay(); p.text = o.tit; p.hl = ''; /* les mots en couleur de l’ancien titre ne correspondent plus */ const wasHid = !!p.noTit; p.noTit = false; /* version 305 : un titre posé par Titre ⚡ est toujours affiché (« Bandes seules » le cachait) */
     if (o.acc && (story() || mode === 'oneshot')){ p.ovAcc = o.acc; p.ovAccOff = false; }
     const S = qtProps.subs || []; let note = '', subsDone = false;
     if (S.length && qtSubsOn && story() && !qtSubsKo()){ /* version 243 : comme l’Import IA */
@@ -12534,7 +12534,7 @@ function qtClose(){ $('qtBox').hidden = true; document.body.classList.remove('qt
     }
     if (sel !== 0) sel = 0; layersDirty = true; fillEditor(); counts(); redraw(); runChecks(); scheduleSave(); try { renderMinis(); } catch(e){}
     try { narrUI(true); } catch(e){}
-    qtClose(); toast((subsDone ? `${o.acc && !vb() ? 'Accroche, titre' : 'Titre'} et ${S.length} sous-titre${S.length > 1 ? 's' : ''} posés. Pour retoucher : Texte.` : o.acc && !vb() ? 'Accroche et titre posés. Pour retoucher un mot : Texte, puis Titre.' : 'Titre posé. Pour retoucher un mot : Texte, puis Titre.') + note);
+    qtClose(); toast((subsDone ? `${o.acc && !vb() ? 'Accroche, titre' : 'Titre'} et ${S.length} sous-titre${S.length > 1 ? 's' : ''} posés. Pour retoucher : Texte.` : o.acc && !vb() ? 'Accroche et titre posés. Pour retoucher un mot : Texte, puis Titre.' : 'Titre posé. Pour retoucher un mot : Texte, puis Titre.') + note + (wasHid ? ' Le titre était masqué (« Bandes seules ») : il est de nouveau affiché.' : ''));
   };
   window.qtOpen = qtOpen;
 }
