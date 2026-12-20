@@ -12,6 +12,24 @@
 .spqTh .max{position:absolute;left:0;right:0;top:28px;background:rgba(0,0,0,.6);color:#fff;font:600 9px/1.7 system-ui,sans-serif;text-align:center} /* version 11.06 : mention discrète */
 #spq .spqTh.sel{border:3px solid #FFC301!important;box-shadow:0 0 0 2px rgba(255,195,1,.55)} /* version 11.06 : plan choisi toujours entouré de jaune */
 .spqJoin .seg button{min-height:44px}
+/* version 11.19 : plans de coupe */
+.pdcFr{position:relative;height:48px;margin-top:30px;border-radius:8px;background:#004F63;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.pdcFr .hz{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,#2a5f6e 0 6px,#23525f 6px 12px);pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;font:700 11px system-ui,sans-serif;color:#cde9f0}
+.pdcFr .bk{position:absolute;top:0;bottom:0;background:#FFC301;color:#141412;display:flex;align-items:center;justify-content:center;font:800 13px system-ui,sans-serif;border-radius:4px;overflow:hidden;box-shadow:inset 1px 0 0 #00637B,inset -1px 0 0 #00637B}
+.pdcFr .bk.sel{box-shadow:0 0 0 3px #fff;z-index:2}
+.pdcFr .hd{position:absolute;top:-8px;bottom:-8px;width:30px;margin-left:-15px;z-index:3}
+.pdcFr .hd::after{content:'';position:absolute;left:10px;top:0;bottom:0;width:10px;border-radius:5px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.pdcFr .ph{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:#fff;pointer-events:none;z-index:4}
+.pdcFr .bub{position:absolute;top:-30px;transform:translateX(-50%);background:#fff;color:#0b2a38;font:700 12px system-ui,sans-serif;padding:3px 7px;border-radius:6px;white-space:nowrap;pointer-events:none;z-index:5}
+.pdcTk{position:relative;height:16px;font-size:11px;color:inherit;opacity:.85}.pdcTk span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.pdcDur{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}.pdcDur div{background:#004F63;color:#fff;border-radius:8px;padding:6px 4px}
+.pdcDur small{display:block;font-size:11px;color:#cde9f0}.pdcDur b{font-size:17px}.pdcDur .on{background:#FFC301;color:#141412}.pdcDur .on small{color:#141412}
+.pdcTitle{margin:0;font:800 17px system-ui,sans-serif}.pdcCap{margin:0}.pdcAct{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pdcAct button{width:100%;min-height:44px}.pdcAct .w{grid-column:1/-1}
+.pdcFine{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center}.pdcFine button{width:100%;min-height:40px}.pdcFineL{font-size:13px;font-weight:700}.pdcDel{width:100%;min-height:44px;color:#b3261e!important;background:transparent!important;border:1px solid rgba(179,38,30,.45)!important;margin-top:4px}
+.pdcList{display:grid;gap:2px;font-size:13px}.pdcList div{display:flex;justify-content:space-between;gap:8px}.pdcList .c{font-weight:700}.pdcList .c span:first-child::before{content:'';display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:#FFC301;vertical-align:0}
+.pdcSrc{position:relative;height:40px;border-radius:6px;background:repeating-linear-gradient(90deg,#3a4a52 0 18px,#46575f 18px 36px);touch-action:none;-webkit-user-select:none;user-select:none}
+.pdcSrc .win{position:absolute;top:-3px;bottom:-3px;border:3px solid #FFC301;border-radius:6px;background:rgba(255,195,1,.18);pointer-events:none}
+
 .spqTh.lift{z-index:5;box-shadow:0 12px 24px rgba(0,0,0,.45);border-color:#FFC301}.spqTh.markL{box-shadow:-6px 0 0 -2px #FFC301}.spqTh.markR{box-shadow:6px 0 0 -2px #FFC301}
 .spqAdd{position:relative;flex:0 0 64px;width:64px;height:84px;border-radius:10px;border:2px dashed rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:300;cursor:pointer}
 .spqAdd input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
@@ -1028,6 +1046,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
                 <div id="mItvList" class="itvList"></div>
               </div>
             </div>
+            <div id="mPdcBox" hidden style="display:grid;gap:10px"></div>
           </div>
           <label class="f" id="filmTrWrap">Transition pour arriver sur cette photo<select id="filmTrOne"><option value="auto">Comme le reste du film</option><option value="fondu">Fondu enchaîné</option><option value="noir">Fondu au noir</option><option value="gauche">Glissé vers la gauche</option><option value="droite">Glissé vers la droite</option><option value="coupe">Coupe franche</option><option value="zoom">Zoom traversant</option><option value="horloge">Fondu en horloge</option><option value="pousse">Poussée vers le haut</option><option value="page">Page tournée</option><option value="lamelles">Lamelles</option><option value="flash">Flash</option><option value="glitch">Glitch</option><option value="laser">Laser</option><option value="rotation">Rotation zoomée</option><option value="rideau">Rideau couleur</option></select></label>
         </div>
@@ -1341,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.18</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.19</p>
     </div>
   </div>
 </div>
@@ -3838,7 +3857,7 @@ function planSp(p){ return !!(p && p.psp && montOn()); }
 function spP(){ const p = pages[filmK() || sel]; if (!p) return null; if (montOn()) return p.psp ? p : null; return !filmK() && isSplit(p) ? p : null; }
 function splitEd(){ return !!spP(); }
 function withH(fn){ if (!splitEd()) return fn(); const h0 = H; H = hOf(half); try { return fn(); } finally { H = h0; } }
-function drawPhoto(ctx, p){ if (p && ((p.split && story()) || planSp(p))) drawSplit(ctx, p); else drawPhoto1(ctx, p); }
+function drawPhoto(ctx, p){ if (p && ((p.split && story()) || planSp(p))) drawSplit(ctx, p); else drawPhoto1(ctx, p); if (PDC_EDIT && pdcEd && p === pdcEd.p && !filmRun) pdcEditDraw(ctx, p); } /* version 11.19 */
 /* version 10.86 : écran partagé, la vidéo d’illustration repart au début tant que la vidéo principale (l’interview) dure, avec un fondu de 0,5 s à la reprise (jamais d’image noire) */
 const LOOP_FADE = 0.5; let SUBLOOP = null;
 function loopLen(s){ const d = s && s.img && isFinite(s.img.duration) ? s.img.duration : 0; return d > 0 ? Math.max(0.5, d - (s.vStart || 0)) : 1e9; }
@@ -3972,6 +3991,298 @@ async function seqExportFrames(slides, n, fps){
     S.A.concat(S.B).forEach(e => { const c = e.c, rd = XREAD.get(c); if (!rd || act.has(c)) return; if (S.B.includes(e) && keepB) return; try { rd.close(); } catch(_){} XREAD.delete(c); });
   }
 }
+/* ---------- version 11.19 : plans de coupe ----------
+   Sur une vignette vidéo du montage en plein écran (jamais en écran partagé), des photos ou des vidéos couvrent toute l’image
+   à des moments choisis, en coupe franche et sans leur son ; la vidéo principale continue dessous avec son son intact.
+   Les heures (a, b) sont comptées depuis le début du fichier d’origine, comme les sous-titres d’interview :
+   recouper la vidéo principale ne déplace pas un plan de coupe par rapport aux paroles.
+   Sans plan de coupe, rien ne change : aucun de ces calculs ne tourne. */
+var PDC_MAX = 12, pdcSel = 0, pdcEd = null, PDC_EDIT = false, pdcDrag = null, pdcRaf = 0;
+function pdcOk(p){ return !!(p && isVid(p.img) && !p.psp && !p.split); }
+function pdcOn(p){ return !!(pdcOk(p) && p.pdc && p.pdc.length && montOn()); }
+function pdcLim(p, i, MT){
+  const D = mDurOf(i), v0 = p.vStart || 0; let za = null, zb = null, sa0 = 0;
+  if (p.pdcSyn !== false){ try { const T = MT || montTimes(), x = T.st[i], y = T.syn.find(q => q.k === i); if (x && y){ za = Math.max(0, y.a - x.start); zb = Math.min(D, y.b - x.start); sa0 = Math.max(0, (y.a0 != null ? y.a0 : y.a) - x.start); } } catch(e){} }
+  const hi = Math.max(0, D - Math.max(0, +p.pdcEnd || 0));
+  return { D, v0, lo:0, hi, za, zb, sa0 };
+}
+/* plan de coupe d'ouverture : il commence avant l'arrivée normale du synthé ; le synthé attend alors le visage (fin de ce plan, ou des plans collés à lui, + 1 s) */
+function pdcOpenEnd(p, sa0, dur){
+  if (!pdcOn(p)) return null; const v0 = p.vStart || 0;
+  const L = p.pdc.filter(c => c && c.img).map(c => { const ra = Math.max(0, (c.a || 0) - v0); return { ra, rb:Math.min((c.b || 0) - v0, ra + pdcAvail(c), dur) }; }).filter(x => x.rb - x.ra >= 0.1).sort((x, y) => x.ra - y.ra);
+  if (!L.length || L[0].ra >= sa0) return null; let e = L[0].rb;
+  for (const x of L.slice(1)){ if (x.ra <= e + 0.05) e = Math.max(e, x.rb); else break; }
+  return e;
+}
+function pdcAvail(c){ if (!isVid(c.img)) return Infinity; const L = clipLen(c); return L ? Math.max(0.5, L - (c.vStart || 0)) : Infinity; }
+/* plans de coupe d’une vignette, à leur place réelle (en secondes depuis le début de la vignette), sans chevauchement */
+function pdcSegs(p, i, MT){
+  if (!pdcOn(p)) return null;
+  const L = pdcLim(p, i, MT), out = []; let prev = 0;
+  p.pdc.map((c, j) => ({ c, j })).filter(x => x.c && x.c.img).sort((x, y) => (x.c.a || 0) - (y.c.a || 0)).forEach(({ c, j }) => {
+    const ra = (c.a || 0) - L.v0; let a = Math.max(ra, prev, 0), b = Math.min((c.b || 0) - L.v0, L.hi);
+    b = Math.min(b, a + pdcAvail(c));
+    if (L.za != null && ra >= L.sa0 && a < L.zb && b > L.za){ if (a < L.za) b = L.za; else { const d = b - a; a = L.zb; b = Math.min(L.hi, a + d); } }
+    if (b - a >= 0.1){ out.push({ c, j, a, b }); prev = b; }
+  });
+  return out.length ? out : null;
+}
+function pdcAt(segs, T){ if (!segs) return null; for (const x of segs) if (T >= x.a && T < x.b) return x; return null; }
+function pdcPaint(ctx, x, T){
+  const c = x.c, d = x.b - x.a, u = Math.max(0, Math.min(1, (T - x.a) / d)), I = isVid(c.img) ? 0 : kbAmt(), m = I ? kbMvZ(c, 'A', x.j) : 'none';
+  const q = kbProxy(c), f = XFRAME.get(c); if (f) q.img = f;
+  ctx.save(); try { if (I && m !== 'none') drawKB(ctx, q, u, m, I * kbDurK(d)); else drawPhoto1(ctx, q); } finally { ctx.restore(); }
+}
+/* film (aperçu et export) : le plan de coupe passe par-dessus l’image de la vignette ; s’il n’est pas encore prêt, on garde le visage */
+function pdcDraw(ctx, sl, T){
+  const x = pdcAt(sl.pdc, T); if (!x) return false;
+  if (isVid(x.c.img) && !XFRAME.has(x.c) && x.c.img.readyState < 2) return false;
+  pdcPaint(ctx, x, T); return true;
+}
+function pdcHit(slides, t){ for (const sl of slides || []) if (sl.pdc && t >= sl.start && t < sl.start + sl.dur && pdcAt(sl.pdc, t - sl.start)) return true; return false; }
+/* aperçu : la vidéo d’un plan de coupe joue muette pendant son passage, préparée un peu avant */
+function pdcSync(slides, t, held){
+  (slides || []).forEach(sl => { if (!sl.pdc) return; const T = t - sl.start, on = T >= -0.01 && T < sl.dur;
+    sl.pdc.forEach(x => { const c = x.c, v = c.img; if (!isVid(v)) return; let w = null;
+      if (on && T >= x.a && T < x.b) w = { t:(c.vStart || 0) + (T - x.a), play:!held };
+      else if (T >= x.a - SPQ_PRE && T < x.a) w = { t:c.vStart || 0, play:false };
+      if (!w){ if (!v.paused) try { v.pause(); } catch(e){} return; }
+      v.muted = true;
+      if (!w.play){ if (!v.paused) try { v.pause(); } catch(e){} if (!v.seeking && Math.abs(v.currentTime - w.t) > (held ? 0.03 : 0.1)) try { v.currentTime = w.t; } catch(e){} return; }
+      if (v.paused){ try { v.currentTime = w.t; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){} }
+      else if (!v.seeking && Math.abs(v.currentTime - w.t) > 0.5) try { v.currentTime = w.t; } catch(e){}
+    });
+  });
+}
+function pdcPause(slides){ (slides || []).forEach(sl => (sl.pdc || []).forEach(x => { const v = x.c.img; if (isVid(v) && !v.paused) try { v.pause(); } catch(e){} })); }
+/* export : lecture image par image de chaque vidéo de plan de coupe, ouverte à son arrivée, refermée après */
+async function pdcExportFrames(slides, n, fps){
+  for (const sl of slides){ if (!sl.pdc) continue; const T = n / fps - sl.start;
+    for (const x of sl.pdc){ const c = x.c; if (!isVid(c.img) || !c.blob) continue;
+      if (T >= x.a - 0.05 && T < x.b + 0.05){ let rd = XREAD.get(c); if (!rd){ rd = await frameReader(c.blob); XREAD.set(c, rd); }
+        const s = (c.vStart || 0) + Math.max(0, Math.min(T - x.a, x.b - x.a - 1 / fps)); const f = await rd.at(Math.round(s * 1e6)); if (f) XFRAME.set(c, f); }
+      else if (T >= x.b + 0.05){ const rd = XREAD.get(c); if (rd){ try { rd.close(); } catch(_){} XREAD.delete(c); XFRAME.delete(c); } }
+    }
+  }
+}
+/* aperçu au repos : réglage d’un plan de coupe, image à l’instant choisi sur la frise */
+function pdcEditDraw(ctx, p){
+  const k = pages.indexOf(p); if (k < 0) return; const x = pdcAt(pdcSegs(p, k), pdcEd.T); if (!x) return;
+  if (isVid(x.c.img) && x.c.img.readyState < 2) return; pdcPaint(ctx, x, pdcEd.T);
+}
+function pdcEdHit(p){ return !!(pdcEd && pdcEd.p === p && pdcAt(pdcSegs(p, pages.indexOf(p)), pdcEd.T)); }
+function pdcRedraw(){ if (pdcRaf) return; pdcRaf = requestAnimationFrame(() => { pdcRaf = 0; redraw(); }); }
+function pdcScrub(p, k, T){
+  pdcEd = { p, T };
+  try { if (isVid(p.img)) seekTo(p.img, (p.vStart || 0) + T).then(pdcRedraw); } catch(e){}
+  const x = pdcAt(pdcSegs(p, k), T);
+  if (x && isVid(x.c.img)) try { x.c.img.muted = true; seekTo(x.c.img, (x.c.vStart || 0) + (T - x.a)).then(pdcRedraw); } catch(e){}
+  pdcRedraw();
+}
+function pdcT(t){ t = Math.round(Math.max(0, t || 0) * 10) / 10; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1).replace('.', ','); }
+function pdcS(d){ return (Math.round(Math.max(0, d || 0) * 10) / 10).toLocaleString('fr-FR', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' s'; }
+function pdcPlay(p, k, x){
+  if (montPrep || filmBoot) return; let T = null; try { T = montTimes(); } catch(_){} const st = T && T.st[k]; if (!st) return;
+  if (filmRun) filmStop(); stopPlay();
+  const a = st.start + Math.max(0, x.a - 1.5), e = Math.min(st.start + st.dur - 0.06, st.start + x.b + 1.5);
+  filmPlanK = k; filmPlanDone = false; filmPlanEnd = Math.max(a + 0.5, e);
+  $('filmPlay').onclick(null, a);
+}
+/* place libre pour un nouveau plan de coupe : à l’instant affiché si possible, sinon dans le premier trou assez grand */
+function pdcFree(p, k, want, MT){
+  const L = pdcLim(p, k, MT), S = pdcSegs(p, k, MT) || [];
+  if (want == null) want = L.zb != null ? L.zb : 0;
+  if (L.za != null && want < L.sa0){ const nx = S.filter(x => x.a > want).map(x => x.a); if (!S.some(x => want >= x.a && want < x.b)) return [want, Math.min(L.hi, ...nx)]; }
+  const occ = S.map(x => [x.a, x.b]); if (L.za != null && L.zb > L.za) occ.push([L.za, L.zb]); occ.sort((x, y) => x[0] - y[0]);
+  const gaps = []; let cur = 0; occ.forEach(([a, b]) => { if (a > cur) gaps.push([cur, a]); cur = Math.max(cur, b); }); if (L.hi > cur) gaps.push([cur, L.hi]);
+  const g = gaps.find(([a, b]) => want >= a && want < b - 0.5); if (g) return [want, g[1]];
+  const h = gaps.find(([a, b]) => b - a >= 0.5 && a >= want) || gaps.find(([a, b]) => b - a >= 0.5); return h || null;
+}
+async function pdcAdd(p, k, files){
+  if (!p.pdc) p.pdc = []; let bad = 0, full = false, noRoom = false; const MT = montTimes();
+  for (const file of files){
+    if (p.pdc.length >= PDC_MAX){ full = true; break; }
+    let m; try { m = await loadMedia(file); } catch(e){ bad++; continue; }
+    const c = Object.assign(blankClip(), m, { cx:.5, cy:.5, zoom:1, blurs:[], lock:false }); if (isVid(c.img)){ c.vStart = 0; c.vSound = false; try { c.img.muted = true; } catch(e){} }
+    const want = pdcEd && pdcEd.p === p ? pdcEd.T : null, g = pdcFree(p, k, want, MT), v0 = p.vStart || 0;
+    if (!g){ noRoom = true; const L = pdcLim(p, k, MT); c.a = L.hi + v0; c.b = L.hi + v0; }
+    else { const d = Math.min(g[1] - g[0], isVid(c.img) ? pdcAvail(c) : 4); c.a = g[0] + v0; c.b = g[0] + d + v0; }
+    p.pdc.push(c); pdcSel = p.pdc.length - 1; if (g) pdcEd = { p, T:g[0] + 0.05 };
+  }
+  if (!p.pdc.length) delete p.pdc;
+  if (full) toast(`${PDC_MAX} plans de coupe au maximum sur une vignette.`);
+  else if (noRoom) toast('Plus de place libre dans la vignette : raccourcissez ou déplacez un plan de coupe, puis réglez celui-ci.');
+  else if (bad) toast(`${bad} fichier${bad > 1 ? 's' : ''} n’${bad > 1 ? 'ont' : 'a'} pas pu être lu${bad > 1 ? 's' : ''}.`);
+}
+function pdcRemove(p, j){
+  const c = p.pdc && p.pdc[j]; if (!c) return; if (isVid(c.img) && !c.img.paused) try { c.img.pause(); } catch(e){}
+  p.pdc.splice(j, 1); if (!p.pdc.length) delete p.pdc; pdcSel = Math.max(0, j - 1);
+}
+/* bornes d’un plan pendant qu’on le règle : le plan d’avant, le plan d’après, les zones protégées, la longueur de sa vidéo */
+function pdcBounds(p, k, j, MT){
+  const L = pdcLim(p, k, MT), S = pdcSegs(p, k, MT) || [], me = S.find(x => x.j === j);
+  let prevB = 0, nextA = L.hi; if (me) S.forEach(x => { if (x.j === j) return; if (x.a < me.a) prevB = Math.max(prevB, x.b); else nextA = Math.min(nextA, x.a); });
+  if (me && L.za != null && ((p.pdc[j].a || 0) - L.v0) >= L.sa0){ if (me.a >= L.zb - 0.01) prevB = Math.max(prevB, L.zb); else if (me.b <= L.za + 0.01) nextA = Math.min(nextA, L.za); }
+  return { L, me, prevB, nextA, avail:pdcAvail(p.pdc[j]) };
+}
+function pdcSetEdge(p, k, j, which, T, MT){
+  const B = pdcBounds(p, k, j, MT), c = p.pdc[j]; if (!B.me) return; let a = B.me.a, b = B.me.b; const v0 = B.L.v0;
+  { /* version 11.19 : un plan poussé avant le synthé passe au début de l'interview (plan d'ouverture) ; le synthé attendra le visage */
+    const L = B.L, normal = L.za != null && ((c.a || 0) - v0) >= L.sa0;
+    if (normal && which !== 'b' && T < (L.za + L.zb) / 2){
+      const S = (pdcSegs(p, k, MT) || []).filter(x => x.j !== j), t0 = Math.max(0, Math.min(T, L.sa0 - 0.05)), prevB = Math.max(0, ...S.filter(x => x.a < t0).map(x => x.b));
+      if (which === 'move'){ const d = b - a, nx = Math.min(L.hi, ...S.filter(x => x.a >= t0).map(x => x.a)); a = Math.max(prevB, Math.min(t0, nx - d)); if (a < prevB + 0.4) a = prevB; b = a + d; }
+      else { a = Math.max(prevB, b - B.avail, Math.min(t0, b - 0.5)); if (a < prevB + 0.4) a = prevB; }
+      if (a < L.sa0){ c.a = a + v0; c.b = b + v0; return; }
+      a = B.me.a; b = B.me.b;
+    }
+  }
+  if (which === 'a'){ a = Math.max(B.prevB, b - B.avail, Math.min(T, b - 0.5)); if (a - B.prevB < 0.25) a = B.prevB; }
+  else if (which === 'b'){ b = Math.min(B.nextA, a + B.avail, Math.max(T, a + 0.5)); if (B.nextA - b < 0.25) b = Math.min(B.nextA, a + B.avail); }
+  else { const d = b - a; a = Math.max(B.prevB, Math.min(T, B.nextA - d)); if (a - B.prevB < 0.25) a = B.prevB; if (B.nextA - (a + d) < 0.25) a = Math.max(B.prevB, B.nextA - d); b = a + d; }
+  c.a = a + v0; c.b = b + v0;
+}
+function pdcToCard(k, box){
+  try { if (pdcDrag || !document.body.classList.contains('mcOn')) return; const list = $('mcList'), cd = list && list.querySelector(`.mcCard[data-k="${k}"]`); if (!cd || cd.contains(box)) return;
+    let h = cd.querySelector('.mcPdcHold'); if (!h){ h = document.createElement('div'); h.className = 'mcPdcHold'; const rows = cd.querySelectorAll(':scope > .mcRow'), r = rows[rows.length - 1]; if (r) r.before(h); else cd.append(h); }
+    h.append(box); } catch(e){}
+}
+function pdcUI(k, p){
+  const box = $('mPdcBox'); if (!box) return;
+  const show = montOn() && pdcOk(p);
+  box.hidden = !show; if (!show){ if (pdcEd && pdcEd.p === p) pdcEd = null; return; }
+  pdcToCard(k, box); /* version 11.19 : sur iPhone, le bloc suit toujours la carte choisie, interview ou non */
+  if (pdcDrag) return;
+  if (pdcEd && pdcEd.p !== p) pdcEd = null;
+  box.textContent = '';
+  const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+  const MT = montTimes(), L = pdcLim(p, k, MT), D = L.D, list = p.pdc || [], itv = mType(p) === 'itv';
+  if (pdcSel >= list.length) pdcSel = Math.max(0, list.length - 1);
+  box.append(el('p', 'pdcTitle', 'Plans de coupe'));
+  box.append(el('p', 'note pdcCap', list.length ? `La barre représente toute cette vidéo, de 0 à ${pdcT(D)}. Les blocs jaunes sont vos plans de coupe.` : `Des vidéos ou des photos qui couvrent l’image, sans leur son, pendant que le son de cette vidéo continue. Touchez « + » pour en ajouter. La barre représente toute cette vidéo, de 0 à ${pdcT(D)}.`));
+  /* trois durées du plan choisi (affichées dans son panneau) */
+  const dur = el('div', 'pdcDur');
+  /* frise de la vignette */
+  const fr = el('div', 'pdcFr'), tk = el('div', 'pdcTk'), lst = el('div', 'pdcList');
+  fr.setAttribute('aria-label', 'Frise de la vignette : touchez pour voir l’image à cet instant, glissez un plan de coupe ou ses poignées');
+  box.append(fr, tk);
+  const pct = t => (100 * Math.max(0, Math.min(D, t)) / Math.max(0.01, D)) + '%';
+  const paint = bub => {
+    const S = pdcSegs(p, k, MT) || [], sel = S.find(x => x.j === pdcSel);
+    fr.textContent = '';
+    if (L.za != null && L.zb > L.za + 0.01){ const z = el('div', 'hz', 'Synthé'); z.style.left = pct(L.za); z.style.width = pct(L.zb - L.za); z.title = 'Synthé : protégé'; fr.append(z); }
+    if (L.hi < D - 0.01){ const z = el('div', 'hz'); z.style.left = pct(L.hi); z.style.width = pct(D - L.hi); z.title = 'Fin protégée'; fr.append(z); }
+    S.forEach(x => { const b = el('div', 'bk' + (x.j === pdcSel ? ' sel' : ''), String(x.j + 1)); b.dataset.j = x.j; b.style.left = pct(x.a); b.style.width = pct(x.b - x.a); fr.append(b); });
+    if (sel){ ['a', 'b'].forEach(h => { const d = el('div', 'hd'); d.dataset.j = sel.j; d.dataset.h = h; d.style.left = pct(h === 'a' ? sel.a : sel.b); fr.append(d); }); }
+    if (pdcEd && pdcEd.p === p){ const ph = el('div', 'ph'); ph.style.left = pct(pdcEd.T); fr.append(ph); }
+    if (bub){ const u = el('div', 'bub', bub.txt); u.style.left = pct(bub.t); fr.append(u); }
+    tk.textContent = ''; const lab = (t, s) => { const e = el('span', '', s); e.style.left = pct(t); tk.append(e); return e; };
+    const z0 = lab(0, '0'); z0.style.transform = 'none'; const zD = lab(D, pdcT(D)); zD.style.transform = 'translateX(-100%)';
+    if (sel){ if (sel.a > 0.08 * D && D - sel.a > 0.12 * D) lab(sel.a, pdcT(sel.a)); if ((sel.b - sel.a) / D > 0.12 && D - sel.b > 0.1 * D && sel.b > 0.08 * D) lab(sel.b, pdcT(sel.b)); }
+    dur.textContent = '';
+    const card = (s, v, on) => { const d = el('div', on ? 'on' : ''); d.append(el('small', '', s), el('b', '', v)); dur.append(d); };
+    if (sel){ card('Avant le plan', pdcS(sel.a)); card(`Plan de coupe ${sel.j + 1}`, pdcS(sel.b - sel.a), true); card('Reste ensuite', pdcS(D - sel.b)); }
+    else dur.hidden = true;
+    lst.textContent = ''; let cur = 0; const row = (s, a, b, on) => { const r = el('div', on ? 'c' : ''); r.append(el('span', '', s), el('span', '', `${pdcT(a)} → ${pdcT(b)} · ${pdcS(b - a)}`)); lst.append(r); };
+    S.forEach(x => { if (x.a > cur + 0.05) row('Visage', cur, x.a); row(`Plan de coupe ${x.j + 1} · ${isVid(x.c.img) ? 'vidéo' : 'photo'}`, x.a, x.b, true); cur = x.b; });
+    if (S.length && D > cur + 0.05) row('Visage jusqu’à la fin', cur, D);
+  };
+  paint();
+  let rect = null;
+  const tAt = ev => Math.max(0, Math.min(D, (ev.clientX - rect.left) / Math.max(1, rect.width) * D));
+  fr.addEventListener('pointerdown', e => {
+    if (e.button > 0) return; rect = fr.getBoundingClientRect(); filmStop();
+    const h = e.target.closest('.hd'), b = e.target.closest('.bk'), T = tAt(e), S = pdcSegs(p, k, MT) || [];
+    let mode = 'scrub', j = -1, off = 0;
+    if (h){ mode = h.dataset.h; j = +h.dataset.j; }
+    else if (b){ j = +b.dataset.j; const x = S.find(y => y.j === j); if (x){ mode = 'move'; off = T - x.a; if (j !== pdcSel){ pdcSel = j; } } }
+    pdcDrag = { mode, j, off, id:e.pointerId };
+    try { fr.setPointerCapture(e.pointerId); } catch(_){} e.preventDefault();
+    if (mode === 'scrub'){ pdcScrub(p, k, T); paint({ t:T, txt:pdcT(T) }); }
+    else { const x = S.find(y => y.j === j); if (x) pdcScrub(p, k, mode === 'b' ? Math.max(x.a, x.b - 0.05) : x.a + 0.02); paint(); }
+  });
+  fr.addEventListener('pointermove', e => {
+    if (!pdcDrag || e.pointerId !== pdcDrag.id) return; e.preventDefault(); const T = tAt(e), { mode, j, off } = pdcDrag;
+    if (mode === 'scrub'){ pdcScrub(p, k, T); paint({ t:T, txt:pdcT(T) }); return; }
+    pdcSetEdge(p, k, j, mode, mode === 'move' ? T - off : T, MT);
+    const x = (pdcSegs(p, k, MT) || []).find(y => y.j === j); if (!x){ paint(); return; }
+    const showT = mode === 'b' ? Math.max(x.a, x.b - 0.05) : x.a + 0.02; pdcScrub(p, k, showT);
+    paint(mode === 'a' ? { t:x.a, txt:'Début ' + pdcT(x.a) } : mode === 'b' ? { t:x.b, txt:'Fin ' + pdcT(x.b) } : { t:(x.a + x.b) / 2, txt:`${pdcT(x.a)} → ${pdcT(x.b)}` });
+  });
+  const end = e => { if (!pdcDrag || (e && e.pointerId !== pdcDrag.id)) return; const was = pdcDrag.mode; pdcDrag = null; if (was !== 'scrub'){ filmInfo(); scheduleSave(); } pdcUI(k, p); };
+  fr.addEventListener('pointerup', end); fr.addEventListener('pointercancel', end); fr.addEventListener('lostpointercapture', end);
+  box.append(lst);
+  /* rangée des plans de coupe */
+  const strip = el('div', 'spqStrip'); strip.setAttribute('role', 'list'); const S0 = pdcSegs(p, k, MT) || [];
+  list.forEach((c, j) => {
+    const x = S0.find(y => y.j === j), b = el('button', 'spqTh' + (j === pdcSel ? ' sel' : '')); b.type = 'button'; b.setAttribute('role', 'listitem');
+    b.setAttribute('aria-label', `Plan de coupe ${j + 1}, ${isVid(c.img) ? 'vidéo' : 'photo'}${x ? ', ' + pdcS(x.b - x.a) : ', hors de la vignette'}${j === pdcSel ? ', choisi' : ''}`);
+    b.append(clipThumb(c, 64, 84), el('span', 'n', String(j + 1)), el('span', 'd', x ? (isVid(c.img) ? '' : 'Photo ') + pdcS(x.b - x.a) : 'hors champ'));
+    b.onclick = () => { filmStop(); pdcSel = j; if (x) pdcScrub(p, k, x.a + 0.02); pdcUI(k, p); };
+    strip.append(b);
+  });
+  if (list.length < PDC_MAX){
+    const a = el('label', 'spqAdd'); a.setAttribute('aria-label', 'Ajouter des plans de coupe (vidéos ou photos)'); a.append(el('span', '', '+'));
+    const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'image/*,video/*';
+    inp.addEventListener('change', async e => { const files = Array.from(e.target.files || []); e.target.value = ''; if (!files.length) return; filmStop(); stopPlay(); await pdcAdd(p, k, files); filmInfo(); pdcUI(k, p); redraw(); scheduleSave(); });
+    a.append(inp); strip.append(a);
+  }
+  box.append(strip);
+  /* plan choisi */
+  const c = list[pdcSel], x = c && S0.find(y => y.j === pdcSel);
+  if (c){
+    const ctxb = el('div', 'spqCtx'), v = isVid(c.img);
+    ctxb.append(el('p', 'spqSelT', `Plan de coupe ${pdcSel + 1} · ${v ? 'vidéo muette' : 'photo animée'}`));
+    if (x) ctxb.append(dur);
+    if (!x) ctxb.append(el('p', 'note', 'Ce plan de coupe n’a pas de place dans la vignette (zone protégée ou plus de place libre). Raccourcissez un autre plan, ou réduisez les zones protégées ci-dessous.'));
+    const mk = (txt, fn, cls) => { const b = el('button', 'small' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.onclick = fn; return b; };
+    const here = () => pdcEd && pdcEd.p === p ? pdcEd.T : (x ? x.a : 0);
+    const act = el('div', 'pdcAct'); let fine = null;
+    if (x){
+      act.append(mk('Début ici', () => { filmStop(); pdcSetEdge(p, k, pdcSel, 'a', here(), MT); filmInfo(); scheduleSave(); pdcUI(k, p); redraw(); }, 'primary'),
+        mk('Fin ici', () => { filmStop(); pdcSetEdge(p, k, pdcSel, 'b', here(), MT); filmInfo(); scheduleSave(); pdcUI(k, p); redraw(); }, 'primary'),
+        mk('▶ Lire ce passage', () => pdcPlay(p, k, x), 'w'));
+      fine = el('div', 'pdcFine');
+      [['Début', null], ['−0,1 s', 'a', -0.1], ['+0,1 s', 'a', 0.1], ['Fin', null], ['−0,1 s', 'b', -0.1], ['+0,1 s', 'b', 0.1]].forEach(([t, h, d]) => fine.append(!h ? el('span', 'pdcFineL', t) : mk(t, () => { filmStop(); const y = (pdcSegs(p, k, MT) || []).find(z => z.j === pdcSel); if (!y) return; pdcSetEdge(p, k, pdcSel, h, (h === 'a' ? y.a : y.b) + d, MT); const z = (pdcSegs(p, k, MT) || []).find(q => q.j === pdcSel); if (z) pdcScrub(p, k, h === 'a' ? z.a + 0.02 : Math.max(z.a, z.b - 0.05)); filmInfo(); scheduleSave(); pdcUI(k, p); })));
+      ctxb.append(act, fine);
+    }
+    const rm = mk('Retirer ce plan de coupe', () => { filmStop(); pdcRemove(p, pdcSel); filmInfo(); scheduleSave(); pdcUI(k, p); redraw(); }, 'pdcDel');
+    if (!fine) ctxb.append(act);
+    /* découper : quel passage de la vidéo on voit */
+    if (v && x){
+      const len = clipLen(c) || ((c.vStart || 0) + (x.b - x.a)), d = x.b - x.a, maxS = Math.max(0, len - d);
+      ctxb.append(el('span', 'segLbl', '✂ Découper : passage de la vidéo montré'));
+      const src = el('div', 'pdcSrc'), win = el('div', 'win'), stk = el('div', 'pdcTk'), info = el('p', 'note');
+      const place = () => { win.style.left = (100 * (c.vStart || 0) / Math.max(0.01, len)) + '%'; win.style.width = (100 * d / Math.max(0.01, len)) + '%'; info.textContent = `Passage montré : ${pdcT(c.vStart || 0)} → ${pdcT((c.vStart || 0) + d)} dans une vidéo de ${pdcT(len)}. Sa durée suit le bloc de la frise.`; };
+      src.append(win); place();
+      { const a0 = el('span', '', '0'); a0.style.left = '0'; a0.style.transform = 'none'; const a1 = el('span', '', pdcT(len)); a1.style.left = '100%'; a1.style.transform = 'translateX(-100%)'; stk.append(a0, a1); }
+      let sd = null;
+      src.addEventListener('pointerdown', e => { if (maxS <= 0) return; filmStop(); const r = src.getBoundingClientRect(); sd = { x:e.clientX, v:c.vStart || 0, r, id:e.pointerId }; try { src.setPointerCapture(e.pointerId); } catch(_){} e.preventDefault(); });
+      src.addEventListener('pointermove', e => { if (!sd || e.pointerId !== sd.id) return; e.preventDefault(); c.vStart = Math.max(0, Math.min(maxS, sd.v + (e.clientX - sd.x) / Math.max(1, sd.r.width) * len)); place(); rg.value = c.vStart; pdcScrub(p, k, x.a + 0.02); });
+      const sEnd = e => { if (!sd || (e && e.pointerId !== sd.id)) return; sd = null; scheduleSave(); };
+      src.addEventListener('pointerup', sEnd); src.addEventListener('pointercancel', sEnd);
+      const w = el('label', 'f'), top = el('span', 'row', 'Début dans la vidéo '), cnt = el('span', 'count', pdcT(c.vStart || 0)), rg = document.createElement('input');
+      rg.type = 'range'; rg.min = 0; rg.max = Math.floor(maxS * 10) / 10; rg.step = 0.1; rg.value = c.vStart || 0; rg.disabled = maxS <= 0; top.append(cnt); w.append(top, rg);
+      rg.addEventListener('input', () => { filmStop(); c.vStart = Math.max(0, Math.min(maxS, +rg.value)); cnt.textContent = pdcT(c.vStart); place(); pdcScrub(p, k, x.a + 0.02); });
+      rg.addEventListener('change', () => scheduleSave());
+      ctxb.append(src, stk, info, w);
+      if (maxS <= 0) ctxb.append(el('p', 'note', 'Le bloc de la frise dure autant que la vidéo : raccourcissez-le pour choisir un autre passage.'));
+    }
+    ctxb.append(rm);
+    box.append(ctxb);
+  }
+  /* règles de la vignette */
+  if (itv){ const w = el('label', 'check'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = p.pdcSyn !== false;
+    cb.addEventListener('change', () => { filmStop(); p.pdcSyn = cb.checked ? undefined : false; filmInfo(); scheduleSave(); pdcUI(k, p); redraw(); });
+    w.append(cb, document.createTextNode(' Ne jamais couvrir le synthé')); box.append(w, el('p', 'note', 'Un plan de coupe peut ouvrir l’interview : on entend la personne sur l’illustration, et le synthé attend son visage (1 s après son retour), puis reste ses 6 s.')); }
+  { const w = el('label', 'f'), top = el('span', 'row', 'Revenir au visage avant la fin '), cnt = el('span', 'count', pdcS(+p.pdcEnd || 0)), rg = document.createElement('input');
+    rg.type = 'range'; rg.min = 0; rg.max = 20; rg.step = 0.5; rg.value = +p.pdcEnd || 0; top.append(cnt); w.append(top, rg);
+    rg.addEventListener('input', () => { filmStop(); p.pdcEnd = +rg.value || undefined; cnt.textContent = pdcS(+rg.value); });
+    rg.addEventListener('change', () => { filmInfo(); scheduleSave(); pdcUI(k, p); redraw(); });
+    box.append(w); }
+  box.append(el('p', 'note', 'Sur la barre : touchez pour voir l’image à cet instant ; glissez un bloc jaune ou ses poignées blanches. Pour ouvrir l’interview sur un plan de coupe, poussez-le à gauche au-delà du synthé.'));
+}
+
 function seqExportEnd(){ XREAD.forEach(rd => { try { rd.close(); } catch(e){} }); XREAD.clear(); XFRAME.clear(); }
 /* sauvegarde */
 function clipSnap(c){ const o = {}; CLIPK.forEach(k => { if (c[k] !== undefined) o[k] = c[k]; }); delete o.mid; return Object.assign(o, c.img ? mediaRef(c) : { blob:null }); }
@@ -4468,7 +4779,7 @@ function layoutOne(ctx, p){
   return { size:s, list, over };
 }
 function synCfg(p){ const c = Object.assign({ on:false, n:'', fn:'', c:1, at:null, dur:5, y:null }, (p && p.syn) || {}); c.c = [1, 2, 3].includes(+c.c) ? +c.c : 1; c.dur = Math.min(SYN_MAX, +c.dur || 5); return c; } /* version 10.85 : synthé 8 s au plus */
-const SYN_MAX = 8;
+const SYN_MAX = 6; /* version 11.19 : synthé 6 s au plus */
 function moreOnNow(){ return !!(settings[moreOnKey()] && (settings[moreKey()] || '').trim()); }
 /* apparition automatique : juste après la disparition de « Plus d’infos » quand elle s’affiche au début (extrait de 15 s ou moins), sinon à 1 s */
 function synAuto(p){ try { if (tall() && !fbNoTit(p)) return TITLE_HOLD + TITLE_FADE + 0.3; } catch(e){} return 1; } /* version 11.14 (To Go 300) : en plein écran, le synthé arrive après l’effacement complet du titre ; à 1 s s’il n’y a pas de titre */
@@ -5643,7 +5954,7 @@ const thumbs = [];
 function redraw(){ if (MVREC) MVREC.narr = null; fxAll();
   pvHeld = false; if (filmRun && filmHeld){ filmStop(); return; } /* version 9.38 : une modification quitte la pause */
   layersDirty = true; tlUI();
-  if (filmK()) drawFilmEdit(sctx); else render(sctx, sel, pages[sel]);
+  PDC_EDIT = true; try { if (filmK()) drawFilmEdit(sctx); else render(sctx, sel, pages[sel]); } finally { PDC_EDIT = false; } /* version 11.19 */
   drawGuides(sctx);
   if (blurMode && drag && drag.blur){ sctx.save(); sctx.strokeStyle = YEL; sctx.lineWidth = 4; sctx.setLineDash([12, 8]); const r = drag.rect; sctx.strokeRect(r.x, r.y, r.w, r.h); sctx.restore(); }
   const fit = $('fit');
@@ -5969,7 +6280,7 @@ function withCredits(slides, noCr){
    Activé par la case « Montage » ; sans elle, la Story, le film photo, la photo animée et l’écran partagé ne changent pas.
    Le titre reste sur la première vignette et s’efface avant le premier fondu ; « Plus d’infos » s’affiche sur la dernière vignette ;
    chaque interview reçoit son synthé en tiroir (arrivée de la gauche, départ vers la gauche), jamais avec le titre ni avec « Plus d’infos ». */
-const MONT_F = 1.3, /* version 10.35 : fondu de 1,3 s entre les vignettes (0,8 s auparavant), demande d’Eric */ MONT_VMAX = 120, /* version 11.06 : 2 min par vidéo du montage (60 s auparavant), choix d’Eric */ MONT_MAX = 15, MONT_SYN0 = 1560, MONT_AMB = 0.3; /* synthé : bas à 1560 px, 80 px au-dessus de la zone couverte par Instagram */
+const MONT_F = 1.3, /* version 10.35 : fondu de 1,3 s entre les vignettes (0,8 s auparavant), demande d’Eric */ MONT_VMAX = 120, /* version 11.06 : 2 min par vidéo du montage (60 s auparavant), choix d’Eric */ MONT_MAX = 15, MONT_SYN0 = 1560, MONT_AMB = 1; /* version 11.19   : ambiance des illustrations à 100 %, baissée seulement sous la voix off */ /* synthé : bas à 1560 px, 80 px au-dessus de la zone couverte par Instagram */
 if (!settings.fadeMig13){ if (Math.abs(+settings.filmFade - 0.6) < 1e-6) settings.filmFade = 1.3; settings.fadeMig13 = true; try { saveSettings(); } catch(e){} } /* version 10.35 */
 function montOn(){ const p = pages[0]; return story() && !!p && (!!p.mont || !!p.nv) && !p.split; } /* version 10.24 : la Narration visuelle s’appuie sur le montage */
 function mType(p){ return p && p.mtype === 'itv' && isVid(p.img) ? 'itv' : 'illu'; }
@@ -6001,12 +6312,13 @@ function montTimes(){
   st.forEach((x, k) => {
     const p = pages[k]; if (mType(p) !== 'itv' || !(String(p.msn || '').trim() || String(p.msf || '').trim())) return;
     let a = x.start + (k > 0 ? f0 : 0) + 1; if (k === 0) a = Math.max(a, tEnd + 0.5);
+    const a0 = a, po = pdcOpenEnd(p, a - x.start, x.dur); if (po != null) a = Math.max(a, x.start + po + 1); /* version 11.19 : le synthé attend le visage après un plan de coupe d'ouverture */
     let b = a + 0.75 * x.dur;
     if (k < n - 1) b = Math.min(b, x.start + x.dur - f0 - 0.3);
-    if (b - a < 1.5){ a = x.start + (k > 0 ? f0 : 0) + 0.3; b = Math.max(b, Math.min(a + 1.5, x.start + x.dur - 0.2)); } /* version 10.83 : plus coupé par « Plus d’infos » (chacun sa ligne) ; sur un plan court, il arrive plus tôt */
+    if (b - a < 1.5 && po == null){ a = x.start + (k > 0 ? f0 : 0) + 0.3; b = Math.max(b, Math.min(a + 1.5, x.start + x.dur - 0.2)); } /* version 10.83 : plus coupé par « Plus d’infos » (chacun sa ligne) ; sur un plan court, il arrive plus tôt */
     b = Math.min(b, a + SYN_MAX); /* version 10.85 : synthé 8 s au plus, de l’arrivée au départ */
     if (false && planSp(p) && evCfg().on){ /* version 282 : le synthé ne partage plus son temps avec l’événement */ const endP = x.start + x.dur - (k < n - 1 ? f0 : 0) - 0.3, av = endP - a; if (av < 2 * SYN_MAX + 0.3) b = Math.min(b, a + Math.max(2, (av - 0.3) / 2)); } /* version 10.87 : interview partagée courte, temps partagé à parts égales entre le synthé et l’événement */
-    if (b - a >= 1.2) syn.push({ k, a, b });
+    if (b - a >= 1.2) syn.push({ k, a, b, a0 });
   });
   return { st, total, tEnd, tFade, mA, mB, syn, me };
 }
@@ -6158,6 +6470,7 @@ function montSlides(){
   const slides = pages.map((p, i) => { const sq = seqOn(p), sA = sq && !!(p.spA && p.spA.length), dur = mDurOf(i), seq = sq ? Object.assign(seqTimes(p, i), { D:dur }) : null; /* version 11.06 */
     return { p, over:null, vid:isVid(p.img) && !sA, vid2:!sq && !!(p.psp && p.sub && isVid(p.sub.img)), seq, dur, itv:mType(p) === 'itv', gain:mType(p) === 'itv' ? 1 : MONT_AMB }; });
   slides.over = buildLayers(0, pages[0]); slides.mont = true;
+  { let MT = null; pages.forEach((p, i) => { const sl = slides[i]; if (!sl || !sl.vid || sl.seq || sl.vid2 || !pdcOn(p)) return; if (!MT) MT = montTimes(); const g = pdcSegs(p, i, MT); if (g) sl.pdc = g; }); } /* version 11.19 */
   withCredits(slides);
   const T = montTimes(); Object.assign(slides, { tEnd:T.tEnd, tFade:T.tFade, mA:T.mA, mB:T.mB });
   T.syn.forEach(({ k, a, b }) => { const S = montSynCanvas(pages[k]); if (S) slides[k].syn = Object.assign(S, { a, b }); });
@@ -6287,7 +6600,7 @@ function montTitleA(slides, t){ return 1 - msm((t - (slides.tEnd - slides.tFade)
 function montMoreA(slides, t){ return phA(montMorePh(slides, t)); } /* version 9.80 */
 function montSynDraw(ctx, slides, t, cut){
   slides.forEach(sl => {
-    const S = sl.syn; if (!S) return; const u = t - S.a, d = S.b - S.a; if (u < 0 || u > d) return;
+    const S = sl.syn; if (!S) return; if (sl.pdc && pdcAt(sl.pdc, t - sl.start)) return; /* version 11.19 : synthé seulement sur le visage */ const u = t - S.a, d = S.b - S.a; if (u < 0 || u > d) return;
     const cl = v => Math.max(0, Math.min(1, v)), k1 = 1 - Math.pow(1 - cl(u / 0.6), 3), k2 = 1 - Math.pow(1 - cl((u - 0.12) / 0.6), 3), q = cl((u - (d - 0.5)) / 0.5), out = q * q;
     const part = (y0, y1, k) => { if (y1 <= y0) return; const dx = -(W * 0.95) * (1 - k) - (W * 0.95) * out; ctx.drawImage(S.cv, 0, y0, W, y1 - y0, dx, y0, W, y1 - y0); };
     ctx.save(); ctx.globalAlpha = cut; part(0, S.cut, k1); part(S.cut, H, k2); ctx.restore();
@@ -6297,7 +6610,7 @@ function drawFilmEdit(ctx){ /* aperçu d’une photo du film en cours de recadra
   ctx.clearRect(0, 0, W, H); drawPhoto(ctx, pages[filmK()]);
   if (montOn()){ const k = filmK(); FE_HIDE = { tit:k > 0, more:k < pages.length - 1 }; } /* version 10.32 */
   LAYER = 'over'; try { renderOne(ctx, pages[0]); } finally { LAYER = 'all'; FE_HIDE = null; }
-  if (montOn() && mType(pages[filmK()]) === 'itv'){ const S = montSynCanvas(pages[filmK()]); if (S) ctx.drawImage(S.cv, 0, 0); }
+  if (montOn() && mType(pages[filmK()]) === 'itv' && !pdcEdHit(pages[filmK()])){ const S = montSynCanvas(pages[filmK()]); if (S) ctx.drawImage(S.cv, 0, 0); } /* version 11.19 : pas de synthé sur un plan de coupe */
 }
 const KB_AUTO = ['in', 'lr', 'out', 'rl'];
 function kbOf(S, j){ const v = (S[j].p && S[j].p.kb) || 'auto'; return v === 'auto' ? KB_AUTO[j % KB_AUTO.length] : v; }
@@ -6437,7 +6750,7 @@ function filmDraw0(ctx, slides, t){
   const one = (j, alpha, dx, cx) => { const c0 = ctx; if (cx) ctx = cx; try {
     const sl = slides[j], u = Math.max(0, Math.min(1, (t - sl.start) / sl.dur));
     ctx.save(); ctx.globalAlpha = alpha; if (dx) ctx.translate(Math.round(dx), 0);
-    if (sl.p){ if (sl.vid || sl.vid2 || sl.seq){ let q = sl.frame ? Object.assign({}, sl.p, { img:sl.frame }) : sl.p; if (sl.vid2 && sl.frame2) q = Object.assign({}, q, { sub:Object.assign({}, sl.p.sub, { img:sl.frame2, extra:[] }) }); BLUR_CT = Math.max(0, t - sl.start); SUBLOOP = sl.vid2 ? subLoopOf(sl.p.sub, t - sl.start) : null; SEQ = sl.seq ? { sl, T:Math.max(0, t - sl.start) } : null; try { drawKB(ctx, q, u, 'none', I); } finally { BLUR_CT = -1; SUBLOOP = null; SEQ = null; } } else drawKB(ctx, sl.p, u, kbOf(slides, j), I * kbDurK(sl.dur)); } /* version 10.25 : amplitude selon la durée de la photo */ /* version 9.69 : chemin du flou */
+    if (sl.p){ if (sl.vid || sl.vid2 || sl.seq){ let q = sl.frame ? Object.assign({}, sl.p, { img:sl.frame }) : sl.p; if (sl.vid2 && sl.frame2) q = Object.assign({}, q, { sub:Object.assign({}, sl.p.sub, { img:sl.frame2, extra:[] }) }); BLUR_CT = Math.max(0, t - sl.start); SUBLOOP = sl.vid2 ? subLoopOf(sl.p.sub, t - sl.start) : null; SEQ = sl.seq ? { sl, T:Math.max(0, t - sl.start) } : null; try { drawKB(ctx, q, u, 'none', I); if (sl.pdc) pdcDraw(ctx, sl, Math.max(0, t - sl.start)); /* version 11.19 */ } finally { BLUR_CT = -1; SUBLOOP = null; SEQ = null; } } else drawKB(ctx, sl.p, u, kbOf(slides, j), I * kbDurK(sl.dur)); } /* version 10.25 : amplitude selon la durée de la photo */ /* version 9.69 : chemin du flou */
     if (sl.over){ if (sl.nvc != null){ nvCrBg(ctx); ctx.globalAlpha = alpha * (1 - msm((t - sl.start - sl.nvc + 0.6) / 0.6)); } ctx.drawImage(sl.over, 0, 0); } /* version 10.24 : le générique s’efface, puis le logo animé arrive seul */
     if (sl.logo) logoAt(ctx, sl.logo, logoFade(t, lgEnd));
     if (sl.stamp) stampAt(ctx, sl.stamp, t - sl.start); /* lieu et date en tiroir sur chaque page de la vidéo enchaînée (9.10) */
@@ -6472,7 +6785,7 @@ function filmDraw0(ctx, slides, t){
   ctx.globalAlpha = 1;
 }
 function vbFilmSync(slides, t){ /* aperçu : la vidéo de la page affichée joue, les autres sont en pause */
-  seqSync(slides, t); /* version 11.06 */
+  seqSync(slides, t); /* version 11.06 */ pdcSync(slides, t); /* version 11.19 */
   slides.forEach(sl => { if (!sl.vid2) return; const s = sl.p.sub, v = s.img, on = t >= sl.start && t < sl.start + sl.dur, want = (s.vStart || 0) + subLoopOf(s, t - sl.start).u; /* seconde vidéo d’un plan partagé, toujours muette ; version 10.86 : en boucle */
     if (on && v.paused){ if (want < (v.duration || 1e9) - 0.08){ try { v.muted = true; v.currentTime = want; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){} } }
     else if (on && !v.seeking && Math.abs(v.currentTime - want) > 0.5 && want < (v.duration || 1e9) - 0.08){ try { v.currentTime = want; } catch(e){} }
@@ -6484,7 +6797,7 @@ function vbFilmSync(slides, t){ /* aperçu : la vidéo de la page affichée joue
     else if (!on && !v.paused){ try { v.pause(); } catch(e){} }
   });
 }
-function vbFilmPause(slides){ seqPause(slides); (slides || []).forEach(sl => { if (sl.vid){ try { sl.p.img.pause(); } catch(e){} } if (sl.vid2){ try { sl.p.sub.img.pause(); } catch(e){} } }); }
+function vbFilmPause(slides){ seqPause(slides); pdcPause(slides); (slides || []).forEach(sl => { if (sl.vid){ try { sl.p.img.pause(); } catch(e){} } if (sl.vid2){ try { sl.p.sub.img.pause(); } catch(e){} } }); }
 let filmSlidesLive = null;
 /* version 9.34 : aperçu du montage avec la bande son préparée d’avance (même mélange que l’export) et jouée d’un seul bloc.
    Sur iPhone, une vidéo ne peut pas lancer son propre son en cours de lecture : les pistes restaient muettes ou partaient en retard. */
@@ -6598,7 +6911,7 @@ function filmSeek(t){
     if (on){ const want = (x.p.vStart || 0) + Math.max(0, t - x.start); if (!v.seeking && Math.abs(v.currentTime - want) > 0.03){ try { v.currentTime = want; } catch(e){} } } });
   sl.forEach(x => { if (!x.vid2) return; const s = x.p.sub, v = s.img, on = t >= x.start - 0.01 && t < x.start + x.dur; if (!v.paused){ try { v.pause(); } catch(e){} }
     if (on){ const want = Math.min((v.duration || 1e9) - 0.05, (s.vStart || 0) + Math.max(0, t - x.start)); if (!v.seeking && Math.abs(v.currentTime - want) > 0.03){ try { v.currentTime = want; } catch(e){} } } });
-  seqSync(sl, t, true); /* version 11.06 */
+  seqSync(sl, t, true); /* version 11.06 */ pdcSync(sl, t, true); /* version 11.19 */
   filmScrubU = performance.now() + 900; $('pvTime').textContent = `${clock(t)} / ${clock(sl.total)}`;
 }
 function pvFilmToggle(){
@@ -6663,8 +6976,9 @@ async function vbFilmAudio(vids, total, opt){
     let buf, base = 0;
     if (opt && opt.eq){ try { const r = await montSound(sl, SR); buf = r.buf; base = r.base; if (opt.how) opt.how.push(r.how); } catch(e){ if (opt.fails) opt.fails.push({ sl, e }); continue; } } /* version 9.35 : montage, son lu de deux façons */
     else { try { const oc = new OfflineAudioContext(CH, SR, SR); buf = await oc.decodeAudioData(await sl.p.blob.arrayBuffer()); } catch(e){ continue; } }
-    const a0 = Math.max(0, Math.round(((sl.p.vStart || 0) - base) * buf.sampleRate)), endT = opt && opt.tail && sl === vids[vids.length - 1] ? opt.tail : 0, n = Math.min(Math.round((endT ? Math.max(sl.dur, endT - sl.start) : sl.dur) * SR), buf.length - a0), o = Math.round(sl.start * SR), fd = Math.round((sl.fdIn != null ? sl.fdIn : ((opt && opt.fd) || 0.25)) * SR), fe = endT ? Math.round(END_AF * SR) : fd; /* version 10.30 : le son du dernier plan continue sous la fin quand la vidéo en a encore, puis fondu de 1,2 s */
+    let a0 = Math.max(0, Math.round(((sl.p.vStart || 0) - base) * buf.sampleRate)), endT = opt && opt.tail && sl === vids[vids.length - 1] ? opt.tail : 0, n = Math.min(Math.round((endT ? Math.max(sl.dur, endT - sl.start) : sl.dur) * SR), buf.length - a0), o = Math.round(sl.start * SR), fd = Math.round((sl.fdIn != null ? sl.fdIn : ((opt && opt.fd) || 0.25)) * SR), fe = endT ? Math.round(END_AF * SR) : fd; /* version 10.30 : le son du dernier plan continue sous la fin quand la vidéo en a encore, puis fondu de 1,2 s */
     if (n <= 0) continue;
+    if ((sl.itv || sl.p.mtype === 'itv') && !endT){ fd = Math.round(0.04 * SR); fe = fd; } /* version 11.19   : la voix de l'interview reste pleine jusqu'au bout, sans fondu */
     const c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0, G = sl.gain == null ? 1 : sl.gain, eq = !!(opt && opt.eq);
     /* version 72 (montage) : fondus croisés à puissance constante sur la durée du fondu d’image, son d’ambiance des illustrations à 30 % */
     for (let i = 0; i < n && o + i < len; i++){ const x = Math.min(1, i / fd, (n - i) / fe), g = (eq ? Math.sin(x * Math.PI / 2) : x) * G * (DK && sl.p.mtype !== 'itv' && !sl.itv ? DK[o + i] : 1); L[o + i] += c0[a0 + i] * g; R[o + i] += c1[a0 + i] * g; }
@@ -6696,7 +7010,7 @@ async function exportFilm(sheet){
   const slides = filmSlides();
   const out = document.createElement('canvas'); out.width = W; out.height = H; const ox = out.getContext('2d', { alpha:false });
   const vids = (vb() || slides.mont) ? slides.filter(sl => sl.vid && sl.p.blob) : [];
-  const avids = slides.mont ? audSlides(slides) : vids, svids = []; if (slides.mont) slides.forEach(x => { if (x.seq) (x.seq.seqA ? x.seq.A : []).concat(x.seq.B).forEach(e => { if (isVid(e.c.img) && e.c.blob && !svids.includes(e.c)) svids.push(e.c); }); }); /* version 11.06 */
+  const avids = slides.mont ? audSlides(slides) : vids, svids = []; if (slides.mont) slides.forEach(x => { if (x.seq) (x.seq.seqA ? x.seq.A : []).concat(x.seq.B).forEach(e => { if (isVid(e.c.img) && e.c.blob && !svids.includes(e.c)) svids.push(e.c); }); }); /* version 11.06 */ if (slides.mont) slides.forEach(x => (x.pdc || []).forEach(e => { if (isVid(e.c.img) && e.c.blob && !svids.includes(e.c)) svids.push(e.c); })); /* version 11.19 */
   /* version 9.68 (perso 136) : montage et films avec vidéos tournées à 60 i/s exportés à 60 i/s et 16 Mb/s (30 i/s et 12 Mb/s auparavant) ; film de photos seules : 30 i/s */
   let fps = 30;
   if (vids.length || svids.length){ sheet.set('Préparation des vidéos…', 0); for (const sl of vids.concat(svids.map(c => ({ p:c })))){ if (fps === 60) break; try { if (!sl.p._fps) Object.defineProperty(sl.p, '_fps', { value:srcFps(sl.reader ? sl.reader.d : await demuxFile(sl.p.blob)), writable:true, configurable:true, enumerable:false }); if (sl.p._fps >= 50) fps = 60; } catch(e){} } }
@@ -6720,7 +7034,7 @@ async function exportFilm(sheet){
       if (slides.mont) for (const sl of slides){ if (!sl.vid2 || !sl.p.sub.blob) continue; const tt = n / fps - sl.start, s = sl.p.sub; /* seconde vidéo d’un plan partagé : figée sur sa dernière image si elle est plus courte que le plan */
         if (tt >= -0.05 && tt <= sl.dur + 0.05){ if (!sl.reader2) sl.reader2 = await frameReader(s.blob); if (!sl.fs2) sl.fs2 = srcFps(sl.reader2.d); sl.frame2 = await sl.reader2.at(Math.round(((s.vStart || 0) + loopLocal(s, tt, sl.fs2, sl.dur)) * 1e6)) || sl.frame2; /* version 10.86 : en boucle */ }
         else if (sl.reader2 && tt > sl.dur + 0.05){ try { sl.reader2.close(); } catch(e){} sl.reader2 = null; } }
-      if (slides.mont) await seqExportFrames(slides, n, fps); /* version 11.06 */
+      if (slides.mont) await seqExportFrames(slides, n, fps); /* version 11.06 */ if (slides.mont) await pdcExportFrames(slides, n, fps); /* version 11.19 */
       filmDraw(ox, slides, n / fps);
       const vf = new VideoFrame(out, { timestamp:Math.round(n * 1e6 / fps), duration:Math.round(1e6 / fps) });
       enc.encode(vf, { keyFrame:n % fps === 0 }); vf.close();
@@ -6745,7 +7059,7 @@ $('filmSave').onclick = async () => {
 function soloSet(fn){ const p = pages[0]; if (!soloAv()) return; fn(p); filmStop(); filmInfo(); fillEditor(); redraw(); scheduleSave(); }
 $('soloOn').addEventListener('change', e => soloSet(p => { p.solo = e.target.checked; if (p.solo && !p.kb) p.kb = 'in'; if (p.solo && !kbAmt()) settings.filmKB2 = KB_DEF; }));
 $('soloDur').addEventListener('input', e => soloSet(p => { p.soloD = parseFloat(e.target.value); }));
-const IMGF = ['mtr', 'psp', 'sub', 'subTop', 'spR', 'spA', 'spB', 'spCurA', 'spCurB', 'img', 'url', 'blob', 'cx', 'cy', 'zoom', 'blurs', 'lock', 'media', 'mid', 'alt', 'vStart', 'vDur', 'vSound', 'win', 'rs', 'rsSrc'];
+const IMGF = ['mtr', 'psp', 'sub', 'subTop', 'spR', 'spA', 'spB', 'pdc', 'pdcSyn', 'pdcEnd', 'spCurA', 'spCurB', 'img', 'url', 'blob', 'cx', 'cy', 'zoom', 'blurs', 'lock', 'media', 'mid', 'alt', 'vStart', 'vDur', 'vSound', 'win', 'rs', 'rsSrc'];
 function filmSwap(a, b){ const A = pages[a], B = pages[b]; IMGF.forEach(k => { const x = A[k]; A[k] = B[k]; B[k] = x; }); }
 function filmStripUI(){
   const box = $('filmStrip'); if (!box) return;
@@ -6836,11 +7150,11 @@ function montOneUI(k, p){
   $('mVidBox').hidden = !v;
   if (v){ const d = vidLen(p) || (p.vStart || 0) + (p.vDur || 1); $('mVs').max = Math.max(0, d - 1); $('mVs').value = p.vStart || 0; $('cMVs').textContent = fmtS(p.vStart || 0);
     $('mVd').max = Math.max(1, Math.min(MONT_VMAX, d - (p.vStart || 0))); $('mVd').value = mDurOf(k); $('cMVd').textContent = fmtS(mDurOf(k));
-    $('mSnd').checked = p.vSound !== false; $('mSndLbl').textContent = it ? 'Son de l’interview' : 'Son d’ambiance (à 30 %)'; }
+    $('mSnd').checked = p.vSound !== false; $('mSndLbl').textContent = it ? 'Son de l’interview' : 'Son d’ambiance (100 %, 30 % sous la voix off)'; }
   $('mTrWrap').hidden = k === 0 || montCut(); $('mTrOne').value = p.mtr || 'auto';
   { const sp = !!p.psp, sb = p.sub, has = !!(sb && sb.img); $('mSp').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (sp ? 'split' : 'full'))); $('mSpBox').hidden = !sp;
     if (sp){ $('mSpInfo').textContent = (has ? `Seconde ${isVid(sb.img) ? 'vidéo (muette)' : 'image'} en place, ${p.subTop ? 'en haut' : 'en bas'}. ` : 'Choisissez la seconde image ou vidéo. ') + 'Touchez une moitié de l’aperçu pour la recadrer. La durée et le son restent ceux de la première image ou vidéo.'; spRUI(); } }
-  try { spqUI(); } catch(e){ logErr('écran partagé : ' + errText(e), true); } /* version 11.06 */
+  try { spqUI(); } catch(e){ logErr('écran partagé : ' + errText(e), true); } /* version 11.06 */ try { pdcUI(k, p); } catch(e){ logErr('plans de coupe : ' + errText(e), true); } /* version 11.19 */
   $('mSynBox').hidden = !it; if (document.activeElement !== $('mSn')) $('mSn').value = p.msn || ''; if (document.activeElement !== $('mSf')) $('mSf').value = p.msf || '';
   { const yy = p.msy != null ? +p.msy : montSynY(); $('mSy').value = yy; $('cMsy').textContent = p.msy != null ? `${yy} px` : 'hauteur commune'; $('mSyComW').hidden = p.msy == null; } /* version 9.38 */
   { const L = itvList(p), v0 = p.vStart || 0, v1 = v0 + mDurOf(k), vis = L.filter(x => x.b > v0 && x.a < v1).length; /* version 10.83 */
@@ -8637,7 +8951,7 @@ function startPlay(){
 }
 function stopPlay(){
   const was = playing; playing = false; cancelAnimationFrame(rafId); if (cancelFrame){ cancelFrame(); cancelFrame = null; }
-  if (typeof pages !== 'undefined') pages.forEach(p => { if (p && isVid(p.img)){ if (!p.img.paused) p.img.pause(); p.img.muted = true; monitor(p.img, false); } if (p && p.sub && isVid(p.sub.img) && !p.sub.img.paused) p.sub.img.pause(); if (p) (p.spA || []).concat(p.spB || []).forEach(c => { if (isVid(c.img) && !c.img.paused) c.img.pause(); }); });
+  if (typeof pages !== 'undefined') pages.forEach(p => { if (p && isVid(p.img)){ if (!p.img.paused) p.img.pause(); p.img.muted = true; monitor(p.img, false); } if (p && p.sub && isVid(p.sub.img) && !p.sub.img.paused) p.sub.img.pause(); if (p) (p.spA || []).concat(p.spB || [], p.pdc || []).forEach(c => { if (isVid(c.img) && !c.img.paused) c.img.pause(); }); });
   if (was){ vidUI(); drawThumb(sel); }
 }
 onVidSeeked = v => {
@@ -9507,7 +9821,7 @@ async function dbDo(dmode, fn, store){
   const db = await idb(); store = store || 'drafts';
   return new Promise((res, rej) => { const tx = db.transaction(store, dmode); const st = tx.objectStore(store); const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); });
 }
-const FIELDS = ['kbF','nv','nvn','nvc','nvr','nvx','nvChk','nvWait','nvFmt','nvMig','mv','noTit','fbOff','fb','mtr','psp','spR','tTilt','solo','soloD','vfmt','dyAlt','coverOff','swipe','tag','waPost','waLink','text','hl','b1','b2','b3','dy','credit','alt','cx','cy','zoom','blurs','neutral','media','vStart','vDur','vSound','mid','lock','ts','kb','tr','win','rs','rsSrc','split','subTop','syn','spDy','spKB','cur','spTr','narr','verb','mont','mtype','mcut','mdur','msn','msf','msy','itvSubs','ad','rot','capPark','spJoin','spFd','spFdW','spCurA','spCurB'];
+const FIELDS = ['kbF','nv','nvn','nvc','nvr','nvx','nvChk','nvWait','nvFmt','nvMig','mv','noTit','fbOff','fb','mtr','psp','spR','tTilt','solo','soloD','vfmt','dyAlt','coverOff','swipe','tag','waPost','waLink','text','hl','b1','b2','b3','dy','credit','alt','cx','cy','zoom','blurs','neutral','media','vStart','vDur','vSound','mid','lock','ts','kb','tr','win','rs','rsSrc','split','subTop','syn','spDy','spKB','cur','spTr','narr','verb','mont','mtype','mcut','mdur','msn','msf','msy','itvSubs','ad','rot','capPark','spJoin','spFd','spFdW','spCurA','spCurB','pdcSyn','pdcEnd'];
 const SUBK = ['ad','rot','cx','cy','zoom','blurs','media','vStart','vDur','vSound','mid','lock','win','rs','rsSrc','cur','kb','tr'];
 /* version 6.7 : chaque photo et chaque vidéo est rangée une seule fois dans le navigateur (en données brutes, plus fiable sur iPhone) ;
    le travail en cours et les brouillons ne gardent que leur référence */
@@ -9553,8 +9867,8 @@ async function pruneMedia(){
   try {
     const all = (await dbDo('readonly', st => st.getAll())) || [], used = new Set();
     const mark = o => { if (!o) return; if (o.mid) used.add(o.mid); (o.extra || []).forEach(e => { if (e && e.mid) used.add(e.mid); }); };
-    all.forEach(d => (d.pages || []).forEach(q => { mark(q); mark(q.vo); mark(q.sub); (q.spA || []).forEach(mark); (q.spB || []).forEach(mark); }));
-    MODES.forEach(m => { work[m].pages.forEach(p => { mark(p); mark(p.vo); mark(p.sub); (p.spA || []).forEach(mark); (p.spB || []).forEach(mark); }); (work[m].imported || []).forEach(mark); });
+    all.forEach(d => (d.pages || []).forEach(q => { mark(q); mark(q.vo); mark(q.sub); (q.spA || []).forEach(mark); (q.spB || []).forEach(mark); (q.pdc || []).forEach(mark); }));
+    MODES.forEach(m => { work[m].pages.forEach(p => { mark(p); mark(p.vo); mark(p.sub); (p.spA || []).forEach(mark); (p.spB || []).forEach(mark); (p.pdc || []).forEach(mark); }); (work[m].imported || []).forEach(mark); });
     const keys = (await dbDo('readonly', st => st.getAllKeys(), 'media')) || [];
     for (const k of keys) if (!used.has(k)) await dbDo('readwrite', st => st.delete(k), 'media');
   } catch(e){}
@@ -9564,7 +9878,7 @@ function snapshot(id, name){
   return { id, name, updated:Date.now(), mode, caption, article:$('article').value,
     pages: pages.map(p => { const q = {}; FIELDS.forEach(k => { if (p[k] !== undefined) q[k] = p[k]; }); delete q.mid; Object.assign(q, p.img ? mediaRef(p) : { blob:null });
       if (p.sub){ const sb = p.sub, o = {}; SUBK.forEach(k => { if (sb[k] !== undefined) o[k] = sb[k]; }); delete o.mid; Object.assign(o, sb.img ? mediaRef(sb) : { blob:null }); const ex = exSnap(sb); if (ex) o.extra = ex; q.sub = o; }
-      if (p.spA && p.spA.length) q.spA = p.spA.map(clipSnap); if (p.spB && p.spB.length) q.spB = p.spB.map(clipSnap); /* version 11.06 */
+      if (p.spA && p.spA.length) q.spA = p.spA.map(clipSnap); if (p.spB && p.spB.length) q.spB = p.spB.map(clipSnap); /* version 11.06 */ if (p.pdc && p.pdc.length) q.pdc = p.pdc.map(c => Object.assign(clipSnap(c), { a:c.a, b:c.b })); /* version 11.19 */
       const ex0 = exSnap(p); if (ex0) q.extra = ex0;
       return q; }) };
 }
@@ -9585,7 +9899,7 @@ async function inflate(d){
     await inflateOne(p, q);
     p.extra = await exInfl(q.extra);
     if (q.sub){ const o = Object.assign(blankSub(), q.sub, { img:null, url:null }); await inflateOne(o, q.sub); o.extra = await exInfl(q.sub.extra); p.sub = o; }
-    p.spA = await clipsInfl(q.spA); p.spB = await clipsInfl(q.spB); if (p.spB.length && p.sub && !p.sub.img) clipPut(p.sub, clipPay(p.spB.shift())); if (!p.spA.length) delete p.spA; if (!p.spB.length) delete p.spB; /* version 11.06 */
+    p.spA = await clipsInfl(q.spA); p.spB = await clipsInfl(q.spB); if (p.spB.length && p.sub && !p.sub.img) clipPut(p.sub, clipPay(p.spB.shift())); if (!p.spA.length) delete p.spA; if (!p.spB.length) delete p.spB; /* version 11.06 */ p.pdc = q.pdc ? await clipsInfl(q.pdc) : undefined; if (!p.pdc || !p.pdc.length) delete p.pdc; /* version 11.19 */
     next.push(p);
   }
   return next;
@@ -11545,6 +11859,7 @@ function mcInit(){
       if (mo) c.append(btn('Ajouter ou ranger les plans de cet écran partagé', 'mcSpqOpen', () => choose(i), `Vignette ${i + 1} : ouvrir les plans du haut et du bas`)); /* version 11.06 */
     }
     if (itv) c.append(itv); /* nom, fonction et sous-titres horodatés : sur la même carte, après les images */
+    if (mo && !sp && v && i === sel()) c.append(el('div', 'mcPdcHold')); /* version 11.19 : plans de coupe sur la carte choisie */
     if (mo && !it && p.img && pages.length > 1) c.append(lpBtn(p)); /* version 10.92 : « Lire ce plan » aussi sur les plans sans interview (l’interview le garde près de ses sous-titres) */
     const row = el('div', 'mcRow');
     if (!sp) row.append(btn(p.img ? 'Remplacer' : 'Choisir', '', () => pick(i, 'main')));
@@ -11669,17 +11984,17 @@ function mcInit(){
   function render(force){
     const on = mcOn(); document.body.classList.toggle('mcOn', on); document.body.classList.toggle('mcMo', on && montOn()); if (box.hidden === on) box.hidden = !on;
     if (!on) return; syncPlay();
-    const n = pages.length, cur = sel();
+    const n = pages.length, cur = sel(); try { const pb = $('mPdcBox'), P = pages[cur]; if (pb && P && montOn() && pdcOk(P) && !pdcDrag){ const cd = list.querySelector(`.mcCard[data-k="${cur}"]`); if (cd && !cd.contains(pb)) pdcUI(cur, P); } } catch(e){} /* version 11.19   */
     const s = [n, cur, montOn() ? 1 : 0, list.clientWidth].concat(pages.map((p, i) => [p.url || '', p.psp ? 1 : 0, p.sub && p.sub.url || '', p.subTop ? 1 : 0, mType(p), p.vStart || 0, Math.round(durOf(i) * 10), itvList(p).length, p.vSound === false ? 0 : 1].join('|'))).join(';');
     const tot = (() => { try { return montPv() ? montTimes().total : durOf(0); } catch(e){ return 0; } })();
     const sm = `${n} vignette${n > 1 ? 's' : ''}${tot ? ' · ' + fx(tot) : ''}`; if ($('mcSum').textContent !== sm) $('mcSum').textContent = sm;
     if (!force && s === sig) return;
     if (list.contains(document.activeElement) && !force) return; /* pas de reconstruction pendant la saisie */
     if (list.contains(document.activeElement) && document.activeElement.matches('input,textarea')){ list.querySelectorAll('.mcCard').forEach(c => c.classList.toggle('sel', +c.dataset.k === cur)); return; }
-    try { if (spqDrag) return; } catch(_){} /* version 11.06 : pas de reconstruction pendant un glisser-déposer de plan */
-    const spq = $('spq'), spqHome = $('mSpInfo'); if (spq && spqHome && list.contains(spq)) spqHome.after(spq); /* le panneau des plans est rangé avant la reconstruction, puis replacé */
+    try { if (spqDrag || pdcDrag) return; } catch(_){} /* version 11.06 : pas de reconstruction pendant un glisser-déposer de plan */
+    const spq = $('spq'), spqHome = $('mSpInfo'); if (spq && spqHome && list.contains(spq)) spqHome.after(spq); { const pb = $('mPdcBox'), mo1 = $('montOne'); if (pb && mo1 && list.contains(pb)) mo1.append(pb); } /* version 11.19 */ /* le panneau des plans est rangé avant la reconstruction, puis replacé */
     sig = s; list.textContent = ''; pages.forEach((p, i) => list.append(card(p, i, n)));
-    const hold = list.querySelector('.mcSpqHold'); if (spq && hold){ hold.append(spq); try { spqUI(); } catch(e){} }
+    const hold = list.querySelector('.mcSpqHold'); if (spq && hold){ hold.append(spq); try { spqUI(); } catch(e){} } { const pb = $('mPdcBox'), ph = list.querySelector('.mcPdcHold'); if (pb && ph){ ph.append(pb); try { const k = sel(); pdcUI(k, pages[k]); } catch(e){} } } /* version 11.19 */
   }
   window.mcRender = render;
   { /* version 10.90 : ouvrir Film sur le plan choisi sous l’aperçu ; défilement seul, une fois, sans lecture, découpe ni remplacement */
@@ -12236,7 +12551,7 @@ async function vxLoad(){
 /* niveau de l'ambiance : normal hors commentaire, baissé (amb) pendant la voix, avec des rampes douces */
 async function vxDuck(len, SR, opt){
   if (!opt || !opt.eq || !vxOn()) return null; let buf = null; try { buf = await vxLoad(); } catch(e){ return null; } if (!buf) return null;
-  const vo = vxVo(), amb = Math.max(0, Math.min(1, vo.amb == null ? 0.4 : +vo.amb)); if (amb >= 0.999) return null;
+  const vo = vxVo(), amb = Math.max(0, Math.min(1, vo.amb == null ? 0.3 : +vo.amb)); if (amb >= 0.999) return null;
   const a = +vo.at || 0, b = a + buf.duration, A0 = 0.25, A1 = 0.4, D = new Float32Array(len);
   for (let i = 0; i < len; i++){ const t = i / SR; let g = 1; if (t >= a - A0 && t < a) g = 1 - (1 - amb) * (t - (a - A0)) / A0; else if (t >= a && t <= b) g = amb; else if (t > b && t < b + A1) g = amb + (1 - amb) * (t - b) / A1; D[i] = g; }
   return D;
@@ -12360,7 +12675,7 @@ function vxUI(){
   $('vxName').textContent = `${vo.name || 'MP3'} · ${vxTc(+vo.dur || 0)}`;
   $('vxAt').max = String(Math.max(1, Math.floor(tot * 10) / 10)); $('vxAt').value = String(+vo.at || 0); $('cVxAt').textContent = vxTc(+vo.at || 0);
   $('vxVol').value = String(vo.vol == null ? 1 : vo.vol); $('cVxVol').textContent = Math.round((vo.vol == null ? 1 : vo.vol) * 100) + ' %';
-  $('vxAmb').value = String(vo.amb == null ? 0.4 : vo.amb); $('cVxAmb').textContent = Math.round((vo.amb == null ? 0.4 : vo.amb) * 100) + ' % du niveau d’origine';
+  $('vxAmb').value = String(vo.amb == null ? 0.3 : vo.amb); $('cVxAmb').textContent = Math.round((vo.amb == null ? 0.3 : vo.amb) * 100) + ' % du niveau d’origine';
   let w = [];
   if (I){ const gap = I.gen - I.b;
     $('vxMarks').innerHTML = `Voix de <b>${vxTc(I.a)}</b> à <b>${vxTc(I.b)}</b>` + (I.hasCr ? ` · générique à ${vxTc(I.gen)}, soit ${vxNum(gap)} s après la fin de la voix (repère habituel : 7 s)` : ` · film de ${vxTc(I.total)}`) + (I.subs ? `<br>Sous-titres de ${vxTc(I.subs.a)} à ${vxTc(I.subs.b)}` : '');
@@ -12380,7 +12695,7 @@ async function vxImport(file){
   try {
     const ab = await file.arrayBuffer(), buf = await vxDecode(ab.slice(0)); const id = 'vo_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     await putMedia(id, ab, file.type || 'audio/mpeg'); const old = p.vo || null;
-    p.vo = { mid:id, name:file.name || 'voix off.mp3', dur:Math.round(buf.duration * 100) / 100, at:old ? old.at : 1, vol:old && old.vol != null ? old.vol : 1, amb:old && old.amb != null ? old.amb : 0.4, subs:old && old.subs ? old.subs : [] };
+    p.vo = { mid:id, name:file.name || 'voix off.mp3', dur:Math.round(buf.duration * 100) / 100, at:old ? old.at : 1, vol:old && old.vol != null ? old.vol : 1, amb:old && old.amb != null ? old.amb : 0.3, subs:old && old.subs ? old.subs : [] };
     if (VX.url) try { URL.revokeObjectURL(VX.url); } catch(e){} Object.assign(VX, { mid:id, buf, url:URL.createObjectURL(new Blob([ab], { type:file.type || 'audio/mpeg' })) });
     try { scheduleSave(); } catch(e){} vxUI(); redraw(); toast(old ? 'MP3 remplacé. Départ, volume et sous-titres gardés : vérifiez qu’ils correspondent au nouveau son.' : 'Voix off ajoutée à ' + vxTc(p.vo.at) + '.');
   } catch(e){ try { logErr('voix off : ' + errText(e), true); } catch(_){} toast('Ce fichier son n’a pas pu être lu. Essayez un MP3.'); }
@@ -14277,7 +14592,7 @@ body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display
 #mcHd span{font-size:14px;opacity:.85}
 #mcList{display:grid;gap:12px}
 .mcCov{display:grid;gap:4px;margin:0 0 8px}.mcCov .seg{display:grid!important;grid-template-columns:1fr 1fr;width:100%}.mcCov .seg button{width:100%} /* version 11.10 */
-.mcSpqHold #spq{margin:0}.mcSpqOpen{width:100%;margin-top:8px} /* version 11.06 */
+.mcSpqHold #spq{margin:0}.mcPdcHold{margin-top:10px}.mcPdcHold #mPdcBox{padding:10px;border-radius:12px;background:rgba(0,0,0,.05)}.mcSpqOpen{width:100%;margin-top:8px} /* version 11.06 */
 .mcCard{border-radius:16px;padding:10px;background:var(--mcCard,rgba(255,255,255,.5));border:1px solid var(--mcLine,rgba(255,255,255,.85));box-shadow:0 3px 8px rgba(22,73,107,.12)}
 #mcMenu{position:fixed;inset:0;z-index:60;display:grid;place-items:end center;background:rgba(0,0,0,.35);padding:0 12px calc(var(--tb,84px) + 18px)}
 #mcMenu[hidden]{display:none!important}
