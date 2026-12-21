@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>/* boutons de couleur des bandes : seul l’anneau marque le choix */#fbCol button,#fbCol button[aria-pressed="true"]{background:transparent!important;box-shadow:none!important;border-color:transparent!important}</style>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" type="image/png" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Instantané Pro"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#007A97"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>/* boutons de couleur des bandes : seul l’anneau marque le choix */#fbCol button,#fbCol button[aria-pressed="true"]{background:transparent!important;box-shadow:none!important;border-color:transparent!important}</style>
 <style id="aiBootCss">/* version 10.55 : au lancement, l’éditeur reste caché derrière le fond de l’accueil tant que la page d’accueil n’est pas prête */html.aiBoot,html.aiBoot body{background:#222931!important}html.aiBoot body>:not(#home){opacity:0!important;pointer-events:none!important}</style><script>try{if((sessionStorage.getItem('ai.home')||'on')!=='off'){document.documentElement.classList.add('aiBoot');setTimeout(function(){document.documentElement.classList.remove('aiBoot')},10000)}}catch(e){}</script><style id="spqCss">/* version 11.06 : écran partagé à plusieurs plans */
 .spq{display:grid;gap:12px}.spq[hidden]{display:none!important}
 .spqTabs{display:flex;gap:8px;align-items:stretch}.spqSw{width:48px;min-height:52px;flex:0 0 48px;display:flex;align-items:center;justify-content:center;padding:0}
@@ -886,7 +886,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           <span class="num">2</span>
           <div class="stepbody">
             <strong>Article ou informations brutes</strong>
-            <textarea id="article" rows="7" placeholder="Collez l’article, un communiqué, une dépêche ou vos notes brutes (faits, chiffres, noms, citations). Claude en tire des titres journalistiques."></textarea>
+            <textarea id="article" rows="7" placeholder="Collez l’article, un communiqué, une dépêche ou vos notes brutes (faits, chiffres, noms, citations). Votre IA en tirera le bloc à importer."></textarea>
             <label class="check" id="pickWrap" hidden><input id="pick" type="checkbox" checked> <span id="pickLbl">Claude choisit la photo de chaque page</span></label>
             <p class="note" id="pickNote" hidden></p>
           </div>
@@ -895,10 +895,10 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           <span class="num">3</span>
           <div class="stepbody">
             <div class="actions">
-              <button id="btnGen" class="primary" type="button">Créer le carrousel</button>
+              <button id="btnGen" class="primary" type="button">Préparer avec mon IA</button>
               <button id="btnStop" type="button" hidden>Arrêter</button>
-              <button id="btnPlan" type="button">Remplir sans Claude</button>
-              <label class="check" id="keepWrap" hidden style="flex-basis:100%"><input id="keepTitle" type="checkbox"> Garder le titre : Claude ne réécrit que le reste</label>
+              <button id="btnPlan" type="button">Remplir sans IA</button>
+              <label class="check" id="keepWrap" hidden style="flex-basis:100%"><input id="keepTitle" type="checkbox"> Garder le titre : votre IA ne réécrit que le reste</label>
             </div>
             <p id="genStatus" class="note"></p>
           </div>
@@ -1138,9 +1138,9 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
             </div>
             <label class="f">Passages à mettre en jaune, un par ligne
               <textarea id="hl" class="hl" rows="3" placeholder="Nom, chiffre clé… repris mot pour mot du texte"></textarea></label>
-            <div class="actions"><button id="btnAltPage" class="small primary" type="button">Proposer un autre texte</button></div>
+            <div class="actions" style="display:none"><button id="btnAltPage" class="small primary" type="button">Proposer un autre texte</button></div>
             <label class="check" id="swipeWrap"><input id="swipe" type="checkbox"> Flèche jaune vers la page suivante sur cette page</label>
-            <p class="note" id="altPageNote"></p>
+            <p class="note" id="altPageNote" style="display:none"></p>
           </div>
           <div id="coverWrap" class="vid" hidden style="display:grid;gap:8px">
             <label class="check"><input id="coverOn" type="checkbox"> <strong style="font-size:16px">Page 1 : couverture avec le titre en trois bandes</strong></label>
@@ -1153,8 +1153,8 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
               <input id="b2" type="text" maxlength="40"></label>
             <label class="f band" style="--bandc:#c9c6be"><span class="row">Bande 3 · fond blanc <span class="count" id="c3"></span></span>
               <input id="b3" type="text" maxlength="40"></label>
-            <div class="actions"><button id="btnAltTitle" class="small primary" type="button">Proposer un autre titre</button></div>
-            <p class="note" id="altNote"></p>
+            <div class="actions" style="display:none"><button id="btnAltTitle" class="small primary" type="button">Proposer un autre titre</button></div>
+            <p class="note" id="altNote" style="display:none"></p>
             <label class="f"><span class="row">Position du titre (à gauche : plus haut, à droite : plus bas) <span class="count" id="cY"></span></span>
               <input id="oy" type="range" min="-450" max="50" step="1"></label>
             <div class="actions"><button id="oyMid" class="small" type="button">Centrer sur la ligne médiane</button><button id="oyReset" class="small" type="button">Position d’origine</button></div>
@@ -1232,13 +1232,13 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
             </div>
           </div>
           <div id="refine" class="vid" hidden>
-            <strong style="font-size:16px">Affiner le titre avec Claude</strong>
-            <ol class="chat" id="refineLog" aria-live="polite"></ol>
-            <label class="f">Votre demande<textarea id="refineIn" rows="2" placeholder="Ex. : plus court, mets le nom du maire en avant, insiste sur le chiffre…"></textarea></label>
+            <p class="note" id="refineHelp" style="margin:0">Touchez un bouton ou écrivez votre demande : elle est copiée avec le titre actuel. Collez-la dans votre IA, puis collez son bloc dans Import IA.</p>
+            <ol class="chat" id="refineLog" aria-live="polite" style="display:none"></ol>
+            <label class="f">Votre demande (facultative)<textarea id="refineIn" rows="2" placeholder="Ex. : plus court, mets le nom du maire en avant, insiste sur le chiffre…"></textarea></label>
             <div class="actions">
-              <button id="btnRefine" class="small primary" type="button">Envoyer à Claude</button>
-              <button id="btnRefineUndo" class="small" type="button">Revenir au titre précédent</button>
-              <button id="btnRefineReset" class="small" type="button">Nouvel échange</button>
+              <button id="btnRefine" class="small primary" type="button">Copier la demande pour mon IA</button>
+              <button id="btnRefineUndo" class="small" type="button" style="display:none">Revenir au titre précédent</button>
+              <button id="btnRefineReset" class="small" type="button" style="display:none">Nouvel échange</button>
             </div>
             <p class="note" id="refineNote"></p>
           </div>
@@ -1298,9 +1298,9 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
 
       <section class="card" aria-labelledby="hCap">
         <div class="pagebar"><h2 id="hCap">Légende de publication</h2>
-          <div class="actions"><button id="btnCapGen" class="small" type="button">Générer</button><button id="btnCapCopy" class="small" type="button">Copier</button></div></div>
+          <div class="actions"><button id="btnCapGen" class="small" type="button">Copier la demande pour mon IA</button><button id="btnCapCopy" class="small" type="button">Copier</button></div></div>
         <label class="f"><span class="row">Texte sous le post <span class="count" id="cC"></span></span>
-          <textarea id="caption" rows="8" placeholder="La légende apparaît ici après « Créer » ou « Générer »."></textarea></label>
+          <textarea id="caption" rows="8" placeholder="Collez ici la légende préparée par votre IA, ou écrivez-la."></textarea></label>
         <div class="actions"><button id="btnAltCopy" class="small" type="button">Copier les textes alternatifs</button></div>
         <div id="waShort" hidden style="display:grid;gap:12px;border-top:1px solid rgba(0,0,0,.15);padding-top:14px">
           <strong style="font-size:16px">Post court pour WhatsApp</strong>
@@ -1343,7 +1343,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
             <label class="f"><span class="row">Mes consignes de rédaction <span class="count" id="cCons"></span></span>
               <textarea id="consignes" rows="10" maxlength="4000" placeholder="Ex. : titres courts et percutants, verbe d’action au présent, le chiffre clé en premier, pas de sigle non expliqué…"></textarea></label>
             <div class="actions"><button id="consReset" class="small" type="button">Remettre mes consignes par défaut</button></div>
-            <p class="note" id="consNote">Claude applique ces consignes à chaque titre, texte de page, post WhatsApp et légende, dans les quatre modes. Elles s’ajoutent aux règles de l’outil : Claude n’ajoute jamais de fait absent de la source et respecte les longueurs.</p>
+            <p class="note" id="consNote">Ces consignes sont ajoutées à chaque demande copiée pour votre IA (« Préparer avec mon IA », autre titre, légende). Elles s’ajoutent aux règles de l’outil : aucun fait absent de la source, longueurs respectées.</p>
           </div>
         </details>
       </section>
@@ -7641,14 +7641,14 @@ function modeUI(){
   H = tall() ? 1920 : 1440; stage.height = H; off.height = H; $('fmtTag').textContent = tall() ? '9:16' : '3:4'; $('fmtTag').classList.toggle('tap', vb()); document.body.dataset.fmt = tall() ? '916' : '34';
   stage.style.maxWidth = tall() ? '420px' : '';
   $('btnNew').textContent = NEWN[mode]; $('filmCard').hidden = !(multi() || story()); $('filmPhotos').hidden = !story(); filmEdit = 0; filmStripUI();
-  $('btnGen').textContent = 'Créer ' + LE[mode];
+  $('btnGen').textContent = 'Préparer avec mon IA';
   $('photosTitle').textContent = multi() ? 'Photos ou vidéos' : 'Photo ou vidéo';
   $('photosLbl').textContent = multi() || story() ? 'Importer images' : 'Importer image';
   $('photos').multiple = multi() || story();
   $('pickLbl').textContent = multi() ? 'Claude choisit la photo de chaque page' : 'Claude regarde la photo pour orienter le titre';
   $('btnPlan').title = vb() ? 'Ligne 1 : bande 1 | bande 2 | bande 3 (facultative) ; puis une ligne par verbatim : citation | passages en jaune | Prénom NOM | fonction' : wa() ? 'Une ligne : titre à la une | passage en jaune' : car() ? 'Une ligne par page : Titre ou sous-titre | passages en jaune' : story() ? 'Ligne 1 : bande 1 | bande 2 | bande 3 ; lignes suivantes : sous-titre | passages en couleur' : 'Une ligne : bande 1 | bande 2 | bande 3';
   $('caption').value = caption;
-  status(vb() ? 'Claude écrit le titre de la couverture et reprend les citations de l’article mot pour mot, une par page, avec le nom et la fonction. Relisez avant de publier.' : wa() ? 'Claude écrit le titre à la une et le texte du post WhatsApp, sans rien ajouter. Relisez avant de publier.' : car() ? 'Claude découpe l’article en pages et prépare la légende, sans rien ajouter. Relisez chaque page avant de publier.' : story() ? 'Claude écrit le titre de la story en trois bandes équilibrées et prépare un texte d’accompagnement, sans rien ajouter. Relisez avant de publier.' : 'Claude écrit le titre en trois bandes équilibrées et prépare la légende, sans rien ajouter. Relisez avant de publier.');
+  status('L’application copie l’article et la consigne : collez-les dans votre IA, puis collez sa réponse dans Import IA. Relisez avant de publier.');
   renderMinis();
 }
 function refreshAll(){ buildStrip(); fillEditor(); redraw(); }
@@ -10142,7 +10142,7 @@ async function importPhotos(e){
       const old = pages, keep = i => old[i] ? { tag:old[i].tag, text:old[i].text, hl:old[i].hl } : {}; /* version 10.41 : l’ajout des photos garde les textes de chaque page (le texte écrit, sinon l’exemple de l’outil, comme repère) */
       pages = imported.map((p, i) => Object.assign(blankCar(i), keep(i), { img:p.img, url:p.url, blob:p.blob }, vOf(p)));
       if (pages.length === 1) pages.push(Object.assign(blankCar(1), keep(1)));
-      status(`${out.length} photo${out.length > 1 ? 's' : ''} ou vidéo${out.length > 1 ? 's' : ''} importée${out.length > 1 ? 's' : ''} : le carrousel aura ${Math.max(2, out.length)} pages. Collez l’article, puis « Créer le carrousel ».`);
+      status(`${out.length} photo${out.length > 1 ? 's' : ''} ou vidéo${out.length > 1 ? 's' : ''} importée${out.length > 1 ? 's' : ''} : le carrousel aura ${Math.max(2, out.length)} pages. Collez l’article, puis « Préparer avec mon IA ».`);
     } else if (story() && out.length > 1 && out.some(m => (m.media === 'video' || isVid(m.img)))){ /* version 9.85 : photos et vidéos importées d’un coup en story : montage coché tout seul, tous les fichiers gardés dans l’ordre choisi */
       const p0 = pages[0]; p0.mont = true; pages.length = 1; filmEdit = 0; let nv = 0;
       out.forEach((m, i) => {
@@ -10161,13 +10161,13 @@ async function importPhotos(e){
         pages.length = 1;
         ph.slice(1).forEach(m => pages.push(Object.assign(blankOne(), { img:m.img, url:m.url, blob:m.blob }, vOf(m), { b1:'', b2:'', b3:'' })));
         pages.forEach(autoWin);
-        status(`${ph.length} photos importées : réglez le film sous l’aperçu, ou collez l’article puis « Créer la story ».`);
+        status(`${ph.length} photos importées : réglez le film sous l’aperçu, ou collez l’article puis « Préparer avec mon IA ».`);
       }
     } else {
       if (story()) pages.length = 1; /* une seule photo ou vidéo : on repart d’une story simple */
       Object.assign(pages[0], { img:out[0].img, url:out[0].url, blob:out[0].blob }, vOf(out[0]), { cx:.5, cy:.5, zoom:1, blurs:[], lock:false, win:false });
       autoWin(pages[0]);
-      status(`${out[0].media === 'video' ? 'Vidéo importée' : 'Photo importée'}. Collez l’article, puis « Créer ${LE[mode]} ».`);
+      status(`${out[0].media === 'video' ? 'Vidéo importée' : 'Photo importée'}. Collez l’article, puis « Préparer avec mon IA ».`);
     }
     work[mode].pages = pages;
     select(0, true); filmStripUI(); filmInfo();
@@ -10440,7 +10440,7 @@ async function genVb(){
     if (res.caption) setCaption(cleanCap(res.caption), Array.isArray(res.hashtags) ? res.hashtags.slice(0, 3) : localTags());
     select(k ? 1 : 0, true);
     const wn = vbWarn();
-    status(k ? `${k} verbatim${k > 1 ? 's' : ''} repris mot pour mot de la source${n && k < n ? ` (la source n’en contient que ${k} pour ${n} pages avec photo)` : ''}.${wn} Comparez chaque verbatim à l’enregistrement avant de publier.` : 'Claude n’a trouvé aucun propos de personne interrogée dans la source. Écrivez les verbatims à la main ou collez-les avec « Remplir sans Claude ».', k && !wn ? 'good' : 'err');
+    status(k ? `${k} verbatim${k > 1 ? 's' : ''} repris mot pour mot de la source${n && k < n ? ` (la source n’en contient que ${k} pour ${n} pages avec photo)` : ''}.${wn} Comparez chaque verbatim à l’enregistrement avant de publier.` : 'Claude n’a trouvé aucun propos de personne interrogée dans la source. Écrivez les verbatims à la main ou collez-les avec « Remplir sans IA ».', k && !wn ? 'good' : 'err');
     if (k) placeNote(pl);
   } catch(e){
     if (e && e.code === 'cancelled') status('Création arrêtée.');
@@ -10666,7 +10666,7 @@ $('btnPlan').onclick = () => {
   const piped = all.filter(l => l.includes('|'));
   const lines = multi() && piped.length && piped.length * 2 >= all.length ? all : piped;
   if (vb()){ /* version 9.0 : ligne 1 = trois bandes (facultative) ; puis une ligne par verbatim : citation | passages en jaune | Prénom NOM | fonction */
-    if (!all.length){ status('Remplir sans Claude, pour les verbatims : la première ligne donne les trois bandes du titre séparées par « | » (facultative) ; puis une ligne par verbatim, 220 caractères au plus : la citation | les passages en jaune séparés par « ; » | Prénom NOM | la fonction.\nExemple :\nSaint-Laurent | Le forum de l’emploi | attire 800 visiteurs\nNous avons trouvé trois offres en une matinée | trois offres | Marie DUPONT | demandeuse d’emploi', 'err'); return; }
+    if (!all.length){ status('Remplir sans IA, pour les verbatims : la première ligne donne les trois bandes du titre séparées par « | » (facultative) ; puis une ligne par verbatim, 220 caractères au plus : la citation | les passages en jaune séparés par « ; » | Prénom NOM | la fonction.\nExemple :\nSaint-Laurent | Le forum de l’emploi | attire 800 visiteurs\nNous avons trouvé trois offres en une matinée | trois offres | Marie DUPONT | demandeuse d’emploi', 'err'); return; }
     const parts = all.map(l => l.split('|').map(x => x.trim()));
     const bands = parts.length > 1 && parts[0].length >= 2 && parts[0].length <= 3 && parts[0].every(x => x.length <= 40) ? parts.shift() : null; /* une ligne seule, sans « | », est un verbatim */
     const k = applyVb(bands, parts.map(([t = '', h = '', n = '', fn = '']) => ({ text:t, hl:h.split(/[;\/]/), name:n, role:fn })));
@@ -10677,16 +10677,16 @@ $('btnPlan').onclick = () => {
   }
   if (wa()){
     const l = piped[0] || all[0];
-    if (!l){ status('Remplir sans Claude : écrivez une ligne dans la case, le titre puis le passage en jaune, séparés par « | ».\nExemple :\nAnne-Marie Javouhey, fondatrice de Mana | Anne-Marie Javouhey', 'err'); return; }
+    if (!l){ status('Remplir sans IA : écrivez une ligne dans la case, le titre puis le passage en jaune, séparés par « | ».\nExemple :\nAnne-Marie Javouhey, fondatrice de Mana | Anne-Marie Javouhey', 'err'); return; }
     const [text = '', ...h] = l.split('|');
     applyCar([{ text, highlights:h.join('|').split(/[|;]/).map(s => s.trim()).filter(Boolean) }], null, false);
     return;
   }
   if (car()){
-    if (lines.length < 2){ status('Remplir sans Claude : écrivez une ligne par page (2 à 10), le texte puis le passage en jaune, séparés par « | ».\nExemple :\nAnne-Marie Javouhey, fondatrice de Mana | Anne-Marie Javouhey\nElle a dirigé Mana de 1828 à 1843 | 1828 à 1843', 'err'); return; }
+    if (lines.length < 2){ status('Remplir sans IA : écrivez une ligne par page (2 à 10), le texte puis le passage en jaune, séparés par « | ».\nExemple :\nAnne-Marie Javouhey, fondatrice de Mana | Anne-Marie Javouhey\nElle a dirigé Mana de 1828 à 1843 | 1828 à 1843', 'err'); return; }
     applyCar(lines.slice(0, 10).map(l => { const [text = '', ...h] = l.split('|'); return { text, highlights:h.join('|').split(/[|;]/).map(s => s.trim()).filter(Boolean) }; }), null, false);
   } else {
-    if (!lines.length){ status(story() ? 'Remplir sans Claude : première ligne, les trois bandes du titre séparées par « | » ; puis une ligne par sous-titre narratif (8 au plus), le texte puis les passages en couleur après « | », séparés par « ; ».\nExemple :\nSaint-Laurent | Le marché couvert | rouvre ses portes\nLes commerçants retrouvent leurs étals après six mois de travaux | six mois\nLa mairie annonce une inauguration samedi | samedi' : 'Remplir sans Claude : écrivez une ligne avec les trois bandes, séparées par « | ».\nExemple :\nAnne-Marie Javouhey | fondatrice de Mana | de 1828 à 1843', 'err'); return; }
+    if (!lines.length){ status(story() ? 'Remplir sans IA : première ligne, les trois bandes du titre séparées par « | » ; puis une ligne par sous-titre narratif (8 au plus), le texte puis les passages en couleur après « | », séparés par « ; ».\nExemple :\nSaint-Laurent | Le marché couvert | rouvre ses portes\nLes commerçants retrouvent leurs étals après six mois de travaux | six mois\nLa mairie annonce une inauguration samedi | samedi' : 'Remplir sans IA : écrivez une ligne avec les trois bandes, séparées par « | ».\nExemple :\nAnne-Marie Javouhey | fondatrice de Mana | de 1828 à 1843', 'err'); return; }
     applyOne(lines[0].split('|').map(s => s.trim()).slice(0, 3));
     if (story()){ /* version 8.0 : les lignes suivantes deviennent les sous-titres narratifs, sans appel à Claude */
       const rest = all.slice(all.indexOf(lines[0]) + 1).slice(0, 8);
@@ -11764,14 +11764,7 @@ async function start(){
   setTimeout(pruneMedia, 4000);
 }
 start();
-if (window.claude && window.claude.use){
-  window.claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
-  window.claude.use('sample').then(async s => {
-    sample = s;
-    if (s){ try { const l = await s.limits(); imgCaps = l && l.images ? l.images : null; } catch(e){ imgCaps = null; } }
-    claudeState = 'done'; renderMinis();
-  }).catch(() => { claudeState = 'done'; renderMinis(); });
-} else claudeState = 'done';
+claudeState = 'done'; /* version web : aucun appel à Claude */
 /* version 9.76 : un champ de texte touché pendant la saisie arrête la lecture et rend l’aperçu complet (titre, sous-titres, etc.) */
 addEventListener('pv-static', () => { try { if (playing) stopPlay(); if (pvHeld || (filmRun && filmHeld)) redraw(); } catch(e){} });
 /* ===== version 10.88 : montage en cartes dans la Story (alternance plein écran et écran partagé, vignette par vignette) =====
@@ -13096,6 +13089,217 @@ function vxNarrNote(){ const h = vxHidesNarr(), n1 = $('narrVxNote'), n2 = $('vx
 { const u0 = vxUI; vxUI = function(){ const r = u0.apply(this, arguments); try { vxNarrNote(); } catch(e){} return r; }; }
 { const n0 = narrUI; narrUI = function(){ const r = n0.apply(this, arguments); try { vxNarrNote(); } catch(e){} return r; }; }
 
+/* ===== Version web (Netlify) d'Instantané Pro =====
+   Ce fichier est inséré par build_netlify.py à la fin de l'index.html de la version Claude.
+   Aucun appel à Claude : les trois boutons qui appelaient Claude copient une demande
+   que le journaliste colle dans son IA (ChatGPT, Claude, Le Chat...). La réponse revient
+   par Import IA (bloc #ATELIER IA 1) ou par un simple coller (légende). */
+(() => {
+  const $ = id => document.getElementById(id);
+
+  /* 5. brouillons protégés : le navigateur ne vide pas la base 'atelier-instantane-pro' quand il manque de place */
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch(e){}
+
+  /* ---------- copie dans le presse-papiers, avec une fenêtre de secours ---------- */
+  function sheetCopy(text){
+    const o = document.createElement('div'); o.className = 'overlay';
+    const s = document.createElement('div'); s.className = 'sheet';
+    const h = document.createElement('strong'); h.textContent = 'Demande pour votre IA'; h.style.fontSize = '20px';
+    const p = document.createElement('p'); p.textContent = 'La copie automatique a été refusée. Touchez la case, choisissez « Tout sélectionner », puis « Copier ».';
+    const ta = document.createElement('textarea'); ta.readOnly = true; ta.value = text; ta.rows = 10; ta.style.cssText = 'width:100%;font-size:16px;min-height:220px';
+    const c = document.createElement('button'); c.type = 'button'; c.textContent = 'Fermer'; c.onclick = () => o.remove();
+    s.append(h, p, ta, c); o.append(s); o.onclick = e => { if (e.target === o) o.remove(); }; document.body.append(o);
+    setTimeout(() => { try { ta.focus(); ta.select(); } catch(e){} }, 50);
+  }
+  function copyIA(text, okMsg){
+    window.__iaLastCopy = text; /* pour les tests */
+    const fallback = () => {
+      try {
+        const ta = document.createElement('textarea'); ta.value = text; ta.readOnly = true;
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;font-size:16px'; document.body.append(ta);
+        ta.select(); ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand && document.execCommand('copy'); ta.remove();
+        if (ok){ toast(okMsg); return; }
+      } catch(e){}
+      sheetCopy(text);
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(() => toast(okMsg), fallback); return; }
+    } catch(e){}
+    fallback();
+  }
+
+  /* ---------- règles communes ---------- */
+  const FMT = `FORMAT DU BLOC (l’outil le lit automatiquement et refuse un bloc mal formé)
+- Première ligne : #ATELIER IA 1
+- Puis les sections demandées, chacune seule sur sa ligne, entre crochets, numérotées sans trou, avec une ligne vide entre deux sections.
+- Une ligne par champ : « clé : valeur ». Clés en minuscules, sans accent, exactement celles indiquées. Aucune autre clé.
+- Une valeur tient sur une seule ligne. Seul le champ « texte » de [WHATSAPP] et de [LEGENDE] peut avoir plusieurs paragraphes, séparés par une ligne vide ; aucune de ces lignes ne commence par un mot suivi de « : » ni par « [ ».
+- Ni gras, ni puce, ni émoji. Information absente de l’article : clé omise, jamais inventée.
+- couleur : 1 à 3 passages courts à mettre en couleur (noms propres, chiffres clés), séparés par « / », recopiés caractère pour caractère depuis le texte de la même section, sans ponctuation autour.
+- Jamais de clé lieu : le journaliste choisit le lieu lui-même.
+- Longueurs comptées espaces et ponctuation compris : un dépassement bloque l’outil. Compte avant de répondre.`;
+  const TITRES = `[TITRE 1], [TITRE 2], [TITRE 3] : trois titres, trois angles différents, toujours sur l’information principale.
+bande1 :
+bande2 :
+bande3 :
+couleur :
+Les trois bandes forment une seule phrase lue à la suite, sur trois lignes équilibrées : 30 caractères au plus chacune (vise 24), sans couper un nom propre ni un groupe nominal court, sans ponctuation finale. couleur : 1 ou 2 passages du titre.`;
+  const VERB = `Règles des verbatims : mots exacts de la personne interrogée, dans leur ordre. Permis seulement : retirer les hésitations et tics de langage (euh, ben, hein), les bégaiements et les répétitions ; corriger l’orthographe et la ponctuation d’une transcription ; couper à une limite de phrase ; […] pour un passage retiré au milieu. Jamais de reformulation, de résumé, de mot ajouté ni de changement de temps ; créole gardé tel quel ; pas de guillemets autour. Jamais les questions du journaliste ni un propos rapporté au discours indirect. Chaque verbatim se comprend seul et commence par une phrase, jamais par la suite du précédent.`;
+  const LEG = () => `[LEGENDE]
+texte : la légende de publication pour Instagram et Facebook, 700 à 1 400 caractères, en paragraphes courts séparés par une ligne vide, sans liste. Première phrase factuelle, formulée autrement que les titres. Ni signature ni hashtag dans le texte.
+hashtags : trois hashtags sans accent ni espace, séparés par une espace, dont la commune principale si elle est citée.`;
+  const AUCUNE_REDONDANCE = '- Aucune redondance : titres, couverture, premier sous-titre et première phrase de la légende ont des formulations et des amorces différentes.';
+
+  /* ---------- 1. « Préparer avec mon IA » (remplace « Créer la story ») ---------- */
+  function prepPrompt(){
+    const keep = $('keepTitle').checked && !$('keepWrap').hidden;
+    const S = ['[COMMUN]\ndate : JJ/MM/AAAA, la date des faits ; clé omise si l’article n’en donne pas.'];
+    let quoi = '';
+    if (wa()){
+      quoi = 'un visuel unique pour un post WhatsApp';
+      S[0] += '\nthematique : la rubrique du sujet en 1 à 3 mots, 30 caractères au plus (ex. : Faits divers, Économie, Culture).';
+      S.push(`[WHATSAPP]
+titre : le titre à la une du visuel, informatif et fort, 130 caractères au plus (vise 80).
+couleur : 1 à 3 passages du titre.
+texte : une seule phrase de 100 caractères au plus, un second titre formulé autrement que le titre. Si l’article contient le lien de l’article publié, recopie-le à l’identique, seul sur une dernière ligne, après une ligne vide.`);
+    } else if (car()){
+      const n = imported.length > 1 ? imported.length : parseInt($('nPages').value, 10) || 5;
+      quoi = `un carrousel Instagram de ${n} pages`;
+      S.push(`[CARROUSEL 1] à [CARROUSEL ${n}] : exactement ${n} sections, chacune avec
+texte :
+couleur :
+[CARROUSEL 1] est la couverture : titre à la une, 90 caractères au plus. Les suivantes : une information nouvelle par page, dans l’ordre du récit, 100 caractères au plus (vise 85), une phrase qui tient sur 3 lignes courtes ; la dernière page conclut (échéance, suite attendue ou chiffre clé). couleur : 1 à 3 passages du texte ; clé omise s’il n’y a ni nom ni chiffre marquant.`);
+      S.push(LEG());
+    } else if (vb()){
+      const n = vbCount();
+      quoi = 'une série de stories « verbatim » : une couverture avec le titre, puis une page par verbatim';
+      if (!keep) S.push(TITRES);
+      S.push(`[VERBATIM 1] à [VERBATIM ${n || 'n'}] : ${n ? `exactement ${n} verbatims, un par page, dans l’ordre de l’article` : 'les passages les plus forts, 6 au plus, un seul par personne de préférence, dans l’ordre de l’article'}, chacun avec
+citation : 220 caractères au plus (vise 150 à 190), une seule idée, la phrase la plus forte.
+couleur : 1 ou 2 passages courts de la citation (2 à 5 mots chacun).
+nom : Prénom NOM (nom de famille en majuscules), 40 caractères au plus ; clé omise s’il n’est pas dans l’article.
+fonction : sa fonction ou sa qualité, 90 caractères au plus ; clé omise si elle n’est pas dans l’article.
+${VERB}
+S’il n’y a pas assez de propos de personnes interrogées, rends seulement ceux qui existent.`);
+      S.push(LEG());
+    } else {
+      const nN = story() ? (narrWanted() || 0) : 0;
+      quoi = story() ? 'une story Instagram (format vertical) : un titre, puis des sous-titres qui racontent les faits' : 'un visuel unique (one-shot) pour Instagram';
+      if (!keep) S.push(TITRES);
+      if (story()) S.push(`[SOUS-TITRE 1] à [SOUS-TITRE ${nN || 8}] : ${nN ? `exactement ${nN} sous-titre${nN > 1 ? 's' : ''}` : '4 à 8 sous-titres'}, chacun avec
+texte : une phrase factuelle complète, 100 caractères au plus (vise 85), qui fait avancer le récit dans l’ordre de l’article, sans répéter le titre. Neutre : raconte ce qui s’est passé et le contexte, jamais ce que montre l’image ; ne laisse pas croire qu’il commente le plan affiché (pas de « on voit », pas de moment précis de l’événement placé au hasard dans la vidéo).
+couleur : 0 à 2 passages du texte (noms propres, chiffres clés) ; clé omise sinon.${(() => { try { return narrIlBrief(); } catch(e){ return ''; } })()}
+
+[SYNTHE] : seulement si une personne interrogée est nommée dans l’article ; la personne principale.
+nom : Prénom NOM, 40 caractères au plus, exactement comme dans l’article.
+fonction : 60 caractères au plus, avec les mots exacts de l’article.
+
+[GENERIQUE] : seulement si l’article nomme qui a fait les images ou le montage ; sinon, pas de section.
+images :
+montage :`);
+      S.push(LEG());
+    }
+    const keepTxt = keep ? `\nLE TITRE EST DÉJÀ CHOISI par le journaliste et reste tel quel : « ${curTitle()} ». Ne rends aucune section [TITRE]. Écris le reste en cohérence avec ce titre.` : '';
+    return `Tu es journaliste web à Guyane la 1ère. À partir de l’ARTICLE ci-dessous, prépare les textes de ${quoi}, pour l’outil Instantané Pro. Ta réponse sera collée dans l’Import IA de l’outil.
+
+${RULES}${consignesBlock()}
+${AUCUNE_REDONDANCE}${keepTxt}
+
+${FMT}
+
+SECTIONS À RENDRE, dans cet ordre
+${S.join('\n\n')}
+
+CE QUE TU RENDS : uniquement le bloc, qui commence par #ATELIER IA 1, dans un seul bloc de code, sans phrase avant ni après.
+
+ARTICLE
+${articleText()}`;
+  }
+  $('btnGen').onclick = () => {
+    if ($('article').value.trim().length < 80){ status('Collez l’article ou vos informations brutes dans la case « Article ou informations brutes ».', 'err'); return; }
+    copyIA(prepPrompt(), 'Demande copiée pour votre IA.');
+    status('Demande copiée. Collez-la dans votre IA (ChatGPT, Claude, Le Chat…), puis collez sa réponse dans Import IA. Relisez avant de publier.', 'good');
+  };
+
+  /* ---------- 2. « Demander un autre titre à mon IA » (remplace « Affiner le titre avec Claude ») ---------- */
+  function titlePrompt(ask){
+    const src = articleText();
+    const what = wa() ? 'le titre à la une de mon post WhatsApp (visuel unique)' : car() ? 'le titre à la une de la couverture de mon carrousel Instagram' : vb() ? 'le titre de la couverture de mes stories « verbatim »' : story() ? 'le titre de ma story Instagram (format vertical)' : 'le titre de mon visuel one-shot pour Instagram';
+    /* carrousel : l’Import IA demande 2 pages au moins ; les pages suivantes sont recopiées telles quelles */
+    const suite = car() && !wa() ? pages.slice(1).map((p, i) => ({ n:i + 2, t:String(p.text || '').trim(), h:String(p.hl || '').split('\n').map(x => x.trim()).filter(Boolean).join(' / ') })).filter(x => x.t && x.n <= 10) : [];
+    const bloc = wa() ? `#ATELIER IA 1
+[WHATSAPP]
+titre : 130 caractères au plus (vise 80), informatif et fort.
+couleur : 1 à 3 passages du titre.` : car() ? `#ATELIER IA 1
+[CARROUSEL 1]
+texte : 90 caractères au plus, informatif et fort.
+couleur : 1 à 3 passages du texte.${suite.length ? `
+
+${suite.map(x => `[CARROUSEL ${x.n}]\ntexte : ${x.t}${x.h ? `\ncouleur : ${x.h}` : ''}`).join('\n\n')}
+
+Les sections [CARROUSEL 2] et suivantes sont les autres pages du carrousel : recopie-les caractère pour caractère, sans rien changer.` : ''}` : `#ATELIER IA 1
+[TITRE 1]
+bande1 :
+bande2 :
+bande3 :
+couleur :
+Les trois bandes forment une seule phrase lue à la suite, sur trois lignes équilibrées : 30 caractères au plus chacune (vise 24), sans couper un nom propre ni un groupe nominal court, sans ponctuation finale. couleur : 1 ou 2 passages du titre.`;
+    const source = src ? 'ARTICLE\n' + src : 'SOURCE (aucun article collé : seuls ces textes du visuel sont utilisables comme faits)\n' + (car() ? pages.map(p => String(p.text || '').trim()).filter(Boolean).join('\n') : curTitle());
+    return `Tu es journaliste web à Guyane la 1ère. Je veux un nouveau titre pour ${what}. Propose un titre qui applique ma demande.
+
+${RULES}${consignesBlock()}
+- Applique ma demande tant qu’elle respecte les règles de fond. Si elle suppose un fait absent de la source, n’invente rien : propose le meilleur titre possible avec les faits disponibles et dis-le.
+
+TITRE ACTUEL
+${curTitle() || '(vide)'}
+
+MA DEMANDE
+${ask || 'Un autre titre : autre formulation ou autre angle, toujours sur l’information principale.'}
+
+${FMT}
+
+CE QUE TU RENDS : une phrase courte qui dit ce que tu as changé, puis le bloc seul, dans un seul bloc de code :
+${bloc}
+
+${source}`;
+  }
+  $('btnRefine').onclick = () => {
+    const ask = $('refineIn').value.trim();
+    if (!articleText() && !curTitle()){ refineNote('Collez d’abord l’article, ou écrivez un premier titre.', 'err'); return; }
+    copyIA(titlePrompt(ask), 'Demande de titre copiée.');
+    refineNote('Demande copiée. Collez-la dans votre IA, puis collez son bloc dans Import IA pour remplacer le titre.', 'good');
+    $('refineIn').value = '';
+  };
+
+  /* ---------- 3. Légende : « Copier la demande pour mon IA » (remplace « Générer ») ---------- */
+  function capPrompt(){
+    const fromPages = car() ? pages.map(p => p.text).filter(Boolean).join('\n') : [pages[0].b1, pages[0].b2, pages[0].b3].filter(Boolean).join(' ');
+    const src = $('article').value.trim() || fromPages;
+    const sig = String(settings.capSig || '').trim();
+    const spec = wa() ? 'le texte du post WhatsApp : 400 à 900 caractères, en paragraphes courts séparés par une ligne vide, sans liste à puces ni émoji. Première phrase factuelle, formulée autrement que le titre du visuel. Ni signature ni hashtag.' : 'la légende de publication pour Instagram et Facebook : 700 à 1 400 caractères, en paragraphes courts séparés par une ligne vide, sans liste à puces ni émoji. Première phrase factuelle, formulée autrement que le titre du visuel. Ni signature ni hashtag dans les paragraphes.';
+    const fin = [];
+    if (sig && !wa()) fin.push(`puis, après une ligne vide, cette signature recopiée telle quelle : ${sig}`);
+    if (!wa()) fin.push('puis, après une ligne vide, trois hashtags pertinents sur une seule ligne, séparés par une espace, sans accent ni espace dans un hashtag (ex. : #Guyane), dont la commune principale du sujet si elle est citée');
+    return `Tu es journaliste web à Guyane la 1ère. Écris ${spec}
+
+${RULES}${consignesBlock()}
+Titre du visuel, à ne pas répéter en première phrase : ${car() ? (pages[0].text || '') : fromPages}
+
+CE QUE TU RENDS : uniquement le texte, prêt à coller tel quel sous le post, sans guillemets, sans titre, sans phrase avant ni après : les paragraphes${fin.length ? ', ' + fin.join(', ') : ''}.
+
+SOURCE
+${src.slice(0, 30000)}`;
+  }
+  $('btnCapGen').onclick = () => {
+    const fromPages = car() ? pages.map(p => p.text).filter(Boolean).join('\n') : [pages[0].b1, pages[0].b2, pages[0].b3].filter(Boolean).join(' ');
+    if (!$('article').value.trim() && !fromPages.trim()){ toast('Collez d’abord l’article, ou écrivez le titre du visuel.'); return; }
+    copyIA(capPrompt(), 'Demande copiée : collez-la dans votre IA, puis collez sa réponse dans la case « Texte sous le post ».');
+  };
+
+  /* pour les tests */
+  window.__nl = { prepPrompt, titlePrompt, capPrompt };
+})();
 })();
 </script>
 <script>
@@ -13478,7 +13682,7 @@ function vxNarrNote(){ const h = vxHidesNarr(), n1 = $('narrVxNote'), n2 = $('vx
   const sGen = sec('Article source et génération', true, 'axGenBody');
   const sTit = sec('Titre', false);
   const sSize = sec('Taille et position du titre', false, 'axSize');
-  const sAff = sec('Affiner le titre avec Claude', false, 'axAff');
+  const sAff = sec('Demander un autre titre à mon IA', false, 'axAff');
   const sCmp = sec('Synthé, sous-titres et verbatim', false);
   const sInv = sec('Invitation et crédit photo', false);
   const secsT = [sGen, sTit, sSize, sAff, sCmp, sInv];
@@ -13564,7 +13768,7 @@ function vxNarrNote(){ const h = vxHidesNarr(), n1 = $('narrVxNote'), n2 = $('vx
     const carM = !$('carFields').hidden, oneM = !$('oneFields').hidden;
     sSize.title(oneM ? 'Taille et position du titre' : 'Taille du titre');
     sTit.title(carM && $('textLbl') && $('textLbl').textContent !== 'Titre à la une' ? 'Texte de la page' : 'Titre');
-    sAff.title(shown($('refine')) || shown(act('btnAltTitle')) ? 'Affiner le titre avec Claude' : 'Affiner le texte avec Claude');
+    sAff.title('Demander un autre titre à mon IA');
     const parts = []; if (shown($('moreBlock'))) parts.push('Invitation'); if (shown($('swipeWrap'))) parts.push('flèche'); parts.push('crédit photo');
     sInv.title(parts.length === 1 ? 'Crédit photo' : parts.slice(0, -1).join(', ') + ' et ' + parts[parts.length - 1]);
     const synOn = ['synOn', 'narrOn', 'verbOn'].filter(id => $(id) && $(id).checked && shown($(id).closest('.vid'))).map(id => ({ synOn:'synthé', narrOn:'sous-titres', verbOn:'verbatim' })[id]);
@@ -14414,7 +14618,6 @@ body.uneOn .overlay{z-index:48}
   }
   /* même circuit que les autres onglets : enregistrement direct si la page le permet, sinon la fenêtre « Vos fichiers » */
   let dl = null;
-  if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { dl = d; }).catch(() => {});
   function gallery(list){
     const o = document.createElement('div'); o.className = 'overlay';
     const s = document.createElement('div'); s.className = 'sheet';
