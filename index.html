@@ -1360,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.22</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.23</p>
     </div>
   </div>
 </div>
@@ -5112,7 +5112,7 @@ function fbDraw(ctx, p, t, k){
     } finally { ctx.restore(); }
   });
 }
-function fbFilm(ctx, slides, t){ if (window.ttFilm) ttFilm(ctx, slides, t); /* version 11.22 : modèles de titrage */
+function fbFilm(ctx, slides, t){ if (window.ttFilm) ttFilm(ctx, slides, t); /* version 11.23 : modèles de titrage */
   if (!story() || !slides || !slides.length) return; const p = pages[0]; if (!fbList(p).length) return;
   const { f } = filmCfg(), last = slides[slides.length - 1], e = a => a * a * (3 - 2 * a);
   const cut = slides.cr ? crCut(slides, t) : last.credits ? (t < last.start ? 1 : t >= last.start + f ? 0 : 1 - e((t - last.start) / f)) : 1 - sigK(t, slides.total);
@@ -5815,7 +5815,7 @@ function drawVideoFrame(ctx, idx, p, L, t){
   if (narrOn(p)) drawNarrAt(ctx, p, t, p.vDur, sk);
   if (verbOn(p)) drawVerbAt(ctx, p, t, p.vDur, sk);
   if (L.stamp) stampAt(ctx, L.stamp, tt >= 0 ? tt : -1, sk, tailOn(p) ? sD : endOn ? sD - ED : (sOn && sigOn() && sigFits(sD)) ? sD - SIG_DUR : sD);
-  if (idx === 0 && story() && p && pages[0] && p.fb && p.fb === pages[0].fb) fbDraw(ctx, p, tt, sk); if (idx === 0 && story() && window.ttDrawAt) ttDrawAt(ctx, tt, sk); /* version 11.22 : modèles de titrage */ /* version 10.9 : aussi à l’export, où la page est une copie */ /* version 10.5 : bandes libres */ /* lieu et date en tiroir (9.6 et 9.10) */
+  if (idx === 0 && story() && p && pages[0] && p.fb && p.fb === pages[0].fb) fbDraw(ctx, p, tt, sk); if (idx === 0 && story() && window.ttDrawAt) ttDrawAt(ctx, tt, sk); /* version 11.23 : modèles de titrage */ /* version 10.9 : aussi à l’export, où la page est une copie */ /* version 10.5 : bandes libres */ /* lieu et date en tiroir (9.6 et 9.10) */
   if (endOn){ if (tt >= sD - ED) proEnd(ctx, tt - (sD - ED)); }
   else if (sOn && sigOn() && sigFits(sD) && tt >= sD - SIG_DUR) drawSig(ctx, tt - (sD - SIG_DUR), 'over');
 }
@@ -12296,7 +12296,7 @@ function fbtPcmHook(L, R, SR, opt){
     try { b = await ef.apply(this, arguments); } finally { done = FBT_EXP_DONE; FBT_EXP = null; FBT_EXP_DONE = false; }
     return evs.length && !done ? await fbtMix(b, C, sheet) : b; }; }
 { const ev = exportVideo; exportVideo = async function(i, sheet){ const r = await ev.apply(this, arguments); if (story() && i === 0 && r && r.blob && /mp4|mov/i.test(r.ext || 'mp4')){ const b = await fbtMix(r.blob, { single:pages[0] }, sheet); return b === r.blob ? r : Object.assign({}, r, { blob:b, ext:'mp4' }); } return r; }; }
-/* ===== version 11.22 : modèles de titrage « Escalier » et « Étoile », pour Story et Film seulement =====
+/* ===== version 11.23 : modèles de titrage « Escalier » et « Étoile », pour Story et Film seulement =====
    Données à part (pages[0].ttm) : le titre, les bandes libres et les anciens brouillons ne changent pas.
    Escalier : 1 à 5 bandes, entrée par la gauche et sortie vers la droite, départs décalés de 67 ms, un clac à l'entrée, un whoosh à la sortie, bloc d'un seul tenant.
    Étoile : 1 à 3 bandes, petit éclat, rotation en grandissant, inclinaisons différentes, sortie rapide vers la droite ; un éclat et un whoosh par bande ; bloc ou bande seule au doigt.
@@ -12502,10 +12502,15 @@ function card(k){
     <div id="${P}Box" style="display:grid;gap:10px" hidden>
       <div id="${P}Lines" style="display:grid;gap:8px"></div>
       <div class="actions"><button id="${P}Add" class="small" type="button">+ Ajouter une bande</button><button id="${P}Del" class="small" type="button">− Retirer la dernière</button></div>
-      <span class="segLbl">Apparition</span>
-      <div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center"><button id="${P}M" class="small" type="button" aria-label="0,1 s plus tôt">− 0,1 s</button><button id="${P}Here" class="small primary" type="button">⏱ Placer ici</button><button id="${P}Pl" class="small" type="button" aria-label="0,1 s plus tard">+ 0,1 s</button></div>
-      <div><span class="segLbl">Durée</span>${seg(P + 'Dm', [['auto', 'Automatique'], ['perso', 'Personnalisée'], ['fin', 'Jusqu’à la fin']])}</div>
-      <label class="f" id="${P}DdW" hidden><span class="row">Durée à l’écran (entrée et sortie comprises) <span class="count" id="${P}DdC"></span></span><input id="${P}Dd" type="range" min="2" max="30" step="0.5"></label>
+      <div style="display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.14)">
+        <div style="font-weight:700;font-size:18px;line-height:1.2" aria-live="polite">Début des bandes : <span id="${P}T0">0,0 s</span></div>
+        <small style="opacity:.85;margin-top:-4px">Compté depuis le début de la vidéo. Mettez la vidéo en pause au bon moment, puis touchez « Placer ici ». Les boutons 0,1 s avancent ou reculent le départ d’un dixième de seconde.</small>
+        <div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center"><button id="${P}M" class="small" type="button" aria-label="Départ 0,1 s plus tôt">− 0,1 s</button><button id="${P}Here" class="small primary" type="button">⏱ Placer ici</button><button id="${P}Pl" class="small" type="button" aria-label="Départ 0,1 s plus tard">+ 0,1 s</button></div>
+      </div>
+      <div style="display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.14)">
+        <span class="segLbl">Durée d’affichage</span>${seg(P + 'Dm', [['auto', 'Automatique'], ['perso', 'Personnalisée'], ['fin', 'Jusqu’à la fin']])}
+        <label class="f" id="${P}DdW" hidden><span class="row">Durée à l’écran (entrée et sortie comprises) <span class="count" id="${P}DdC"></span></span><input id="${P}Dd" type="range" min="2" max="30" step="0.5"></label>
+      </div>
       <p class="note" id="${P}Info" style="margin:0"></p>
       <label class="f"><span class="row">Taille du bloc <span class="count" id="${P}SC"></span></span><input id="${P}S" type="range" min="50" max="140" step="1"></label>
       ${E && TT_PRO ? `<div><span class="segLbl">Liseré (toutes les bandes)</span>${seg('ttELis', [['y', 'Jaune'], ['k', 'Noir']])}</div>` : ''}
@@ -12544,8 +12549,9 @@ function ttUI(){
     $t(P + 'On').checked = on; $t(P + 'Box').hidden = !on; if (!on) return; sum.push(E ? 'Escalier' : 'Étoile');
     linesUI(k); setSeg(P + 'Dm', o.dm || 'auto'); $t(P + 'DdW').hidden = o.dm !== 'perso';
     const n = used(o, K.MAXN).length, w = ttWin(o, K, n); $t(P + 'Dd').value = +o.dd || 6; $t(P + 'DdC').textContent = num(+o.dd || 6) + ' s';
-    $t(P + 'Info').textContent = w ? `Apparition à ${fbtTc(w.t0)} · dernière bande posée à ${fbtTc(w.inEnd)} · sortie à ${fbtTc(w.ex)} · fin à ${fbtTc(w.end)}` + (w.T ? ` (vidéo : ${fbtTc(w.T)})` : '') : 'Écrivez au moins une bande.';
+    $t(P + 'Info').textContent = w ? `Début à ${fbtTc(w.t0)} · dernière bande posée à ${fbtTc(w.inEnd)} · sortie à ${fbtTc(w.ex)} · fin à ${fbtTc(w.end)}` + (w.T ? ` (vidéo : ${fbtTc(w.T)})` : '') : 'Écrivez au moins une bande.';
     if (!E){ const r = $t('ttSBa'), v = Math.round((+o.ba || 0) * 2) / 2; if (document.activeElement !== r) r.value = v; $t('ttSBaC').textContent = num(v) + '°'; }
+    $t(P + 'T0').textContent = (Math.round((+o.t0 || 0) * 10) / 10).toFixed(1).replace('.', ',') + ' s';
     $t(P + 'S').value = +o.s || K.S0; $t(P + 'SC').textContent = (+o.s || K.S0) + ' %'; $t(P + 'Snd').checked = o.snd !== false;
     $t(P + 'Add').disabled = (Array.isArray(o.l) ? o.l.length : 1) >= K.MAXN; $t(P + 'Del').disabled = (Array.isArray(o.l) ? o.l.length : 1) <= 1;
     if (E && TT_PRO) setSeg('ttELis', lisOf(o) === 'k' ? 'k' : 'y'); if (!E) setSeg('ttSMv', TT_MOVE); });
@@ -14780,8 +14786,8 @@ body.uneOn .overlay{z-index:48}
 #home .hEx{margin-top:19.5px;width:396.5px;max-width:100%;height:42.5px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--sub);display:flex;align-items:center;padding:0 0 0 15px;gap:9.5px;font:700 12.9px/1 "IH Sans",Verdana,sans-serif;cursor:pointer;-webkit-appearance:none;appearance:none}
 #home .hEx svg{width:10px;height:10px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.1;stroke-linejoin:round}
 #home .hEx:active{filter:brightness(.94)}
-#home .hEx{margin-top:10px;height:38px} /* version 11.22 : « Essayer avec un exemple » juste sous les formats */
-/* version 11.22 : accueil un peu resserré en hauteur, pour voir les rubriques du bas sans faire défiler */
+#home .hEx{margin-top:10px;height:38px} /* version 11.23 : « Essayer avec un exemple » juste sous les formats */
+/* version 11.23 : accueil un peu resserré en hauteur, pour voir les rubriques du bas sans faire défiler */
 #home .hw{padding-top:calc(env(safe-area-inset-top,0px) + 12px)}#home .hKick{margin-top:11px}#home .hMos{margin-top:10px}#home .hH2{margin-top:14px}#home .hH2b{margin-top:12px}#home .hThumbs{margin-top:9px}
 #home .hEx:disabled{opacity:.7}
 /* fenêtres (travail en cours, informations) : même disposition qu’avant, aux couleurs du nouvel accueil */
@@ -15731,7 +15737,7 @@ body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display
 })();
 </script>
 <script>/* fonctionnement sans réseau */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1')){addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}})}</script><script>
-/* ===== version 11.22 : l’accueil tient dans l’écran ; si les rubriques du bas sortent encore, il se réduit un peu (jamais sous 86 %) ===== */
+/* ===== version 11.23 : l’accueil tient dans l’écran ; si les rubriques du bas sortent encore, il se réduit un peu (jamais sous 86 %) ===== */
 (function(){
   const H = document.getElementById('home'), W = H && H.querySelector('.hw'); if (!W) return;
   function fit(){ if (H.hidden) return; W.style.zoom = ''; const cs = H.querySelectorAll('.hThumbs figcaption'), c = cs[cs.length - 1]; if (!c) return;
