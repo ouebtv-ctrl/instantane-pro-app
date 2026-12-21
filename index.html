@@ -1360,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.24</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.25</p>
     </div>
   </div>
 </div>
@@ -14752,14 +14752,14 @@ body.uneOn .overlay{z-index:48}
 /* titre */
 #home .hKick{margin:15px 0 0 .5px;font:700 8.95px/1 "IH Sans",Verdana,sans-serif;color:var(--kick);letter-spacing:0;text-transform:uppercase}
 #home .hHero{position:relative;margin-top:12px}
-#home .hH1{margin:-.5px 0 0 -2.75px;font:700 38.75px/40.5px "IH Serif",Georgia,serif;color:var(--ink);letter-spacing:0}
+#home .hH1{position:relative;top:4px;margin:-.5px 0 0 -2.75px;font:900 39px/40.5px "FTV Brown","IH Sans",sans-serif;color:var(--ink);letter-spacing:0}
 #home .h1Logo{position:absolute;left:304px;top:5px;width:81.3px;height:68.5px;overflow:visible;filter:drop-shadow(1.1px 1.4px 2.8px rgba(0,0,0,.4))}
 #home .hSub{margin:7.5px 0 0;font:400 12px/1.2 "IH Sans",Verdana,sans-serif;color:var(--sub)}
 #home .hTags{margin:5.5px 0 0 .5px;font:700 9.2px/1 "IH Sans",Verdana,sans-serif;color:var(--kick);letter-spacing:.02em;word-spacing:1.4px;white-space:pre}
 /* mosaïque de photos */
 #home .hMos{margin-top:14px;display:grid;grid-template-columns:253px 137px;column-gap:6px;row-gap:4px;grid-template-rows:82px 82px 82px;height:254px}
 #home .hMos figure{margin:0;position:relative;overflow:hidden;border-radius:3px;background:var(--lab)}
-#home .hMos .big{grid-row:1 / 4}
+#home .hMos .big{grid-row:1 / 4;box-sizing:border-box;border:2px solid #fff} /* version 11.25 : liseré blanc autour de la photo principale */
 #home .hMos img{display:block;width:100%;height:100%;object-fit:cover}
 #home .hMos .sm img{height:66px}
 #home .hMos figcaption{position:absolute;left:0;right:0;bottom:0;height:16px;background:var(--lab);color:var(--labInk);font:700 8.8px/16px "IH Sans",Verdana,sans-serif;padding:0 6px;white-space:nowrap}
