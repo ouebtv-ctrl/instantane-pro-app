@@ -1360,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.21</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.22</p>
     </div>
   </div>
 </div>
@@ -5112,7 +5112,7 @@ function fbDraw(ctx, p, t, k){
     } finally { ctx.restore(); }
   });
 }
-function fbFilm(ctx, slides, t){ if (window.ttFilm) ttFilm(ctx, slides, t); /* version 11.21 : modèles de titrage */
+function fbFilm(ctx, slides, t){ if (window.ttFilm) ttFilm(ctx, slides, t); /* version 11.22 : modèles de titrage */
   if (!story() || !slides || !slides.length) return; const p = pages[0]; if (!fbList(p).length) return;
   const { f } = filmCfg(), last = slides[slides.length - 1], e = a => a * a * (3 - 2 * a);
   const cut = slides.cr ? crCut(slides, t) : last.credits ? (t < last.start ? 1 : t >= last.start + f ? 0 : 1 - e((t - last.start) / f)) : 1 - sigK(t, slides.total);
@@ -5815,7 +5815,7 @@ function drawVideoFrame(ctx, idx, p, L, t){
   if (narrOn(p)) drawNarrAt(ctx, p, t, p.vDur, sk);
   if (verbOn(p)) drawVerbAt(ctx, p, t, p.vDur, sk);
   if (L.stamp) stampAt(ctx, L.stamp, tt >= 0 ? tt : -1, sk, tailOn(p) ? sD : endOn ? sD - ED : (sOn && sigOn() && sigFits(sD)) ? sD - SIG_DUR : sD);
-  if (idx === 0 && story() && p && pages[0] && p.fb && p.fb === pages[0].fb) fbDraw(ctx, p, tt, sk); if (idx === 0 && story() && window.ttDrawAt) ttDrawAt(ctx, tt, sk); /* version 11.21 : modèles de titrage */ /* version 10.9 : aussi à l’export, où la page est une copie */ /* version 10.5 : bandes libres */ /* lieu et date en tiroir (9.6 et 9.10) */
+  if (idx === 0 && story() && p && pages[0] && p.fb && p.fb === pages[0].fb) fbDraw(ctx, p, tt, sk); if (idx === 0 && story() && window.ttDrawAt) ttDrawAt(ctx, tt, sk); /* version 11.22 : modèles de titrage */ /* version 10.9 : aussi à l’export, où la page est une copie */ /* version 10.5 : bandes libres */ /* lieu et date en tiroir (9.6 et 9.10) */
   if (endOn){ if (tt >= sD - ED) proEnd(ctx, tt - (sD - ED)); }
   else if (sOn && sigOn() && sigFits(sD) && tt >= sD - SIG_DUR) drawSig(ctx, tt - (sD - SIG_DUR), 'over');
 }
@@ -12296,7 +12296,7 @@ function fbtPcmHook(L, R, SR, opt){
     try { b = await ef.apply(this, arguments); } finally { done = FBT_EXP_DONE; FBT_EXP = null; FBT_EXP_DONE = false; }
     return evs.length && !done ? await fbtMix(b, C, sheet) : b; }; }
 { const ev = exportVideo; exportVideo = async function(i, sheet){ const r = await ev.apply(this, arguments); if (story() && i === 0 && r && r.blob && /mp4|mov/i.test(r.ext || 'mp4')){ const b = await fbtMix(r.blob, { single:pages[0] }, sheet); return b === r.blob ? r : Object.assign({}, r, { blob:b, ext:'mp4' }); } return r; }; }
-/* ===== version 11.21 : modèles de titrage « Escalier » et « Étoile », pour Story et Film seulement =====
+/* ===== version 11.22 : modèles de titrage « Escalier » et « Étoile », pour Story et Film seulement =====
    Données à part (pages[0].ttm) : le titre, les bandes libres et les anciens brouillons ne changent pas.
    Escalier : 1 à 5 bandes, entrée par la gauche et sortie vers la droite, départs décalés de 67 ms, un clac à l'entrée, un whoosh à la sortie, bloc d'un seul tenant.
    Étoile : 1 à 3 bandes, petit éclat, rotation en grandissant, inclinaisons différentes, sortie rapide vers la droite ; un éclat et un whoosh par bande ; bloc ou bande seule au doigt.
@@ -12307,7 +12307,7 @@ const TT_SND = {"tt_clac": "UklGRiQeAABXQVZFZm10IBAAAAABAAEAgLsAAAB3AQACABAAZGF0
 const $t = id => document.getElementById(id);
 FIELDS.push('ttm');
 /* ---------- réglages de forme (image 1080 × 1920, taille 100 %) ---------- */
-const ESC = { HB:90, GAP:6, LIS:20, PADL:22, PADR:36, CAP:50, SQ:0.94, IN:0.22, STG:0.067, OUT:0.37, MAXC:27, MAXN:5, X0:66, Y0:1210, S0:92 };
+const ESC = { HB:90, GAP:6, LIS:28, PADL:22, PADR:36, CAP:50, SQ:0.94, IN:0.22, STG:0.067, OUT:0.37, MAXC:27, MAXN:5, X0:66, Y0:1210, S0:92 };
 const ETO = { HB:120, CAP:51, PADX:56, IN:0.27, STG:0.36, OUT:0.24, MAXC:40, MAXN:3, CX:480, CY:1038, S0:TT_PRO ? 92 : 82, /* essai k : taille de départ calée sur les repères (marge gauche et colonne Reels) */
   OFF:{ 1:[[0, 0, -3]], 2:[[-26, -57, -3], [30, 57, 2.3]], 3:[[-26, -114, -3], [30, 2, 2.3], [-4, 111, -2.4]] } };
 const HOLD = 3, EPS = 1 / 30;
@@ -12318,7 +12318,13 @@ const ESC_COL = () => TT_PRO ? { bg:'#FFFFFF', fg:'#000000' } : { bg:'#FFFFFF', 
 const ESC_RAD = h => TT_PRO ? BAND_R(h) : Math.max(3, Math.round(h * 0.066));
 const ETO_RAD = h => TT_PRO ? BAND_R(h) : Math.max(3, Math.round(h * 0.075));
 const ETO_DEF = TT_PRO ? [{ c:0 }, { c:1 }, { c:2 }] : [{ bg:'#EBB73E', fg:'#111111' }, { bg:'#FFFFFF', fg:'#111111' }, { bg:'#131313', fg:'#FFFFFF' }];
-const LIS_COL = m => TT_PRO ? (m.lis === 'k' ? '#000000' : YEL) : ACC_UI(); /* To Go : couleur active de l'interface */
+/* couleurs gardées par défaut sur cet appareil (bouton « Garder ces couleurs par défaut ») */
+const TT_KEY = 'ih-' + (TT_PRO ? 'pro' : 'togo') + '-couleurs-modeles';
+function ttSaved(){ try { return JSON.parse(localStorage.getItem(TT_KEY) || '{}') || {}; } catch(e){ return {}; } }
+function ttSaveCols(v){ try { if (v && Object.keys(v).length) localStorage.setItem(TT_KEY, JSON.stringify(v)); else localStorage.removeItem(TT_KEY); } catch(e){} }
+const etoDef = i => { const S = ttSaved().eto; return (S && S[i]) || ETO_DEF[i] || ETO_DEF[0]; };
+const lisOf = m => m.lis || ttSaved().lis || 'y';
+const LIS_COL = m => TT_PRO ? (lisOf(m) === 'k' ? '#000000' : YEL) : ACC_UI(); /* To Go : couleur active de l'interface */
 /* taille de police qui donne la hauteur de capitale voulue (mesurée une fois par police) */
 const CAPK = {}; const mc = document.createElement('canvas').getContext('2d');
 function capK(fam){ if (CAPK[fam]) return CAPK[fam]; mc.font = `700 100px ${fam}`; const m = mc.measureText('H'); const k = (m.actualBoundingBoxAscent || 72) / 100; if (document.fonts && document.fonts.check && document.fonts.check(`700 100px ${fam}`)) CAPK[fam] = k; return k; }
@@ -12366,7 +12372,7 @@ function etoGeo(ctx, o){
   return { s, fs, cx, cy, bands:out, n, ba };
 }
 const isWhite = c => { c = String(c || '').trim().toLowerCase(); return c === 'white' || c === '#fff' || c === '#ffffff' || /^rgba?\(\s*255\s*,\s*255\s*,\s*255/.test(c); };
-function etoCol(o, i){ const B = (o.b && o.b[i]) || {}, D = ETO_DEF[i] || ETO_DEF[0];
+function etoCol(o, i){ const B = (o.b && o.b[i]) || {}, D = etoDef(i);
   if (TT_PRO){ const cols = fbCols(), c = cols[B.c == null ? D.c : B.c] || cols[0]; return { bg:c.bg, fg:c.fg }; }
   return { bg:/^#[0-9a-f]{6}$/i.test(B.bg || '') ? B.bg : D.bg, fg:/^#[0-9a-f]{6}$/i.test(B.fg || '') ? B.fg : D.fg }; }
 function rr(ctx, x, y, w, h, r){ r = Math.min(r, w / 2, h / 2); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else { ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); } }
@@ -12507,6 +12513,7 @@ function card(k){
       ${!E ? `<label class="f"><span class="row">Inclinaison du bloc entier <span class="count" id="ttSBaC"></span></span><input id="ttSBa" type="range" min="-15" max="15" step="0.5"></label>` : ''}
       ${!E ? `<div><span class="segLbl">Déplacer au doigt</span>${seg('ttSMv', [['bloc', 'Le bloc entier'], ['bande', 'Une bande seule']])}</div>` : ''}
       <label class="check"><input id="${P}Snd" type="checkbox"> ${E ? 'Bruitages : un clac à l’entrée, un whoosh à la sortie' : 'Bruitages : un petit ting à l’arrivée, un whoosh au départ'}</label>
+      ${!E || TT_PRO ? `<div class="actions"><button id="${P}Keep" class="small" type="button">${E ? 'Garder ce liseré par défaut' : 'Garder ces couleurs par défaut'}</button><button id="${P}Orig" class="small" type="button">Couleurs d’origine</button></div><p class="note" id="${P}KeepN" style="margin:0" hidden></p>` : ''}
       <div class="actions"><button id="${P}Home" class="small" type="button">${E ? 'Remettre le bloc à sa place de départ' : 'Remettre le bloc et les bandes en place (position et inclinaison)'}</button></div>
       <div id="${P}Warn" style="display:grid;gap:6px"></div>
     </div></div>`;
@@ -12526,7 +12533,7 @@ function linesUI(k){
   if (!E){ const G = etoGeo(mc, o); box.querySelectorAll('input[data-a]').forEach(r => { const i = +r.dataset.a, b = G.bands.find(x => x.i === i), B = (o.b && o.b[i]) || {}, v = Math.round(((b ? b.base : 0) + (+B.a || 0)) * 2) / 2;
     r.disabled = !b; if (document.activeElement !== r) r.value = v; const c = box.querySelector(`[data-ac="${i}"]`); if (c) c.textContent = b ? num(v) + '°' : ''; }); }
   if (!E) box.querySelectorAll('[data-c],[data-bg],[data-fg]').forEach(el => { const i = +(el.dataset.c ?? el.dataset.bg ?? el.dataset.fg), c = etoCol(o, i);
-    if (el.dataset.c != null){ const B = (o.b && o.b[i]) || {}; el.value = String(B.c == null ? (ETO_DEF[i] || ETO_DEF[0]).c : B.c); } else if (el.dataset.bg != null) el.value = c.bg.toLowerCase(); else el.value = c.fg.toLowerCase(); });
+    if (el.dataset.c != null){ const B = (o.b && o.b[i]) || {}; el.value = String(B.c == null ? etoDef(i).c : B.c); } else if (el.dataset.bg != null) el.value = c.bg.toLowerCase(); else el.value = c.fg.toLowerCase(); });
 }
 function setSeg(id, v){ const s = $t(id); if (!s) return; s.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
 function ttUI(){
@@ -12541,7 +12548,7 @@ function ttUI(){
     if (!E){ const r = $t('ttSBa'), v = Math.round((+o.ba || 0) * 2) / 2; if (document.activeElement !== r) r.value = v; $t('ttSBaC').textContent = num(v) + '°'; }
     $t(P + 'S').value = +o.s || K.S0; $t(P + 'SC').textContent = (+o.s || K.S0) + ' %'; $t(P + 'Snd').checked = o.snd !== false;
     $t(P + 'Add').disabled = (Array.isArray(o.l) ? o.l.length : 1) >= K.MAXN; $t(P + 'Del').disabled = (Array.isArray(o.l) ? o.l.length : 1) <= 1;
-    if (E && TT_PRO) setSeg('ttELis', o.lis === 'k' ? 'k' : 'y'); if (!E) setSeg('ttSMv', TT_MOVE); });
+    if (E && TT_PRO) setSeg('ttELis', lisOf(o) === 'k' ? 'k' : 'y'); if (!E) setSeg('ttSMv', TT_MOVE); });
   const W2 = ttWarn(); [['esc', 'ttEWarn'], ['eto', 'ttSWarn']].forEach(([k, id]) => { const el = $t(id); if (!el) return; el.innerHTML = W2[k].map(t => `<p class="note" style="margin:0;padding:8px 10px;border-radius:10px;background:#FFE7B3;color:#5a3a00;font-weight:600"></p>`).join(''); [...el.children].forEach((p, i) => { p.textContent = W2[k][i]; }); });
   SEC.sum(sum.join(' · ')); const wn = SEC.el.querySelector('.axW'); if (wn) wn.hidden = !(W2.esc.length || W2.eto.length);
 }
@@ -12632,6 +12639,13 @@ function build(){
   });
   if (TT_PRO) $t('ttELis').addEventListener('click', e => { const q = e.target.closest('button'); if (q) ttSet('esc', o => { o.lis = q.dataset.v; }); });
   $t('ttSMv').addEventListener('click', e => { const q = e.target.closest('button'); if (q){ TT_MOVE = q.dataset.v; ttUI(); } });
+  { const note = (P, t) => { const n = $t(P + 'KeepN'); if (n){ n.textContent = t; n.hidden = false; clearTimeout(n._t); n._t = setTimeout(() => { n.hidden = true; }, 6000); } };
+    if ($t('ttSKeep')){ $t('ttSKeep').onclick = () => { const m = ttM(), o = m && m.eto; if (!o) return; const v = ttSaved();
+        v.eto = [0, 1, 2].map(i => { const B = (o.b && o.b[i]) || {}; if (TT_PRO) return { c:B.c == null ? etoDef(i).c : +B.c }; const c = etoCol(o, i); return { bg:c.bg, fg:c.fg }; });
+        ttSaveCols(v); note('ttS', 'Couleurs gardées : chaque nouvelle Étoile les prendra, jusqu’à ce que vous en gardiez d’autres.'); ttUI(); };
+      $t('ttSOrig').onclick = () => { const v = ttSaved(); delete v.eto; ttSaveCols(v); ttSet('eto', o => { if (o.b) o.b.forEach(B => { if (B){ delete B.c; delete B.bg; delete B.fg; } }); }); note('ttS', 'Couleurs d’origine remises.'); }; }
+    if ($t('ttEKeep')){ $t('ttEKeep').onclick = () => { const m = ttM(), o = m && m.esc; if (!o) return; const v = ttSaved(); v.lis = lisOf(o); ttSaveCols(v); note('ttE', 'Liseré gardé : chaque nouvel Escalier le prendra.'); };
+      $t('ttEOrig').onclick = () => { const v = ttSaved(); delete v.lis; ttSaveCols(v); ttSet('esc', o => { delete o.lis; }); note('ttE', 'Liseré d’origine remis (jaune).'); }; } }
   $t('ttPGo').onclick = () => ttPasteRun($t('ttPin').value, $t('ttPMsg'));
   $t('ttPClr').onclick = () => { $t('ttPin').value = ''; $t('ttPMsg').innerHTML = ''; };
   $t('ttPCol').onclick = async () => { try { const v = await navigator.clipboard.readText(); if (v){ $t('ttPin').value = v; ttPasteRun(v, $t('ttPMsg')); } } catch(e){ $t('ttPMsg').innerHTML = '<span>Le collage direct est refusé : touchez la zone de texte, puis « Coller » dans le menu de l’iPhone.</span>'; } };
@@ -14766,7 +14780,9 @@ body.uneOn .overlay{z-index:48}
 #home .hEx{margin-top:19.5px;width:396.5px;max-width:100%;height:42.5px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--sub);display:flex;align-items:center;padding:0 0 0 15px;gap:9.5px;font:700 12.9px/1 "IH Sans",Verdana,sans-serif;cursor:pointer;-webkit-appearance:none;appearance:none}
 #home .hEx svg{width:10px;height:10px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.1;stroke-linejoin:round}
 #home .hEx:active{filter:brightness(.94)}
-#home .hEx{margin-top:14px} /* version 11.21 : « Essayer avec un exemple » juste sous les formats */
+#home .hEx{margin-top:10px;height:38px} /* version 11.22 : « Essayer avec un exemple » juste sous les formats */
+/* version 11.22 : accueil un peu resserré en hauteur, pour voir les rubriques du bas sans faire défiler */
+#home .hw{padding-top:calc(env(safe-area-inset-top,0px) + 12px)}#home .hKick{margin-top:11px}#home .hMos{margin-top:10px}#home .hH2{margin-top:14px}#home .hH2b{margin-top:12px}#home .hThumbs{margin-top:9px}
 #home .hEx:disabled{opacity:.7}
 /* fenêtres (travail en cours, informations) : même disposition qu’avant, aux couleurs du nouvel accueil */
 body.homeOn{overflow:hidden}
@@ -15714,4 +15730,18 @@ body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display
   addEventListener('resize', () => setTimeout(sync, 0));
 })();
 </script>
-<script>/* fonctionnement sans réseau */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1')){addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}})}</script></body></html>
+<script>/* fonctionnement sans réseau */if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1')){addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}})}</script><script>
+/* ===== version 11.22 : l’accueil tient dans l’écran ; si les rubriques du bas sortent encore, il se réduit un peu (jamais sous 86 %) ===== */
+(function(){
+  const H = document.getElementById('home'), W = H && H.querySelector('.hw'); if (!W) return;
+  function fit(){ if (H.hidden) return; W.style.zoom = ''; const cs = H.querySelectorAll('.hThumbs figcaption'), c = cs[cs.length - 1]; if (!c) return;
+    const sb = PR ? (parseFloat(getComputedStyle(PR).paddingBottom) || 0) : 0, vh = (window.visualViewport ? visualViewport.height : innerHeight);
+    const bottom = c.getBoundingClientRect().bottom + H.scrollTop, room = vh - 10 - sb; if (bottom > room) W.style.zoom = String(Math.max(.86, room / bottom)); }
+  const PR = document.createElement('div'); PR.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.append(PR);
+  const go = () => requestAnimationFrame(() => requestAnimationFrame(fit));
+  addEventListener('resize', go); addEventListener('orientationchange', go); addEventListener('load', go);
+  new MutationObserver(go).observe(H, { attributes:true, attributeFilter:['hidden'] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); go();
+})();
+</script>
+</body></html>
