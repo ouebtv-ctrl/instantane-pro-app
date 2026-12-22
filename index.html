@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 317</p>
+      <p class="ver">Atelier Instantané · version 318</p>
     </div>
   </div>
 </div>
@@ -4645,7 +4645,8 @@ function spqUI(){
       if (clipLen(c) > MONT_VMAX + 0.05) ctxb.append(el('p', 'note', `Cette vidéo dure ${fmtS(clipLen(c))} : 2 min au plus sont gardées. Réglez « Début » pour choisir le passage.`));
     } else if (!main || !nvOn()){
       ctxb.append(rng('Durée', 2, 12, 0.5, main ? Math.min(12, mPhotoDur(k)) : Math.max(2, Math.min(12, +c.mdur || 8)), fmtS, x => { c.mdur = x; }));
-      { const w = el('label', 'f', 'Mouvement de cette photo'), se = document.createElement('select'); se.innerHTML = $('filmMv').innerHTML; se.value = c.kb || 'auto'; se.disabled = !kbAmt(); se.addEventListener('change', () => { filmStop(); c.kb = se.value; redraw(); scheduleSave(); }); w.append(se); ctxb.append(w); if (!kbAmt()) ctxb.append(el('p', 'note', 'Effet Ken Burns à zéro dans le réglage du film : les photos restent fixes.')); } /* version 290 */
+      if (main) ctxb.append(el('p', 'note', `Mouvement de cette photo : dans « Réglages du plan ${k + 1} », sous les vignettes.`));
+      else { const w = el('label', 'f', `Mouvement de cette photo · ${half === 'top' ? 'Haut' : 'Bas'}, plan ${cur + 1}`), se = document.createElement('select'); se.innerHTML = $('filmMv').innerHTML; se.value = c.kb || 'auto'; se.disabled = !kbAmt(); se.addEventListener('change', () => { filmStop(); c.kb = se.value; redraw(); scheduleSave(); }); w.append(se); ctxb.append(w); if (!kbAmt()) ctxb.append(el('p', 'note', 'Effet Ken Burns à zéro dans le réglage du film : les photos restent fixes.')); } /* version 290 */
       if (r === 'A') ctxb.append(el('p', 'note', 'Une photo dans la séquence Son ne donne pas de son : silence pendant sa durée.'));
     }
     box.append(ctxb);
@@ -6977,7 +6978,7 @@ function filmOneUI(){
   $('filmOneTitle').textContent = story() ? `Photo ${k + 1}` : `Page ${k + 1}`;
   $('filmMv').value = p.kb || 'auto'; $('filmMv').disabled = !kbAmt(); try { kbFUI(p); } catch(e){}
   $('filmTrWrap').hidden = k === 0; $('filmTrOne').value = p.tr || 'auto';
-  montOneUI(k, p);
+  montOneUI(k, p); try { if (window.rpSync) rpSync(); } catch(e){}
 }
 function montOneUI(k, p){
   const mo = montOn(); $('montOne').hidden = !mo; $('filmMv').closest('label').hidden = mo && isVid(p.img);
@@ -12246,7 +12247,7 @@ function mcInit(){
     if (L.length) r.append(btn('Retirer', '', () => { set(i, q => { delete q.itvSubs; }); toast('Sous-titres de l’interview retirés.'); }, 'Retirer les sous-titres'));
     const l2 = el('label', '', 'Sous-titres de l’interview'); l2.append(ta);
     let info = 'Les horaires partent du début du fichier d’origine : vous pouvez couper la vidéo avant ou après.';
-    if (L.length){ const v0 = p.vStart || 0, v1 = v0 + durOf(i), vis = L.filter(x => x.b > v0 && x.a < v1).length; info = `${L.length} sous-titre${L.length > 1 ? 's' : ''} en place, dont ${vis} dans la partie gardée.` + (solo ? ' Lancez la lecture pour vérifier le calage.' : ' Pour les corriger un par un : « Vignettes du montage », plus bas.'); }
+    if (L.length){ const v0 = p.vStart || 0, v1 = v0 + durOf(i), vis = L.filter(x => x.b > v0 && x.a < v1).length; info = `${L.length} sous-titre${L.length > 1 ? 's' : ''} en place, dont ${vis} dans la partie gardée.` + (solo ? ' Lancez la lecture pour vérifier le calage.' : ' Pour les corriger un par un : « Réglages du plan », sous les vignettes.'); }
     b.append(l2, r, el('p', 'note', info));
     /* version 274 : « Lire ce plan » : l’extrait découpé de ce plan seulement (même lecture que « Lire le plan »), rejouable ; la carte reste choisie */
     if (!solo) b.append(lpBtn(p));
@@ -12286,7 +12287,7 @@ function mcInit(){
       pages.push(newPage(m)); last = pages.length - 1;
     }
     if (bad) toast(`${bad} fichier${bad > 1 ? 's' : ''} n’${bad > 1 ? 'ont' : 'a'} pas pu être lu${bad > 1 ? 's' : ''}.`);
-    if (last >= 0){ refresh(last); if (had || last > 0){ scrollTo(last); if (last > 0) added(last); } }
+    if (last >= 0){ refresh(last); if (had || last > 0){ scrollNew(last); if (last > 0) added(last); } }
   }
   async function addSplit(files){
     if (!files.length || !story()) return;
@@ -12297,7 +12298,7 @@ function mcInit(){
     let m; try { m = await loadMedia(F[0]); } catch(e){ toast('Ce fichier n’a pas pu être lu. Essayez un JPG, un PNG ou un MP4 (H.264).'); return; }
     const vv = m.media === 'video' || isVid(m.img), q = newPage(m, { psp:true, sub:blankSub(), subTop:false, mtype:vv ? 'itv' : 'illu' });
     if (F[1]){ try { await setPhoto(q.sub, F[1]); } catch(e){ toast('La seconde image n’a pas pu être lue : touchez la case du bas pour en choisir une autre.'); } }
-    pages.push(q); const k = pages.length - 1; refresh(k); scrollTo(k); added(k);
+    pages.push(q); const k = pages.length - 1; refresh(k); scrollNew(k); added(k);
     if (!F[1]) toast('Touchez la case du bas pour choisir la seconde image ou vidéo.');
   }
   const fF = $('mcFFull'), fS = $('mcFSplit');
@@ -12324,6 +12325,7 @@ function mcInit(){
   function syncPlay(){ const b = $('filmPlay'), m = $('mcPlay'); if (!b || !m) return; const t = b.textContent || '';
     const tx = /^▶/.test(t) ? '▶ Lire le film' : t; if (m.textContent !== tx) m.textContent = tx; m.disabled = !!b.disabled;
     const show = (() => { try { return montPv(); } catch(e){ return false; } })(); if (m.hidden === show) m.hidden = !show; }
+  function scrollNew(k){ const rp = $('rp318'), bd = $('shBody'); if (rp && bd && !rp.hidden) requestAnimationFrame(() => { bd.scrollTop = 0; }); else scrollTo(k); }
   function scrollTo(k){ requestAnimationFrame(() => { const c = list.querySelector(`.mcCard[data-k="${k}"]`); if (c) try { c.scrollIntoView({ block:'nearest', behavior:'smooth' }); } catch(e){} }); }
   /* --- affichage */
   let sig = '';
@@ -12360,6 +12362,7 @@ function mcInit(){
         const sh = $('sh'); if (fb.getAttribute('aria-pressed') !== 'true' || !sh || sh.dataset.state === 'closed' || !bd) return;
         render(); const k = pages.indexOf(P), c = k >= 0 ? list.querySelector(`.mcCard[data-k="${k}"]`) : null;
         if (!c || !c.offsetHeight){ if (++n < 30) setTimeout(go, 60); return; }
+        { const rp = $('rp318'); if (rp && rp.offsetParent){ bd.scrollTop = 0; return; } }
         bd.scrollTop += c.getBoundingClientRect().top - bd.getBoundingClientRect().top - 8;
       };
       setTimeout(go, 150);
@@ -12369,7 +12372,7 @@ function mcInit(){
   window.mcOpen = function(k){
     const b = document.querySelector('#shTools [data-tool="film"]'), sh = $('sh');
     if (b && !(b.getAttribute('aria-pressed') === 'true' && sh && sh.dataset.state !== 'closed')) b.click();
-    setTimeout(() => { render(true); if (k != null && k >= 0) scrollTo(k); else { const a = $('mcAdd'); if (a) try { a.scrollIntoView({ block:'nearest', behavior:'smooth' }); } catch(e){} } }, 120);
+    setTimeout(() => { render(true); if (k != null && k >= 0) scrollNew(k); else { const a = $('mcAdd'); if (a) try { a.scrollIntoView({ block:'nearest', behavior:'smooth' }); } catch(e){} } }, 120);
   };
   { const f0 = filmStripUI; filmStripUI = function(){ const r = f0.apply(this, arguments); try { render(); } catch(e){} return r; }; }
   { const f1 = filmInfo; filmInfo = function(){ const r = f1.apply(this, arguments); try { render(); } catch(e){} return r; }; }
@@ -14695,6 +14698,68 @@ ${articleText() || tit}`;
 
   window.__nl = { prepPrompt, titlePrompt, capPrompt, accPrompt };
 })();
+/* ===== essai lot 1 : « Réglages du plan X ». Le bloc existant (#filmOne) est déplacé sous les vignettes ; mêmes commandes, mêmes données, rien de nouveau dans les brouillons ===== */
+(function lot1Init(n){
+  if (!document.getElementById('filmTop') || !document.getElementById('sh')){ if ((n || 0) < 200) setTimeout(() => lot1Init((n || 0) + 1), 50); return; }
+  const one = $('filmOne'), ph = $('filmPhotos'), top = $('filmTop'); if (!one || !ph || !top) return;
+  const hOne = document.createComment('place de filmOne'), hPh = document.createComment('place de filmPhotos'); one.before(hOne); ph.before(hPh);
+  const rp = document.createElement('div'); rp.id = 'rp318'; rp.hidden = true;
+  rp.innerHTML = '<button type="button" id="rpH" aria-expanded="true" aria-controls="rpB"><i aria-hidden="true"></i><span><b></b><small></small></span></button><div id="rpB"></div>';
+  const H = rp.querySelector('#rpH'), B = rp.querySelector('#rpB'), T = H.querySelector('b'), S = H.querySelector('small');
+  H.onclick = () => { const on = H.getAttribute('aria-expanded') !== 'true'; H.setAttribute('aria-expanded', on); B.hidden = !on; };
+  const mvL = $('filmMv').closest('label'); mvL.classList.add('rpMv');
+  const X = (id, tag, cls) => { const e = document.createElement(tag); e.id = id; e.className = 'rpX ' + (cls || ''); e.hidden = true; one.append(e); return e; };
+  const cad = X('rpCad', 'div', 'actions'), dur = X('rpDur', 'p', 'note'), tr = X('rpTr', 'p', 'note'), plus = X('rpPlus', 'div', 'actions');
+  const pb = document.createElement('button'); pb.type = 'button'; pb.className = 'small'; plus.append(pb); $('mType').parentElement.id = 'mTypeW';
+  pb.onclick = () => { one.classList.toggle('rpAll'); rpSync(); };
+  const set = (e, t) => { if (e.textContent !== t) e.textContent = t; }, hid = (e, v) => { if (e.hidden !== v) e.hidden = v; };
+  const lead = (lab, t) => { const n = lab.classList.contains('f') && lab.querySelector('.row') ? lab.querySelector('.row').firstChild : lab.firstChild; if (n && n.nodeType === 3){ if (n._o == null) n._o = n.data; const v = t == null ? n._o : t; if (n.data !== v) n.data = v; } };
+  const go = h => { /* ouvre l’onglet Cadrer existant, sur le plan choisi et la bonne moitié */
+    try { filmStop(); stopPlay(); } catch(e){} if (h) half = h; fillEditor(); redraw();
+    const b = document.querySelector('#shTools [data-tool="cadrer"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); };
+  let cadSig = '';
+  function cadUI(p, sp){
+    const L = sp ? ['top', 'bot'].map(h => { const c = clipsOf(p, roleOf(p, h)), i = curOf(p, roleOf(p, h)); return [h, (h === 'top' ? 'Recadrer le haut' : 'Recadrer le bas') + (c.length > 1 ? `, plan ${i + 1}` : ''), !!(c[i] && c[i].img)]; }) : [['', 'Recadrer ce plan', !!p.img]];
+    const s = JSON.stringify(L); if (s === cadSig) return; cadSig = s; cad.textContent = '';
+    L.forEach(([h, t, ok]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'small'; b.textContent = t; b.disabled = !ok; b.onclick = () => go(h); cad.append(b); });
+  }
+  function place(){ /* juste sous la rangée de vignettes visible */
+    const st = $('vs301'), q = $('filmQuick'), qr = q && q.querySelector('.filmQRow'), mo = montOn();
+    const vx = $('vxBox'), f0 = vx && vx.parentNode === top.parentNode && vx.compareDocumentPosition(top) & 4 ? vx : top; /* les vignettes d’abord, puis la voix off */
+    if (!mo && pages.length > 1){ if (ph.nextElementSibling !== f0) f0.before(ph); } else if (top.nextElementSibling !== ph) top.after(ph);
+    const a = st && st.classList.contains('on') ? st : mo && q && !q.hidden && !document.body.classList.contains('mcOn') && qr ? qr : !mo && pages.length > 1 ? $('filmStrip') : top;
+    if (a.nextElementSibling !== rp) a.after(rp);
+  }
+  function home(){ if (!rp.contains(one)) return; one.classList.remove('rpOn', 'rpV'); hOne.after(one); hPh.after(ph); rp.hidden = true; [mvL, $('mDurWrap'), $('mTrWrap'), $('filmTrWrap')].forEach(l => lead(l, null)); }
+  window.rpSync = function(){
+    if (!story() || $('filmCard').hidden){ home(); return; }
+    const k = filmCur(), p = pages[k]; if (!p){ hid(rp, true); return; }
+    if (!rp.contains(one)){ B.append(one); one.classList.add('rpOn'); } hid(rp, one.hidden); place();
+    const mo = montOn(), sp = planSp(p), v = isVid(p.img), n = pages.length, A = sp ? (p.subTop ? 'Bas' : 'Haut') + (clipsA(p).length > 1 ? ', plan 1' : '') : '';
+    one.classList.toggle('rpV', v);
+    set(T, `Réglages du plan ${k + 1}`); 
+    const o = $('filmMv').selectedOptions[0]; set(S, sp ? `Écran partagé · moitié choisie : ${half === 'top' ? 'haut' : 'bas'}` : v ? (mo && mType(p) === 'itv' ? 'Interview' : 'Vidéo') : 'Photo · ' + (kbAmt() ? (o ? o.text : '') : 'zoom lent à 0, photos fixes'));
+    lead(mvL, 'Mouvement de cette photo' + (sp ? ' · ' + A : '')); lead($('mDurWrap'), 'Durée de cette photo' + (sp ? ' · ' + A : '') + ' ');
+    cadUI(p, sp); hid(cad, false);
+    hid(dur, v || !p.img || !(nvOn() || (!mo && n > 1))); if (!dur.hidden) set(dur, nvOn() ? `Durée automatique : ${fmtS(mPhotoDur(k))}` : `Durée commune à toutes les photos : ${fmtS(+$('filmDur').value)} (réglage dans « Rythme et transitions »)`);
+    const tt = `Transition d’entrée : du plan ${k} au plan ${k + 1}`; lead($('mTrWrap'), tt); lead($('filmTrWrap'), tt);
+    { const all = one.classList.contains('rpAll'), w = mo ? (v ? 'interview, écran partagé' : 'sujet, écran partagé') : 'sujet'; hid(plus, !(mo || (!v && kbAmt()))); if (pb.getAttribute('aria-expanded') !== String(all)) pb.setAttribute('aria-expanded', all); set(pb, all ? 'Masquer les autres réglages' : `Autres réglages : ${w}`); }
+    hid(tr, !(k > 0 && mo && montCut())); if (!tr.hidden) set(tr, tt + ' : coupe franche, choisie pour tout le montage');
+  };
+  $('filmMv').addEventListener('change', () => rpSync());
+  /* aperçu à l’arrêt : dire que l’image montrée est celle du plan à cadrer (écran seulement, jamais dans l’export) */
+  const tm = $('pvTime'), lb = document.createElement('span'); lb.id = 'cad318'; lb.hidden = true; tm.after(lb);
+  function label(){
+    let on = false, t = ''; const sh = $('sh');
+    if (story() && pages.length > 1 && !(pages[0] && pages[0].split) && !filmRun && !filmBoot && !montPrep && sh && sh.classList.contains('side') && tm.offsetParent){
+      const k = filmK(), p = pages[k], cb = document.querySelector('#shTools [data-tool="cadrer"]'); on = k > 0 || !!(cb && cb.getAttribute('aria-pressed') === 'true');
+      t = `Cadrage du plan ${k + 1}` + (planSp(p) ? ` · ${half === 'top' ? 'haut' : 'bas'}` : ''); }
+    hid(lb, !on); if (!on) return; set(lb, t); const y = (parseFloat(tm.style.top) - lb.offsetHeight - 5) + 'px'; if (lb.style.left !== tm.style.left) lb.style.left = tm.style.left; if (lb.style.top !== y) lb.style.top = y;
+  }
+  const tick = () => { try { rpSync(); label(); } catch(e){ try { logErr('réglages du plan : ' + ((e && e.message) || e), true); } catch(_){} } };
+  tick(); setInterval(tick, 300);
+})(0);
+
 })();
 </script>
 
@@ -17213,7 +17278,7 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
   }
   function film(){
     const pane = $('shP-film'), fc = $('filmCard'), L = cards();
-    const on = phone() && !!pane && !pane.hidden && pane.offsetParent !== null && L.length >= 2;
+    const on = phone() && !!pane && !pane.hidden && pane.offsetParent !== null && L.length >= 2 && document.body.classList.contains('mcOn');
     document.body.classList.toggle('vs301', on); strip.classList.toggle('on', on);
     if (!on){ if (pane && pane.hidden) folded = false; return; }
     if (strip.parentNode !== fc.parentNode || strip.nextSibling !== fc) fc.before(strip);
@@ -17312,4 +17377,35 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); go();
 })();
 </script>
+<style>
+/* ===== essai lot 1 : « Réglages du plan X », juste sous les vignettes ; ce sont les commandes existantes, présentées autrement ===== */
+#rp318{border:2px solid var(--mcK,#FFC83D);border-radius:14px;background:#F1FAFB;color:#12352F;overflow:hidden;margin:4px 0 8px}
+#rp318>#rpH{display:flex!important;align-items:center;justify-content:flex-start!important;gap:10px;width:100%;min-height:50px!important;margin:0!important;padding:7px 14px!important;border:0!important;border-radius:0!important;background:#3384A3!important;color:#fff!important;text-align:left;box-shadow:none!important}
+#rpH b{display:block;font-size:16px;font-weight:700;color:#fff}#rpH small{display:block;font-size:13px;font-weight:400;color:#fff}
+#rpH i{flex:0 0 auto;width:9px;height:9px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(-45deg);margin:0 4px}#rpH[aria-expanded="true"] i{transform:rotate(45deg)}
+#rpB{padding:12px}
+#rp318 #filmOne{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;margin:0}
+#rp318 #filmOne label,#rp318 #filmOne .segLbl,#rp318 #filmOne .note,#rp318 #filmOne .row,#rp318 #filmOne .count{color:#12352F!important}
+.rpX{display:none!important}
+#filmOne.rpOn>.rpX:not([hidden]){display:flex!important;flex-wrap:wrap;gap:8px;margin:0}
+#filmOne.rpOn>#filmOneTitle{display:none!important}
+#filmOne.rpOn>#montOne:not([hidden]){display:contents!important}
+#filmOne.rpOn>*,#filmOne.rpOn>#montOne>*{order:9}
+#filmOne.rpOn>.rpMv{order:1}#filmOne.rpOn>#rpCad{order:2}#filmOne.rpOn #mDurWrap,#filmOne.rpOn>#rpDur{order:3}
+#filmOne.rpOn #mTrWrap,#filmOne.rpOn>#filmTrWrap,#filmOne.rpOn>#rpTr{order:4}
+#filmOne.rpOn.rpV>.rpMv{display:none!important}#filmOne.rpOn.rpV #mVidBox{order:1}
+#filmOne.rpOn>#rpPlus{order:6}
+#filmOne.rpOn:not(.rpAll)>#kbFWrap,#filmOne.rpOn:not(.rpAll) #mTypeW,#filmOne.rpOn:not(.rpAll) #mSpWrap,#filmOne.rpOn:not(.rpAll) #mSynBox{display:none!important}
+#filmOne.rpOn>#kbFWrap{order:7}#filmOne.rpOn #mTypeW{order:7!important}
+#cad318{position:absolute;z-index:12;font-size:12px;font-weight:700;line-height:1;padding:5px 9px;border-radius:999px;background:#FFC83D;color:#202A21!important;white-space:nowrap;margin:0;pointer-events:none}
+</style>
+<style>
+/* version 318 : Import IA, cartes « Choisissez le titre » : fond bleu-vert foncé, tous les textes en clair, choisie ou non (affichage du sélecteur seulement) */
+#shDrawer #iaTitles .iaT,#iaTitles .iaT{background:#0B4F60!important;border:2px solid #7FB9C8!important;box-shadow:none!important;color:#fff!important}
+#shDrawer #iaTitles .iaT.on,#iaTitles .iaT.on{background:#083E4C!important;border-color:#FFC83D!important;box-shadow:0 0 0 2px #FFC83D!important}
+#iaTitles .iaT span,#iaTitles .iaT span *{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important;opacity:1!important;text-shadow:none!important}
+#iaTitles .iaT small{font-weight:700!important;font-size:14px!important}
+#iaTitles .iaT span b{font-weight:600!important}
+#iaTitles .iaT span b span{display:inline!important;color:#FFF0A3!important;-webkit-text-fill-color:#FFF0A3!important;font-weight:800!important}
+</style>
 </body></html>
