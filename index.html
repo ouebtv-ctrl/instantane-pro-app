@@ -1298,7 +1298,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
 
       <section class="card" aria-labelledby="hCap">
         <div class="pagebar"><h2 id="hCap">Légende de publication</h2>
-          <div class="actions"><button id="btnCapGen" class="small" type="button">Copier la demande pour mon IA</button><button id="btnCapCopy" class="small" type="button">Copier</button></div></div>
+          <div class="actions"><button id="btnCapGen" class="small" type="button">Copier la demande pour mon IA</button><button id="btnCapCopy" class="small primary" type="button">Copier la légende</button></div></div>
         <label class="f"><span class="row">Texte sous le post <span class="count" id="cC"></span></span>
           <textarea id="caption" rows="8" placeholder="Collez ici la légende préparée par votre IA, ou écrivez-la."></textarea></label>
         <div class="actions"><button id="btnAltCopy" class="small" type="button">Copier les textes alternatifs</button></div>
@@ -1360,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.26</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.26, essai parité, étape 3</p>
     </div>
   </div>
 </div>
@@ -4410,7 +4410,7 @@ function spqUI(){
       if (clipLen(c) > MONT_VMAX + 0.05) ctxb.append(el('p', 'note', `Cette vidéo dure ${fmtS(clipLen(c))} : 2 min au plus sont gardées. Réglez « Début » pour choisir le passage.`));
     } else if (!main || !nvOn()){
       ctxb.append(rng('Durée', 2, 12, 0.5, main ? Math.min(12, mPhotoDur(k)) : Math.max(2, Math.min(12, +c.mdur || 8)), fmtS, x => { c.mdur = x; }));
-      { const w = el('label', 'f', 'Mouvement de cette photo'), se = document.createElement('select'); se.innerHTML = $('filmMv').innerHTML; se.value = c.kb || 'auto'; se.disabled = !kbAmt(); se.addEventListener('change', () => { filmStop(); c.kb = se.value; redraw(); scheduleSave(); }); w.append(se); ctxb.append(w); if (!kbAmt()) ctxb.append(el('p', 'note', 'Effet Ken Burns à zéro dans le réglage du film : les photos restent fixes.')); } /* version 11.07 */
+      { const w = el('label', 'f', 'Mouvement de cette photo'), se = document.createElement('select'); se.innerHTML = $('filmMv').innerHTML; { const x = se.querySelector('[value=ab]'); if (x) x.remove(); } se.value = c.kb || 'auto'; se.disabled = !kbAmt(); se.addEventListener('change', () => { filmStop(); c.kb = se.value; redraw(); scheduleSave(); }); w.append(se); ctxb.append(w); if (!kbAmt()) ctxb.append(el('p', 'note', 'Effet Ken Burns à zéro dans le réglage du film : les photos restent fixes.')); } /* version 11.07 */
       if (r === 'A') ctxb.append(el('p', 'note', 'Une photo dans la séquence Son ne donne pas de son : silence pendant sa durée.'));
     }
     box.append(ctxb);
@@ -4873,6 +4873,7 @@ function narrPlanFix(n, a, b){
   return Array.from({ length:n }, (_, i) => [a + i * (show + gap), a + i * (show + gap) + show]);
 }
 function narrTimes(p, D){
+  if (narrPl()) return narrPlPlan().L; /* essai parité : un sous-titre narratif par plan */
   if (nvOn()){ const I = narrCfg(p).items; return nvTimes().map((x, k) => x ? { it:I[k], a:x.from, b:x.to } : null).filter(Boolean); } /* version 10.25 : Narration visuelle, répartition d’office */
   if (montOn() && pages.length >= 2){ /* version 11.15 : tous les sous-titres remplis, dans l’ordre, sur les places calculées par montNarrPlan */ /* version 11.04 : un sous-titre par plan, à sa place dans la liste ; une ligne vide laisse son plan sans sous-titre (comme dans le To Go) */
     const it = narrItems(p); return montNarrPlan(it.length).map(([x, y], k) => ({ it:it[k], a:x, b:y })); }
@@ -4934,12 +4935,12 @@ function montNarrDraw(ctx, slides, t, k0){
     ctx.save(); ctx.globalAlpha = a; drawNarrBlock(ctx, p, q.it, rise + narrDyPro(slides, q, p)); ctx.restore(); return;
   }
 }
-function storyLenD(){ const p = pages[0]; if (!p) return 0; if (montOn() && pages.length >= 2) return montLen(); if (isVid(p.img)) return p.vDur || 0; if (pages.length > 1 && !p.split){ const { d, f } = filmCfg(); return pages.length * d - (pages.length - 1) * f; } if (soloOn()) return soloDur(); return 0; }
+function storyLenD(){ const p = pages[0]; if (!p) return 0; if (montOn() && pages.length >= 2) return montLen(); if (isVid(p.img)) return p.vDur || 0; if (pages.length > 1 && !p.split){ const { f } = filmCfg(); return phSum() - (pages.length - 1) * f; } if (soloOn()) return soloDur(); return 0; }
 /* photo seule en story : vidéo animée (zoom lent ou déplacement, effet Ken Burns), durée réglable ; titre, sous-titres et « Plus d’infos » comme une story vidéo */
 function soloAv(){ const p = pages[0]; return story() && pages.length === 1 && !!p && !!p.img && !isVid(p.img) && !p.split && !p.mont; }
 function soloOn(){ return soloAv() && !!pages[0].solo; }
 function soloDur(){ const p = pages[0]; return Math.max(5, Math.min(30, +(p && p.soloD) || 10)); }
-function narrWanted(){ if (nvOn()) return Math.min(8, Math.max(1, (pages.length - 1) * NV_KMAX)); if (!story()) return 0; if (montOn() && pages.length >= 2) return Math.min(8, montNarrRoom()); const D = storyLenD(); if (!D) return 0; const [a, b] = narrWinS(D), room = narrPlanS(8, D).length; /* version 10.46 */ if (!room) return 0; return Math.min(8, room); } /* version 10.80 : autant que la durée en contient, étalés sur toute la vidéo */ /* version 10.37 */ /* vidéo courte : un seul sous-titre */
+function narrWanted(){ if (narrPl()) return Math.min(8, narrPlPlan().room); if (nvOn()) return Math.min(8, Math.max(1, (pages.length - 1) * NV_KMAX)); if (!story()) return 0; if (montOn() && pages.length >= 2) return Math.min(8, montNarrRoom()); const D = storyLenD(); if (!D) return 0; const [a, b] = narrWinS(D), room = narrPlanS(8, D).length; /* version 10.46 */ if (!room) return 0; return Math.min(8, room); } /* version 10.80 : autant que la durée en contient, étalés sur toute la vidéo */ /* version 10.37 */ /* vidéo courte : un seul sous-titre */
 function narrPeekOn(p){ if (!story() || narrPeek < 0 || !narrCfg(p).on || verbOn(p)) return null; const it = narrCfg(p).items[narrPeek]; return it && (it.t || '').trim() ? it : null; }
 /* version 8.9 : verbatim (citation) en story ; version 8.10 : un seul modèle, validé par Eric (guillemet carré jaune, citation blanche sur dégradé noir, nom et fonction en bandes) ;
    bord gauche fixe à 90 px, limite droite 950 px (réglage validé par Eric sur Instagram), bas du bloc à 1640 px par défaut ;
@@ -5692,7 +5693,7 @@ function qtClose(){ $('qtBox').hidden = true; document.body.classList.remove('qt
     const S = qtProps.subs || []; let note = '', subsDone = false;
     if (S.length && qtSubsOn && story() && !qtSubsKo()){ /* version 10.75 : comme l’Import IA */
       p.narr = Object.assign(narrCfg(p), { on:true, items:S.map(t => ({ t, hl:'' })) }); narrPeek = -1; subsDone = true;
-      const Dur = storyLenD(); if (Dur){ const fit = narrTimes(p, Dur).length; if (fit < S.length) note = ` La durée de la story ne laisse passer que ${fit} sous-titre${fit > 1 ? 's' : ''} sur ${S.length}.`; }
+      const Dur = storyLenD(); if (Dur){ const fit = narrTimes(p, Dur).length; if (fit < S.length) note = narrPl() ? ` ${S.length - fit} sous-titre${S.length - fit > 1 ? 's' : ''} sans place sur leur plan : voyez le bilan sous « Lire ».` : ` La durée de la story ne laisse passer que ${fit} sous-titre${fit > 1 ? 's' : ''} sur ${S.length}.`; }
     }
     if (sel !== 0){ sel = 0; } fillEditor(); counts(); try { narrUI(); } catch(e){} redraw(); runChecks(); scheduleSave(); try { renderMinis(); } catch(e){}
     qtClose(); toast((subsDone ? `Titre et ${S.length} sous-titre${S.length > 1 ? 's' : ''} posés. Pour retoucher : Texte.` : 'Titre posé dans les 3 bandes. Pour retoucher un mot : Texte, puis Titre.') + note + (wasHid ? ' Le titre était masqué (« Bandes seules ») : il est de nouveau affiché.' : ''));
@@ -5954,7 +5955,8 @@ const thumbs = [];
 function redraw(){ if (MVREC) MVREC.narr = null; fxAll();
   pvHeld = false; if (filmRun && filmHeld){ filmStop(); return; } /* version 9.38 : une modification quitte la pause */
   layersDirty = true; tlUI();
-  PDC_EDIT = true; try { if (filmK()) drawFilmEdit(sctx); else render(sctx, sel, pages[sel]); } finally { PDC_EDIT = false; } /* version 11.19 */
+  { const rf = AB_END ? null : restOf(), ab = AB_END ? abEd() : rf ? RESTP : null, o = ab ? [ab.cx, ab.cy, ab.zoom] : null; if (ab) Object.assign(ab, rf || abPick(abCur(ab))); /* l’aperçu montre le cadrage réglé, le temps du dessin */
+  try { PDC_EDIT = true; try { if (filmK()) drawFilmEdit(sctx); else render(sctx, sel, pages[sel]); } finally { PDC_EDIT = false; } } finally { if (ab){ ab.cx = o[0]; ab.cy = o[1]; ab.zoom = o[2]; } } } /* version 11.19 */
   drawGuides(sctx);
   if (blurMode && drag && drag.blur){ sctx.save(); sctx.strokeStyle = YEL; sctx.lineWidth = 4; sctx.setLineDash([12, 8]); const r = drag.rect; sctx.strokeRect(r.x, r.y, r.w, r.h); sctx.restore(); }
   const fit = $('fit');
@@ -6042,14 +6044,78 @@ function select(i, rebuild){
 /* ---------- film en fondu enchaîné : les pages du carrousel (photos) enchaînées en fondu, sans flèche jaune ---------- */
 var FILM = false, filmRun = 0, filmEdit = 0;
 function filmK(){ return story() && filmEdit > 0 && filmEdit < pages.length && !(pages[0] && pages[0].split) ? filmEdit : 0; }
-function edP(){ const p = pages[filmK() || sel]; const s = spP(); if (s && planSp(s)){ const r = roleOf(s, half), L = clipsOf(s, r); return L.length ? L[curOf(s, r)] : halfObj(s, half); } /* version 11.06 */ return s ? curSlide(halfObj(s, half)) : p; }
+function edP(){ const p = pages[filmK() || sel]; if (AB_END && abEd() === p) return abProxy(p); /* départ ou arrivée du mouvement */ const s = spP(); if (s && planSp(s)){ const r = roleOf(s, half), L = clipsOf(s, r); return L.length ? L[curOf(s, r)] : halfObj(s, half); } /* version 11.06 */ return s ? curSlide(halfObj(s, half)) : p; }
 function filmCfg(){
   if (montOn()) return { d:4, f:montF() }; /* version 9.83 : coupe franche possible */
   const d = Math.max(1.5, Math.min(8, +settings.filmDur || 8)); /* version 10.33 : 8 s par défaut */
   const f = Math.max(0.2, Math.min(1.5, d / 2, +settings.filmFade || 1.3)); /* version 10.35 : 1,3 s par défaut (0,6 s auparavant) */
   return { d, f };
 }
-function filmLen(n){ const { d, f } = filmCfg(); return n * d - (n - 1) * f + (crCfg().on ? crCfg().dur - f : 0); }
+/* essai parité To Go 319 : durée propre à une photo du film photo (story sans Montage). Sans réglage : durée commune, rien ne change.
+   fd : durée d’affichage (3 à 12 s) ; fm : durée du mouvement (1 à 12 s) ; kbAB : départ (a) et arrivée (b) choisis à la main, rangés par type de mouvement ; le recadrage de base (cx, cy, zoom) n’est jamais touché */
+function phOn(){ return story() && !montOn() && pages.length >= 2 && !!pages[0] && !pages[0].split; }
+function photoD(i){ const p = pages[i], v = p && +p.fd; return v && phOn() ? Math.max(3, Math.min(12, v)) : filmCfg().d; }
+function phSum(){ let s = 0; for (let i = 0; i < pages.length; i++) s += photoD(i); return s; }
+function phTimes(){ const { f } = filmCfg(); let t = 0; return pages.map((p, i) => { const x = { start:t, dur:photoD(i) }; t += x.dur - f; return x; }); }
+function planX(k){ return montOn() ? montTimes().st[k] : phTimes()[k]; }
+function abOk(p){ return !!p && p.kb !== 'none' && !!p.img && !isVid(p.img) && !p.win && !p.rs && !p.split && !planSp(p) && story() && !montOn(); }
+function abSet(p){ return p && p.kbAB ? p.kbAB[p.kb || 'auto'] || null : null; } /* personnalisation du mouvement choisi, sinon null */
+const ABK = ['cx', 'cy', 'zoom'], abPick = o => ({ cx:+o.cx, cy:+o.cy, zoom:+o.zoom || 1 });
+/* cadrages montrés à l’ouverture : ceux de l’effet actuel (début et fin) ; mode libre : le recadrage de base, sans aucun repérage. Rien n’est enregistré tant qu’on n’y touche pas */
+function abGet(p, k){
+  const s = abSet(p); if (s) return { a:s.a, b:s.b || s.a, nob:!s.b }; if (p.kb === 'ab'){ const c = abPick(p); return { a:c, b:c, nob:true }; }
+  const D = pages.length === 1 ? soloDur() : photoD(k), e = PAN[p.kb] ? panAB(p, D) : kbEnds(p, k, D), q = o => ({ cx:o.cx, cy:o.cy, zoom:Math.max(1, Math.min(2.5, o.zoom)) }); /* panoramique : même zoom aux deux bouts */
+  return { a:q(e.a), b:q(e.b), nob:false };
+}
+/* panoramique choisi dans ce menu (kbN = kb) : sens annoncé, zoom constant, dans le recadrage de base, sans sujet repéré.
+   Un ancien brouillon n’a pas kbN : il garde son effet, même quand c’est un zoom ou l’autre sens */
+const PAN = { lr:[1, 0], rl:[-1, 0], tb:[0, 1], bt:[0, -1] };
+function panNew(p){ return !!p && !!PAN[p.kb] && p.kbN === p.kb && abOk(p) && kbAmt() > 0; }
+function panAB(p, D){ const v = PAN[p.kb], c = cropOf(p), A = Math.min(0.5, kbAmt() * kbDurK(+p.fm || D)), z = (+p.zoom || 1) * (1 + A), w = c.sw / (1 + A), h = c.sh / (1 + A), X = c.sx + c.sw / 2, Y = c.sy + c.sh / 2, gx = v[0] * (c.sw - w) / 2, gy = v[1] * (c.sh - h) / 2;
+  return { a:{ cx:(X - gx) / c.iw, cy:(Y - gy) / c.ih, zoom:z }, b:{ cx:(X + gx) / c.iw, cy:(Y + gy) / c.ih, zoom:z } }; }
+/* ce que font deux cadrages : déplacement dans le sens annoncé (en part d’écran) et rapport de zoom */
+function panVu(p, q){ const v = PAN[p.kb], a = cropOf(Object.assign({}, p, q.a)), b = cropOf(Object.assign({}, p, q.b)), m = Math.min(a.sw, b.sw); return { d:v[0] * (b.sx + b.sw / 2 - a.sx - a.sw / 2) / m + v[1] * (b.sy + b.sh / 2 - a.sy - a.sh / 2) / (m * H / W), z:a.sw / b.sw }; }
+function kbEnds(p, k, D){ const mv = !p.kb || p.kb === 'auto' ? KB_AUTO[k % KB_AUTO.length] : p.kb, c = kbCrop(p), A = Math.min(0.5, kbAmt() * kbDurK(+p.fm || D)), u = cropOf(Object.assign({}, p, { zoom:1 })), q = R => ({ cx:(R.sx + R.sw / 2) / c.iw, cy:(R.sy + R.sh / 2) / c.ih, zoom:u.sw / R.sw }); return { a:q(kbRect(p, c, 0, mv, A)), b:q(kbRect(p, c, 1, mv, A)) }; }
+/* aperçu à l’arrêt après un réglage ou une lecture : image de départ du mouvement */
+let RESTP = null;
+function restOf(){ const p = RESTP; if (!p || filmRun || !story() || montOn() || pages[filmK()] !== p || !abOk(p)) return null; const b = document.querySelector('#shTools [data-tool="film"]'); if (b && b.getAttribute('aria-pressed') !== 'true') return null;
+  const k = filmK(), D = pages.length === 1 ? soloDur() : photoD(k); if (abSet(p)) return abGet(p, k).a; if (p.kb === 'ab' || !kbAmt()) return null; return panNew(p) ? panAB(p, D).a : kbEnds(p, k, D).a; }
+function trW(k){ const f = filmCfg().f, p = pages[k], v = p && p.tr && p.tr !== 'auto' ? p.tr : settings.filmTr || 'fondu'; return v === 'coupe' ? f / 2 : f; } /* temps pris par le passage vers la photo k */
+function phIn(k){ return k > 0 ? trW(k) : 0; }
+function phOut(k){ return k < pages.length - 1 ? trW(k + 1) : crCfg().on ? filmCfg().f : phSig(); }
+function phSig(){ try { return sigOn() && sigFits(contentLen()) ? SIG_DUR : 0; } catch(e){ return 0; } } /* sans page de fin, la signature recouvre la fin de la dernière photo */
+function phNom(k){ return k < pages.length - 1 || crCfg().on ? 'fondu de sortie' : 'début de la signature'; }
+/* place du mouvement dans la photo k de D secondes. null : comme avant, sur toute la photo.
+   Cadrages choisis : une pause au départ et une à l’arrivée ; dès que la place le permet, la pause de départ vient après le fondu d’entrée.
+   Sans durée choisie : 0,6 s de pause nette de chaque côté */
+function mvPlan(p, k, D){
+  const ab = abOk(p) && (p.kb === 'ab' || !!abSet(p)), v = p && +p.fm, pan = !ab && panNew(p); if (!ab && !v && !pan) return null;
+  const fi = phIn(k), end = D - phOut(k), L = v ? Math.max(1, Math.min(12, v)) : pan ? D : Math.max(1, Math.round((end - fi - 1.2) * 10) / 10), sl = end - L, cl = sl - fi; let st = 0;
+  if (ab && sl > 0){ const w = Math.max(0, Math.min(1, cl / 1.2)); st = (1 - w) * sl / 2 + w * (fi + Math.min(1.5, Math.max(0, cl) / 2)); }
+  return { st, len:L, auto:!v, end, fi, cus:ab, ab:ab ? (g => ({ a:g.a, b:g.b }))(abGet(p, k)) : pan ? panAB(p, D) : null };
+}
+function abEase(u){ u = Math.max(0, Math.min(1, u)); const r = 0.12, k = 1 / (1 - r); return u < r ? k * u * u / (2 * r) : u > 1 - r ? 1 - k * (1 - u) * (1 - u) / (2 * r) : k * (u - r / 2); } /* vitesse régulière, départ et arrivée adoucis */
+function abRect(p, u, q){ const a = cropOf(Object.assign({}, p, q.a)), b = cropOf(Object.assign({}, p, q.b)), e = abEase(u), m = k => a[k] + (b[k] - a[k]) * e; return { sx:m('sx'), sy:m('sy'), sw:m('sw'), sh:m('sh'), iw:a.iw, ih:a.ih }; }
+function drawAB(ctx, p, u, q){
+  const a = cropOf(Object.assign({}, p, q.a)), b = cropOf(Object.assign({}, p, q.b)), R = abRect(p, u, q);
+  const x0 = Math.min(a.sx, b.sx), y0 = Math.min(a.sy, b.sy), cw = Math.max(a.sx + a.sw, b.sx + b.sw) - x0, ch = Math.max(a.sy + a.sh, b.sy + b.sh) - y0;
+  let z = Math.min(1, W / Math.min(a.sw, b.sw)); z = Math.min(z, Math.sqrt(12e6 / (cw * ch))); /* la partie utile de la photo est préparée une fois, à la bonne taille */
+  const key = ['ab', x0, y0, cw, ch, z].join('|'); let K = p._kb && p._kb.img === p.img && p._kb.key === key ? p._kb.cv : null;
+  if (!K){ K = document.createElement('canvas'); K.width = Math.max(1, Math.round(cw * z)); K.height = Math.max(1, Math.round(ch * z)); const g = K.getContext('2d'); g.imageSmoothingEnabled = true; try { g.imageSmoothingQuality = 'high'; } catch(e){} g.drawImage(p.img, x0, y0, cw, ch, 0, 0, K.width, K.height);
+    try { Object.defineProperty(p, '_kb', { value:{ img:p.img, key, cv:K }, writable:true, configurable:true, enumerable:false }); } catch(e){} }
+  ctx.save(); ctx.imageSmoothingEnabled = true; try { ctx.imageSmoothingQuality = 'high'; } catch(e){}
+  ctx.drawImage(K, -(R.sx - x0) * W / R.sw, -(R.sy - y0) * H / R.sh, W * cw / R.sw, H * ch / R.sh); ctx.restore();
+  (p.blurs || []).forEach(r => blurRect(ctx, p, R, r));
+}
+/* « Cadrer » règle le départ ou l’arrivée : le même écran, les mêmes gestes ; cx, cy et zoom vont alors dans kbAB, jamais dans le recadrage de base */
+let AB_END = null, KB_SOFT = false; /* { p, e:'a' ou 'b' } */
+function abEd(){ const x = AB_END; if (!x || filmRun || !story() || pages[filmK()] !== x.p || !abOk(x.p)) return null; const b = document.querySelector('#shTools [data-tool="cadrer"]'); return !b || b.getAttribute('aria-pressed') === 'true' ? x.p : null; }
+function abCur(p){ return abGet(p, pages.indexOf(p))[AB_END.e]; }
+function abPut(p, c){ const g = abGet(p, pages.indexOf(p)), n = { a:g.a }; if (!g.nob) n.b = g.b; n[AB_END.e] = c; p.kbAB = Object.assign({}, p.kbAB, { [p.kb || 'auto']:n }); }
+const abPx = new WeakMap(), abOnP = o => AB_END && AB_END.p === o;
+function abProxy(p){ let x = abPx.get(p); if (!x){ x = new Proxy(p, { get:(o, k) => ABK.includes(k) && abOnP(o) ? abCur(o)[k] : o[k],
+  set:(o, k, v) => { if (k === 'win' || k === 'rs') AB_END = null; if (ABK.includes(k) && abOnP(o)){ const c = abCur(o); if (Math.abs(c[k] - v) > 1e-6) abPut(o, Object.assign({}, c, { [k]:v })); } else o[k] = v; return true; } }); abPx.set(p, x); } return x; }
+function filmLen(n){ const { d, f } = filmCfg(); return (phOn() ? phSum() : n * d) - (n - 1) * f + (crCfg().on ? crCfg().dur - f : 0); }
 /* page de fin du film : crédits centrés, logo •1 au-dessus de « Guyane la 1ère » (maquette validée par Eric) */
 /* ---------- version 10.26 : générique de fin des vidéos ----------
    « Seul sur le terrain » (par défaut) : Journaliste, Eric Léon. « À plusieurs » : Images ou Reportage avec les noms (une ligne par personne),
@@ -6114,7 +6180,7 @@ function contentLen(){ /* durée du sujet, sans la fin */
   try {
     const { d, f } = filmCfg();
     if (vb()){ const L = vbFilmIdx().map(vbSlideDur); v = L.reduce((a, b) => a + b, 0) - Math.max(0, L.length - 1) * f; }
-    else if (story()){ const p = pages[0]; if (montOn() && pages.length >= 2) v = montLen(); else if (p && isVid(p.img)) v = p.vDur || 0; else if (soloOn()) v = soloDur(); else v = pages.length * d - Math.max(0, pages.length - 1) * f; }
+    else if (story()){ const p = pages[0]; if (montOn() && pages.length >= 2) v = montLen(); else if (p && isVid(p.img)) v = p.vDur || 0; else if (soloOn()) v = soloDur(); else v = (phOn() ? phSum() : pages.length * d) - Math.max(0, pages.length - 1) * f; }
     else { const n = filmCount(); v = n * d - Math.max(0, n - 1) * f; }
   } catch(e){ v = 99; }
   CLM = { t:now, v, m:mode }; return v;
@@ -6249,10 +6315,10 @@ function filmSlides(){
   }
   if (montOn()) return montSlides();
   if (story()){ /* story : les photos seules, l’habillage de la première photo par-dessus (titre en fondu après 6 s, invitation sur la fin) */
-    const slides = pages.map(p => ({ p, over:null }));
+    const slides = pages.map((p, i) => phOn() && +p.fd ? { p, over:null, dur:photoD(i) } : { p, over:null });
     if (soloOn()) slides[0].dur = soloDur();
-    slides.over = buildLayers(0, pages[0]);
-    return withCredits(slides);
+    slides.over = buildLayers(0, pages[0]); slides.ph = true;
+    withCredits(slides); slides.forEach((sl, k) => { if (sl.p && !isVid(sl.p.img)) sl.mv = mvPlan(sl.p, k, sl.dur); }); return slides;
   }
   /* carrousel : pour chaque page, la photo d’un côté, son habillage (textes, logo, dégradé) de l’autre, sans flèche jaune */
   FILM = true; LAYER = 'base'; NOLOGO = true;
@@ -6344,6 +6410,66 @@ function narrPP(){ return settings.narrPP !== false; }
 /* version 11.13 (reprise de To Go 302) : déroulé du montage donné à ChatGPT par l’assistant terrain : place des illustrations et des interviews
    (nom, propos collés en contexte), sous-titres attendus par plan, le dernier conclut. Dans Pro, les sous-titres narratifs sont déjà posés
    sur les plans d’illustration seulement (jamais sur le titre ni sur une interview) : la case du To Go n’a pas lieu d’être */
+/* ===== essai parité To Go 319 : un sous-titre narratif par plan (champ narrPl de la story, décoché par défaut, absent des anciens brouillons) =====
+   Le texte 1 va au premier plan d’illustration (photo ou vidéo), le texte 2 au deuxième… Jamais sur le plan 1 (couverture) ni sur une interview.
+   Même durée et même fondu que les autres répartitions (5 s, 4,5 s au moins). Si un plan est trop court, son texte ne s’affiche pas et les autres restent à leur place.
+   Fin du film : le texte peut rester jusqu’au début de la signature ou de la page de fin ; avec « Plus d’infos » seulement si les deux ne se touchent pas. */
+function narrPlCan(){ const p = pages[0]; return story() && !!p && !p.split && pages.length >= 2 && !nvOn() && (montOn() || !filmVideoPage()); }
+function narrPl(){ return !!(pages[0] && pages[0].narrPl) && narrPlCan(); }
+function narrPlSt(){ return phTimes(); }
+function narrPlSlots(){
+  const mo = montOn(), n = pages.length, out = []; let st, f, t0, me, mw;
+  if (mo){ const T = montTimes(); st = T.st; f = montF(); t0 = T.tEnd; me = T.me; mw = [T.mA, T.mB]; }
+  else { const D = storyLenD(); f = filmCfg().f; st = narrPlSt(); t0 = TITLE_HOLD + TITLE_FADE; me = crCfg().on ? D - f : sigOn() && sigFits(D) ? D - SIG_DUR : D; mw = D <= MORE_SHORT ? moreShortWin(D, pages[0]) : [D - MORE_FROM_END, D - MORE_FROM_END + MORE_SHOW]; }
+  if (!moreOnNow()) mw = null;
+  const s1 = x => fmtS(Math.round(x * 10) / 10), up = x => fmtS(Math.ceil(x * 10 - 1e-6) / 10);
+  for (let k = 1; k < n; k++){
+    if (mType(pages[k]) === 'itv'){ out.push({ k, itv:true }); continue; }
+    const x = st[k], a0 = x.start + f + NARR_BREATH, a = Math.max(a0, t0 + NARR_MARGIN), b1 = x.start + x.dur - (k < n - 1 ? f : 0) - NARR_BREATH, hard = Math.min(b1, me), soft = Math.min(b1, me - NARR_TAIL); /* 3 s d’image seule avant la fin quand la place le permet */
+    const b = soft - a >= NARR_SHOW - 1e-6 ? soft : hard, L = b - a;
+    if (L >= NARR_MIN - 1e-6){ const s = Math.min(NARR_SHOW, L), q = { k, a:a + (L - s) / 2, b:a + (L + s) / 2 };
+      if (mw && q.b > mw[0] && q.a < mw[1]){ q.mw = true; const z = Math.min(hard, mw[0]), M = z - a; if (M >= NARR_MIN - 1e-6){ const e = Math.min(NARR_SHOW, M); q.a2 = a + (M - e) / 2; q.b2 = a + (M + e) / 2; } } /* place de secours, avant l’arrivée de « Plus d’infos », sur le même plan */
+      out.push(q); }
+    else out.push({ k, why:b1 - a0 >= NARR_MIN - 1e-6 ? (hard < b1 ? `trop court avec la ${sigOn() && !crCfg().on ? 'signature' : 'page de fin'} (${s1(x.dur)}, il faut ${up(x.dur + NARR_MIN - L)})` : 'encore couvert par le titre') : `trop court (${s1(x.dur)}, il faut ${up(x.dur + NARR_MIN - (b1 - a0))})` });
+  }
+  return out;
+}
+/* le sous-titre et « Plus d’infos » se touchent-ils ? mesure sur les dessins réels, gardée tant que rien ne change */
+const NPM = new Map();
+function narrPlHit(it, k){
+  const p = pages[0], q = pages[k], sp = !!q && planSp(q), key = JSON.stringify([it.t, it.hl, p.narr && [p.narr.st, p.narr.y, p.narr.sz], settings.narrSz, p.dy, p.mv, settings[moreKey()], sp, sp && q.spR, H]);
+  if (NPM.has(key)) return NPM.get(key); let hit = false;
+  try { const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, A = mk(), g = A.getContext('2d'); drawNarrBlock(g, Object.assign({}, p, { media:'image' }, sp ? { split:true, spR:q.spR } : {}), it, 0); const a = narrScan(A);
+    const l0 = LAYER, h0 = MORE_HAND, M = mk(); let hd = null; LAYER = 'more'; MORE_HAND = null; try { render(M.getContext('2d'), 0, p); hd = MORE_HAND; } finally { LAYER = l0; MORE_HAND = h0; } const m = narrScan(M);
+    if (a && m){ const y1 = hd ? Math.max(m.y1, hd.y + HAND_S) : m.y1; hit = a.y1 + 18 > m.y0 && a.y0 - 12 < y1; } } catch(e){ hit = false; } /* 18 px : montée du sous-titre à l’apparition */
+  if (NPM.size > 60) NPM.clear(); NPM.set(key, hit); return hit;
+}
+function narrPlPlan(){
+  const S = narrCfg(pages[0]).items, il = narrPlSlots().filter(q => !q.itv), T = S.map(() => null), K = S.map(() => 0), why = S.map(() => ''), full = i => !!String((S[i] && S[i].t) || '').trim(); let room = 0;
+  il.forEach((q, j) => { if (!q.why) room = j + 1; });
+  S.forEach((s, i) => { if (!full(i)) return; const q = il[i]; /* une case vide garde sa place */
+    if (!q){ why[i] = il.length ? `le film n’a que ${il.length} plan${il.length > 1 ? 's' : ''} d’illustration` : 'aucun plan d’illustration dans le film'; return; }
+    K[i] = q.k + 1; if (q.why){ why[i] = `plan ${q.k + 1} ${q.why}`; return; }
+    if (q.mw && narrPlHit(s, q.k)){ if (q.b2){ T[i] = { from:q.a2, to:q.b2 }; return; } why[i] = `plan ${q.k + 1} : il toucherait « Plus d’infos » (remontez les sous-titres ou allongez le plan)`; return; }
+    T[i] = { from:q.a, to:q.b }; });
+  return { T, k:K, why, room, L:S.map((it, i) => T[i] ? { it, a:T[i].from, b:T[i].to } : null).filter(Boolean), no:il.filter(q => q.why).map(q => `plan ${q.k + 1} : ${q.why}`) };
+}
+/* bilan des sous-titres narratifs : ce qui s’affichera dans la lecture et le MP4, texte par texte */
+function narrBilan(){
+  const p = pages[0]; if (!story() || !p) return null;
+  const C = narrCfg(p), S = C.items, I = S.map((s, i) => ({ i, t:String((s && s.t) || '').trim() })).filter(x => x.t), D = storyLenD(), pl = narrPl(), P = pl ? narrPlPlan() : null;
+  let all = ''; const vid = isVid(p.img);
+  if (verbOn(p) && !nvOn()) all = 'le verbatim de la story prend leur place';
+  else if (!C.on && !nvOn()) all = 'la case « Sous-titres narratifs » est décochée (volet Texte)';
+  else if (montOn() && vxHidesNarr()) all = 'masqué, la voix off a ses propres sous-titres';
+  else if (!D) all = 'pas encore de vidéo ni de film';
+  else if (!montOn() && !vid && !p.split && pages.length >= 2 && filmVideoPage()) all = 'le film attend la case « Montage » (il contient une vidéo)';
+  const T = D ? narrTimes(p, D) : [], M = montOn() && pages.length >= 2 ? montTimes() : null;
+  I.forEach(x => { const q = T.find(z => z.it === S[x.i]); x.T = q ? { from:q.a, to:q.b } : null; x.k = P ? P.k[x.i] : 0;
+    if (all) x.why = all; else if (!q) x.why = P ? P.why[x.i] : M && narrIl() ? 'plus de place sur les plans d’illustration' : M ? `faute de place, le montage dure ${fmtS(Math.round(M.total * 10) / 10)}` : `faute de place, la vidéo dure ${fmtS(Math.round(D * 10) / 10)}`;
+    else if (M && q.b <= M.tEnd) x.why = 'le titre est affiché à ce moment'; x.ok = !x.why; });
+  return { I, n:I.length, ok:I.filter(x => x.ok).length, pl, can:narrPlCan(), no:[] };
+}
 function narrIlBrief(){
   if (!(story() && montOn() && pages.length >= 2 && narrIl())) return ''; /* version 11.15 : seulement case « illustrations seulement » cochée, comme dans le To Go 302 */
   const T = montTimes(), P = montNarrPlan(montNarrRoom()), n = pages.length, L = []; let j = 0;
@@ -6379,7 +6505,7 @@ function narrSpread(n, a, b){
   return Array.from({ length:n }, (_, i) => [a + i * (show + gap), a + i * (show + gap) + show]);
 }
 function montNarrWin(){ const T = montTimes(); return [T.tEnd, T.me - NARR_TAIL]; }
-function narrIl(){ return !!settings.narrIl && !nvOn(); }
+function narrIl(){ return !!settings.narrIl && !nvOn() && !narrPl(); }
 function narrIlSlots(){
   const T = montTimes(), f0 = montF(), n = pages.length, end = T.me - NARR_TAIL, out = [];
   for (let k = 1; k < n; k++){ if (mType(pages[k]) === 'itv') continue;
@@ -6391,7 +6517,7 @@ function narrIlSlots(){
     for (let q = 0; q < m; q++){ const s0 = a + e + q * (MONT_NS + g); out.push([s0, s0 + MONT_NS]); } }
   return out;
 }
-function montNarrRoom(){ if (narrIl()) return narrIlSlots().length; const [a, b] = montNarrWin(), L = b - a; if (L < NARR_MIN) return 0; return Math.max(1, Math.floor((L + NARR_GAP + 1e-6) / (NARR_SHOW + NARR_GAP))); }
+function montNarrRoom(){ if (narrPl()) return narrPlPlan().room; if (narrIl()) return narrIlSlots().length; const [a, b] = montNarrWin(), L = b - a; if (L < NARR_MIN) return 0; return Math.max(1, Math.floor((L + NARR_GAP + 1e-6) / (NARR_SHOW + NARR_GAP))); }
 function montNarrPlan(N){ if (narrIl()) return narrIlSlots().slice(0, Math.max(0, N)); const [a, b] = montNarrWin(); return narrSpread(Math.max(0, N), a, b); }
 /* dans le montage, un sous-titre narratif qui passe pendant une interview monte au-dessus du synthé et des sous-titres d’interview (To Go 297) ;
    le décalage est calculé une fois pour tout le sous-titre, qui ne bouge pas pendant son affichage */
@@ -6608,7 +6734,7 @@ function montSynDraw(ctx, slides, t, cut){
 }
 function drawFilmEdit(ctx){ /* aperçu d’une photo du film en cours de recadrage, avec l’habillage de la story */
   ctx.clearRect(0, 0, W, H); drawPhoto(ctx, pages[filmK()]);
-  if (montOn()){ const k = filmK(); FE_HIDE = { tit:k > 0, more:k < pages.length - 1 }; } /* version 10.32 */
+  if (montOn() || (AB_END && filmK() > 0)){ const k = filmK(); FE_HIDE = { tit:k > 0, more:k < pages.length - 1 }; } /* version 10.32 */
   LAYER = 'over'; try { renderOne(ctx, pages[0]); } finally { LAYER = 'all'; FE_HIDE = null; }
   if (montOn() && mType(pages[filmK()]) === 'itv' && !pdcEdHit(pages[filmK()])){ const S = montSynCanvas(pages[filmK()]); if (S) ctx.drawImage(S.cv, 0, 0); } /* version 11.19 : pas de synthé sur un plan de coupe */
 }
@@ -6683,7 +6809,7 @@ function kbRect(p, c, u, mv, A){
   const F = kbPoint(p), fx = Math.max(0, Math.min(1, (F.x * c.iw - c.sx) / c.sw)), fy = Math.max(0, Math.min(1, (F.y * c.ih - c.sy) / c.sh));
   const fw = F.bw * c.iw / c.sw, fh = F.bh * c.ih / c.sh, big = Math.max(fw, fh);
   if (F.kind !== 'main' && big > 0.05 && big < 0.95) A = Math.min(A, Math.max(0.12, 0.8 / big - 1)); /* version 10.48 : le mouvement reste visible (12 % au moins) même avec plusieurs visages ; un groupe déjà plus large que l’image ne le freine plus (4 % auparavant) */
-  const ww = c.sw / (1 + A), wh = c.sh / (1 + A), e = kbEase(u);
+  const ww = c.sw / (1 + A), wh = c.sh / (1 + A), e = KB_SOFT ? abEase(u) : kbEase(u);
   const lx = c.sx, hx = c.sx + c.sw - ww, ly = c.sy, hy = c.sy + c.sh - wh;
   const ox = Math.max(lx, Math.min(hx, c.sx + fx * c.sw - ww / 2)), oy = Math.max(ly, Math.min(hy, c.sy + fy * c.sh - wh / 2));
   if (mv === 'in' || mv === 'out'){ const k = mv === 'in' ? e : 1 - e; return { sx:c.sx + (ox - c.sx) * k, sy:c.sy + (oy - c.sy) * k, sw:c.sw + (ww - c.sw) * k, sh:c.sh + (wh - c.sh) * k }; }
@@ -6707,6 +6833,7 @@ function kbCache(p, c, I){
   return cv;
 }
 function drawKB(ctx, p, u, mv, I){
+  if (mv === 'ab'){ drawPhoto(ctx, p || {}); return; } /* hors du film photo, le mode libre reste fixe */
   if (!p || !p.img || isVid(p.img) || !I || mv === 'none' || p.win || p.rs || p.split || planSp(p)){ drawPhoto(ctx, p || {}); return; }
   const c = kbCrop(p), R = kbRect(p, c, u, mv, Math.min(0.5, I)), { sx, sy, sw, sh } = R;
   /* mouvement fluide : la photo est réduite une fois à la bonne taille, puis placée au dixième de pixel près à chaque image */
@@ -6743,14 +6870,14 @@ function crFilm(ctx, slides, t){ /* version 10.26 : la page de fin, sur la derni
 function filmDraw0(ctx, slides, t){
   const { f } = filmCfg(), n = slides.length, I = kbAmt();
   let k = 0; while (k < n - 1 && t >= slides[k + 1].start - (f ? 0 : 1e-6)) k++; /* version 9.83 : coupe franche, pas d’image de trop au raccord */
-  const solo = !!filmRun && slides === filmSlidesLive && slides.mont && filmPlanK >= 0 && filmPlanK < n && slides[filmPlanK].p === pages[filmPlanK]; if (solo) k = filmPlanK; /* « Lire ce plan » : ce plan seul, sans le plan d’avant ni celui d’après */
+  const solo = !!filmRun && slides === filmSlidesLive && (slides.mont || slides.ph) && filmPlanK >= 0 && filmPlanK < n && slides[filmPlanK].p === pages[filmPlanK]; if (solo) k = filmPlanK; /* « Lire ce plan » : ce plan seul, sans le plan d’avant ni celui d’après */
   const w = t - slides[k].start;
   const ease = a => a * a * (3 - 2 * a);
   const lastS = slides[n - 1], lgEnd = slides.cr ? slides.cr.a : lastS && lastS.credits ? lastS.start : (sigOn() && sigFits(slides.total) ? slides.total - SIG_DUR : 0); /* version 9.16 : fin du logo du coin */
   const one = (j, alpha, dx, cx) => { const c0 = ctx; if (cx) ctx = cx; try {
     const sl = slides[j], u = Math.max(0, Math.min(1, (t - sl.start) / sl.dur));
     ctx.save(); ctx.globalAlpha = alpha; if (dx) ctx.translate(Math.round(dx), 0);
-    if (sl.p){ if (sl.vid || sl.vid2 || sl.seq){ let q = sl.frame ? Object.assign({}, sl.p, { img:sl.frame }) : sl.p; if (sl.vid2 && sl.frame2) q = Object.assign({}, q, { sub:Object.assign({}, sl.p.sub, { img:sl.frame2, extra:[] }) }); BLUR_CT = Math.max(0, t - sl.start); SUBLOOP = sl.vid2 ? subLoopOf(sl.p.sub, t - sl.start) : null; SEQ = sl.seq ? { sl, T:Math.max(0, t - sl.start) } : null; try { drawKB(ctx, q, u, 'none', I); if (sl.pdc) pdcDraw(ctx, sl, Math.max(0, t - sl.start)); /* version 11.19 */ } finally { BLUR_CT = -1; SUBLOOP = null; SEQ = null; } } else drawKB(ctx, sl.p, u, kbOf(slides, j), I * kbDurK(sl.dur)); } /* version 10.25 : amplitude selon la durée de la photo */ /* version 9.69 : chemin du flou */
+    if (sl.p){ if (sl.vid || sl.vid2 || sl.seq){ let q = sl.frame ? Object.assign({}, sl.p, { img:sl.frame }) : sl.p; if (sl.vid2 && sl.frame2) q = Object.assign({}, q, { sub:Object.assign({}, sl.p.sub, { img:sl.frame2, extra:[] }) }); BLUR_CT = Math.max(0, t - sl.start); SUBLOOP = sl.vid2 ? subLoopOf(sl.p.sub, t - sl.start) : null; SEQ = sl.seq ? { sl, T:Math.max(0, t - sl.start) } : null; try { drawKB(ctx, q, u, 'none', I); if (sl.pdc) pdcDraw(ctx, sl, Math.max(0, t - sl.start)); /* version 11.19 */ } finally { BLUR_CT = -1; SUBLOOP = null; SEQ = null; } } else if (sl.mv){ KB_SOFT = sl.mv.len < sl.dur; try { const um = Math.max(0, Math.min(1, (t - sl.start - sl.mv.st) / sl.mv.len)); if (sl.mv.ab) drawAB(ctx, sl.p, um, sl.mv.ab); else drawKB(ctx, sl.p, um, kbOf(slides, j), I * kbDurK(sl.mv.len)); } finally { KB_SOFT = false; } } else drawKB(ctx, sl.p, u, kbOf(slides, j), I * kbDurK(sl.dur)); } /* version 10.25 : amplitude selon la durée de la photo */ /* version 9.69 : chemin du flou */
     if (sl.over){ if (sl.nvc != null){ nvCrBg(ctx); ctx.globalAlpha = alpha * (1 - msm((t - sl.start - sl.nvc + 0.6) / 0.6)); } ctx.drawImage(sl.over, 0, 0); } /* version 10.24 : le générique s’efface, puis le logo animé arrive seul */
     if (sl.logo) logoAt(ctx, sl.logo, logoFade(t, lgEnd));
     if (sl.stamp) stampAt(ctx, sl.stamp, t - sl.start); /* lieu et date en tiroir sur chaque page de la vidéo enchaînée (9.10) */
@@ -6885,7 +7012,17 @@ function planPlay(){
   const n = pages.length; filmPlanK = k; filmPlanDone = false; filmPlanEnd = x.start + x.dur - (k < n - 1 ? montF() / 2 : 0.06);
   $('filmPlay').onclick(null, x.start);
 }
-window.__planPlay = () => planPlay();
+window.__planPlay = () => montOn() ? planPlay() : phPlay(filmK());
+/* essai parité : « Lire ce plan » sans Montage, avec le lecteur du film : même calcul des images, arrêt à la fin du plan */
+function phFade(k){ const o = phOut(k); return o ? photoD(k) - o : 0; } /* début du fondu de sortie, 0 s’il n’y en a pas */
+function phClock(t){ const k = filmPlanK, x = phTimes()[k], w = filmPlanDone ? x.dur : Math.max(0, Math.min(x.dur, t - x.start)); return `Plan ${k + 1} · ${(Math.floor(w * 10 + 1e-6) / 10).toFixed(1).replace('.', ',')} / ${fmtS(x.dur)}`; }
+function phPlay(k){
+  if (!story() || montOn() || montPrep || filmBoot) return; if (soloOn()){ $('filmPlay').onclick(null); return; } if (!phOn()) return;
+  if (filmRun && filmPlanK === k && !filmPlanDone){ if (filmHeld) filmResume(); else filmHold(); return; }
+  if (filmRun) filmStop();
+  const x = phTimes()[k]; if (!x) return; RESTP = pages[k]; filmPlanK = k; filmPlanDone = false; filmPlanEnd = x.start + x.dur - 0.02;
+  $('filmPlay').onclick(null, x.start);
+}
 function planBtnUI(){
   const b = $('planPlay'), c = $('planCut'); if (!b) return; const k = filmK(), on = filmRun && filmPlanK === k;
   b.textContent = on ? (filmPlanDone ? `▶ Relire le plan ${k + 1}` : filmHeld ? '▶ Reprendre' : '❚❚ Pause') : `▶ Lire le plan ${k + 1}`; b.classList.toggle('primary', on && !filmHeld && !filmPlanDone);
@@ -6961,7 +7098,7 @@ $('filmPlay').onclick = async (ev, at0, held0) => { at0 = Math.max(0, +at0 || 0)
     if (filmPlanK >= 0 && !filmPlanDone && t >= filmPlanEnd){ filmHold(); FILMT = filmPlanEnd - 0.02; filmPlanDone = true; filmDraw(sctx, slides, FILMT); planBtnUI(); requestAnimationFrame(step); return; } /* version 10.52 : arrêt sur la dernière image du plan */
     if (t >= len){ FILMT = -1; vbFilmPause(slides); filmStop(); return; }
     if (vb() || slides.mont) vbFilmSync(slides, t);
-    if (pvFilm()){ let pt = `${clock(t)} / ${clock(len)}`; if (filmPlanK >= 0){ try { const x = montTimes().st[filmPlanK]; pt = `Plan ${filmPlanK + 1} · ${clock(Math.max(0, t - x.start))} / ${clock(filmPlanEnd - x.start)}`; } catch(e){} } $('pvTime').textContent = pt; }
+    if (pvFilm()){ let pt = `${clock(t)} / ${clock(len)}`; if (filmPlanK >= 0){ try { if (!montOn()) pt = phClock(t); else { const x = montTimes().st[filmPlanK]; pt = `Plan ${filmPlanK + 1} · ${clock(Math.max(0, t - x.start))} / ${clock(filmPlanEnd - x.start)}`; } } catch(e){} } $('pvTime').textContent = pt; }
     filmDraw(sctx, slides, t); requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -7136,7 +7273,7 @@ function filmOneUI(){
   $('filmOne').hidden = !p;
   if (!p) return;
   $('filmOneTitle').textContent = story() ? `Photo ${k + 1}` : `Page ${k + 1}`;
-  $('filmMv').value = p.kb || 'auto'; $('filmMv').disabled = !kbAmt(); try { kbFUI(p); } catch(e){}
+  $('filmMv').value = p.kb || 'auto'; $('filmMv').disabled = !kbAmt() && p.kb !== 'ab'; try { kbFUI(p); } catch(e){}
   $('filmTrWrap').hidden = k === 0; $('filmTrOne').value = p.tr || 'auto';
   montOneUI(k, p);
 }
@@ -7529,8 +7666,8 @@ function cutBtnUI(){
   if ($('vCut')){ const s = !!vp && cutAble(vp) && !isSplit(vp); $('vCut').hidden = !s; $('vCutInfo').hidden = !s; $('vCutInfo').textContent = s ? cutNoteOf(vp) : ''; }
   try { planBtnUI(); } catch(e){} /* version 10.52 */
   if ($('montTrWrap')){ $('montTrWrap').hidden = !montOn() || montCut(); $('montTr').value = settings.montTr || 'fondu'; }
-  if ($('narrIlWrap')){ $('narrIlWrap').hidden = !montOn() || nvOn() || pages.length < 2; $('narrIl').checked = !!settings.narrIl; } /* version 11.15 */
-  if ($('narrPPWrap')){ $('narrPPWrap').hidden = !montOn() || nvOn(); $('narrPP').checked = narrPP(); } /* version 10.33 */
+  if ($('narrIlWrap')){ $('narrIlWrap').hidden = !montOn() || nvOn() || pages.length < 2 || narrPl(); $('narrIl').checked = !!settings.narrIl; } /* version 11.15 */
+  if ($('narrPPWrap')){ $('narrPPWrap').hidden = !montOn() || nvOn() || narrPl(); $('narrPP').checked = narrPP(); } /* version 10.33 */
   if ($('mJoinWrap')){ const on = montOn(); $('mJoinWrap').hidden = !on; $('mJoin').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === 'coupe') === montCut()))); }
 }
 { const fi = filmInfo; filmInfo = function(){ const r = fi.apply(this, arguments); try { cutBtnUI(); } catch(e){} return r; }; }
@@ -7570,7 +7707,9 @@ $('cutGoB').onclick = () => { if (!CUT) return; cutStopPlay(); cutGo(CUT.b);};
 }
 $('filmTr').addEventListener('change', () => { settings.filmTr = $('filmTr').value; saveSettings(); filmInfo(); });
 $('filmKB').addEventListener('input', () => { settings.filmKB2 = parseInt($('filmKB').value, 10) / 100; saveSettings(); filmInfo(); });
-$('filmMv').addEventListener('change', () => { const k = filmCur(); if (k < 0) return; pages[k].kb = $('filmMv').value; scheduleSave(); });
+$('filmMv').addEventListener('change', () => { const k = filmCur(), v = $('filmMv').value, p = pages[k]; if (k < 0) return; if (story() && !montOn()) mvPick(p, v); else p.kb = v; scheduleSave(); });
+function mvPick(p, v){ if (filmRun) filmStop(); p.kb = v; if (PAN[v]) p.kbN = v; else delete p.kbN; RESTP = p; redraw(); } /* le choix arrête la lecture et repart du début */
+stage.addEventListener('pointerdown', () => { if (RESTP && !filmRun){ const on = !!restOf(); RESTP = null; if (on) redraw(); } }, true);
 $('filmTrOne').addEventListener('change', () => { const k = filmCur(); if (k < 0) return; pages[k].tr = $('filmTrOne').value; scheduleSave(); });
 ['filmDur', 'filmFade'].forEach(id => $(id).addEventListener('input', () => {
   settings.filmDur = parseFloat($('filmDur').value); settings.filmFade = parseFloat($('filmFade').value); saveSettings(); filmInfo();
@@ -7848,14 +7987,14 @@ function narrUI(){
   box.hidden = !show; if (!show) return;
   const c = narrCfg(p), nv = nvOn(); $('narrOn').checked = c.on; $('narrOn').closest('label').hidden = nv; $('narrFields').hidden = !c.on && !nv; /* version 10.25 : en Narration visuelle, la liste sert sans la case */
   if (!c.on && !nv) return;
-  const list = $('narrList'), D = isVid(p.img) ? (p.vDur || 0) : (pages.length > 1 && !p.split ? filmCfg().d * pages.length - (pages.length - 1) * filmCfg().f : 0);
+  const list = $('narrList'), D = isVid(p.img) ? (p.vDur || 0) : (pages.length > 1 && !p.split ? storyLenD() : 0);
   const tm = narrTimes(p, D), act = document.activeElement, keep = act && list.contains(act) ? [act.dataset.k, act.dataset.f, act.selectionStart] : null;
   if (!keep){
     list.textContent = '';
     c.items.forEach((it, k) => {
       const r = document.createElement('div'); r.className = 'narrRow' + (k === narrPeek ? ' on' : '');
       const sl = tm.find(x => x.it === it);
-      r.innerHTML = `<div class="nh"><span>Sous-titre ${k + 1}${sl ? ` · de ${fmtS(Math.round(sl.a * 10) / 10)} à ${fmtS(Math.round(sl.b * 10) / 10)}` : D && (it.t || '').trim() ? ' · ne tient pas dans la durée, non affiché' : ''}</span><button type="button" class="small" data-del="${k}" aria-label="Retirer le sous-titre ${k + 1}">✕</button></div>`
+      r.innerHTML = `<div class="nh"><span>Sous-titre ${k + 1}${sl ? ` · de ${fmtS(Math.round(sl.a * 10) / 10)} à ${fmtS(Math.round(sl.b * 10) / 10)}` : D && (it.t || '').trim() ? ' · ' + (narrPl() ? 'non affiché : ' + narrPlPlan().why[k] : 'ne tient pas dans la durée, non affiché') : ''}</span><button type="button" class="small" data-del="${k}" aria-label="Retirer le sous-titre ${k + 1}">✕</button></div>`
         + `<label class="f"><span class="row">Texte (3 lignes au maximum) <span class="count">${(it.t || '').length} / 100 car.</span></span><textarea class="narrT" data-k="${k}" data-f="t" maxlength="100" rows="2"></textarea></label>`
         + `<label class="f">Passages en jaune (séparés par /)<input class="narrH" data-k="${k}" data-f="hl" type="text" maxlength="80"></label>`;
       r.querySelector('textarea').value = it.t || ''; r.querySelector('input').value = it.hl || '';
@@ -8359,7 +8498,7 @@ function qnOpen(i){
     narrPeek = cur; layersDirty = true; redraw();
     ta.value = S[cur].t || ''; cnt();
     $('qnH').textContent = `Sous-titre ${cur + 1} sur ${S.length}`;
-    const T = D ? narrTimes(p, D).find(q => q.it === S[cur]) : null; $('qnAt').textContent = T ? `de ${fmtS(Math.round(T.a * 10) / 10)} à ${fmtS(Math.round(T.b * 10) / 10)}` : 'non affiché, faute de place';
+    const T = D ? narrTimes(p, D).find(q => q.it === S[cur]) : null; $('qnAt').textContent = T ? `de ${fmtS(Math.round(T.a * 10) / 10)} à ${fmtS(Math.round(T.b * 10) / 10)}` : narrPl() ? 'non affiché : ' + narrPlPlan().why[cur] : 'non affiché, faute de place';
     $('qnPrev').disabled = cur <= 0; $('qnNext').disabled = cur >= S.length - 1;
     qePaint();
   };
@@ -8910,7 +9049,7 @@ function montPvUI(){
   $('pvPlay').textContent = montPrep ? 'Préparation du son…' : filmRun && filmPlanK < 0 ? (filmHeld ? '▶ Reprendre' : '❚❚ Pause') : '▶ Lire la vidéo'; try { planBtnUI(); } catch(e){} $('pvSound').hidden = !montPv(); /* version 9.38 */
   $('pvSound').textContent = snd ? 'Son : activé' : 'Son : coupé'; $('pvSound').setAttribute('aria-pressed', snd);
   $('pvTime').textContent = `${clock(filmRun ? FILMT : 0)} / ${clock(filmSlidesLive ? filmSlidesLive.total : montPv() ? montTimes().total : ((tlData() || {}).D || 0))}`;
-  if (filmRun && filmPlanK >= 0){ try { const x = montTimes().st[filmPlanK]; $('pvTime').textContent = `Plan ${filmPlanK + 1} · ${clock(Math.max(0, FILMT - x.start))} / ${clock(filmPlanEnd - x.start)}`; } catch(e){} } /* version 10.52 */
+  if (filmRun && filmPlanK >= 0 && !montOn()){ try { $('pvTime').textContent = phClock(FILMT); } catch(e){} } else if (filmRun && filmPlanK >= 0){ try { const x = montTimes().st[filmPlanK]; $('pvTime').textContent = `Plan ${filmPlanK + 1} · ${clock(Math.max(0, FILMT - x.start))} / ${clock(filmPlanEnd - x.start)}`; } catch(e){} } /* version 10.52 */
 }
 function subVid(p){ return p && p.split && story() && p.sub && isVid(p.sub.img) ? p.sub : null; }
 function subLen(sv){ const d = isFinite(sv.img.duration) ? sv.img.duration : 0; return Math.max(0.5, d - (sv.vStart || 0)); }
@@ -9821,7 +9960,7 @@ async function dbDo(dmode, fn, store){
   const db = await idb(); store = store || 'drafts';
   return new Promise((res, rej) => { const tx = db.transaction(store, dmode); const st = tx.objectStore(store); const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); });
 }
-const FIELDS = ['kbF','nv','nvn','nvc','nvr','nvx','nvChk','nvWait','nvFmt','nvMig','mv','noTit','fbOff','fb','mtr','psp','spR','tTilt','solo','soloD','vfmt','dyAlt','coverOff','swipe','tag','waPost','waLink','text','hl','b1','b2','b3','dy','credit','alt','cx','cy','zoom','blurs','neutral','media','vStart','vDur','vSound','mid','lock','ts','kb','tr','win','rs','rsSrc','split','subTop','syn','spDy','spKB','cur','spTr','narr','verb','mont','mtype','mcut','mdur','msn','msf','msy','itvSubs','ad','rot','capPark','spJoin','spFd','spFdW','spCurA','spCurB','pdcSyn','pdcEnd'];
+const FIELDS = ['kbF','kbAB','kbN','fd','fm','narrPl','nv','nvn','nvc','nvr','nvx','nvChk','nvWait','nvFmt','nvMig','mv','noTit','fbOff','fb','mtr','psp','spR','tTilt','solo','soloD','vfmt','dyAlt','coverOff','swipe','tag','waPost','waLink','text','hl','b1','b2','b3','dy','credit','alt','cx','cy','zoom','blurs','neutral','media','vStart','vDur','vSound','mid','lock','ts','kb','tr','win','rs','rsSrc','split','subTop','syn','spDy','spKB','cur','spTr','narr','verb','mont','mtype','mcut','mdur','msn','msf','msy','itvSubs','ad','rot','capPark','spJoin','spFd','spFdW','spCurA','spCurB','pdcSyn','pdcEnd'];
 const SUBK = ['ad','rot','cx','cy','zoom','blurs','media','vStart','vDur','vSound','mid','lock','win','rs','rsSrc','cur','kb','tr'];
 /* version 6.7 : chaque photo et chaque vidéo est rangée une seule fois dans le navigateur (en données brutes, plus fiable sur iPhone) ;
    le travail en cours et les brouillons ne gardent que leur référence */
@@ -10062,7 +10201,7 @@ $('btnOne').onclick = async () => {
   const b = await pageBlob(sel); save(fileName(sel, 'jpg'), b, [{ blob:b, video:false }]);
 };
 $('btnAll').onclick = async () => {
-  if (!multi()){ $('btnOne').click(); if (caption.trim()) setTimeout(() => toast('La légende se copie avec « Copier », dans Publier.'), 4200); return; } /* version 6.7 : one-shot, story et WhatsApp, le fichier seul (MP4 ou JPG), sans .zip */
+  if (!multi()){ $('btnOne').click(); if (caption.trim()) setTimeout(() => toast('La légende se copie avec « Copier la légende », dans Publier.'), 4200); return; } /* version 6.7 : one-shot, story et WhatsApp, le fichier seul (MP4 ou JPG), sans .zip */
   primeAudio(); stopPlay();
   const n = total(), vids = [...Array(n).keys()].filter(i => !isEnd(i) && !vbSkip(i) && pages[i] && isVid(pages[i].img));
   const items = []; let sheet = null;
@@ -10694,7 +10833,7 @@ $('btnPlan').onclick = () => {
         applyNarr(rest.map(l => { const [t = '', ...h] = l.split('|'); return { text:t.trim(), hl:h.join('|').split(/[|;\/]/).map(x => x.trim()).filter(Boolean) }; }));
         narrUI(); redraw();
         const n = narrItems(pages[0]).length, fit = narrTimes(pages[0], storyLenD()).length, D = storyLenD();
-        status(`Story remplie : titre et ${n} sous-titre${n > 1 ? 's' : ''} narratif${n > 1 ? 's' : ''}.${D && fit < n ? ` La durée n’en laisse passer que ${fit} entre le titre et « Plus d’infos ».` : ''} Relisez avant de publier.`, D && fit < n ? 'err' : 'good');
+        status(`Story remplie : titre et ${n} sous-titre${n > 1 ? 's' : ''} narratif${n > 1 ? 's' : ''}.${D && fit < n ? narrPl() ? ` ${n - fit} sans place sur leur plan : voyez le bilan sous « Lire ».` : ` La durée n’en laisse passer que ${fit} entre le titre et « Plus d’infos ».` : ''} Relisez avant de publier.`, D && fit < n ? 'err' : 'good');
       }
     }
   }
@@ -10931,10 +11070,10 @@ const IAX = (() => {
       if (D.subs.length && !(keep && narrItems(p).length)){
         const items = D.subs.map(x => { const s = iaOne(x.f.texte); return { t:s, hl:iaHl(s, x.f.couleur).ok.join(' / ') }; });
         p.narr = Object.assign(narrCfg(p), { on:true, items }); narrPeek = -1;
-        const Dur = storyLenD(); if (Dur){ const fit = narrTimes(p, Dur).length; if (fit < items.length) note = `La durée de la story ne laisse passer que ${fit} sous-titre${fit > 1 ? 's' : ''} sur ${items.length}.`; }
+        const Dur = storyLenD(); if (Dur){ const fit = narrTimes(p, Dur).length; if (fit < items.length) note = narrPl() ? `${items.length - fit} sous-titre${items.length - fit > 1 ? 's' : ''} sans place sur leur plan : voyez le bilan sous « Lire ».` : `La durée de la story ne laisse passer que ${fit} sous-titre${fit > 1 ? 's' : ''} sur ${items.length}.`; }
       }
       if (D.gen.journaliste || D.gen.images || D.gen.montage){ /* version 10.25 : lignes du générique */
-        if (D.gen.journaliste) crSetRole('Journaliste', iaOne(D.gen.journaliste)); if (D.gen.images) crSetRole('Images', iaOne(D.gen.images)); if (D.gen.montage) crSetRole('Montage', iaOne(D.gen.montage)); /* version 10.26 : montage devient l’édition numérique */
+        [['journaliste', 'Journaliste'], ['images', 'Images'], ['montage', 'Montage']].forEach(([k, n]) => { if (D.gen[k] && !(keep && iaRole(n))) crSetRole(n, iaOne(D.gen[k])); }); /* version 10.26 : montage devient l’édition numérique */
         saveSettings(); try { crUI(); } catch(e){}
       }
       if ((D.syn.nom || D.syn.fonction) && !(keep && synCfg(p).n.trim())){ p.syn = Object.assign(synCfg(p), { n:iaOne(D.syn.nom), fn:iaOne(D.syn.fonction) }); if (!synCfg(p).on) note = (note ? note + ' ' : '') + 'Synthé rempli : cochez « Synthé » dans le volet Texte pour l’afficher.'; }
@@ -10981,7 +11120,31 @@ const IAX = (() => {
     if (g.dt){ settings.date = g.dt; settings.showDate = true; saveSettings(); syncPlaceDate(); }
     try { dateNote(); } catch(e){}
   }
-  return { modes, titles, titleNode, has, plan, fill, setTitle, placeDate };
+  const iaRole = n => { const s = crSet(); return String(n === 'Journaliste' ? s.j : n === 'Images' ? (s.mode === 'equipe' && s.r === 'Images' ? s.names : '') : s.ed || '').trim(); };
+  /* ce que le bouton va écrire, champ par champ, sans rien écrire : rep (remplacé), new (rempli, vide avant), keep (gardé), same (déjà identique) */
+  function fields(D, t, keep, go){
+    const T = t >= 0 ? D.titres[t] : null, B = bands(T), out = [], s = v => String(v || '').trim();
+    const st = (old, nv) => old && nv != null && s(old) === s(nv) ? 'same' : old ? (keep ? 'keep' : 'rep') : 'new';
+    modes.forEach(m => { const g = go[m]; if (!g) return; const w = iaW(m), P = w.pages || [], p = P[0] || {}, R = [], add = (n, x) => R.push({ n, x });
+      if (g.title) add(`Titre ${T.num}, en bandes`, bandsPh(p) ? 'new' : ['b1', 'b2', 'b3'].every((k, i) => s(p[k]) === s(B[i])) ? 'same' : keep ? 'keep' : 'rep');
+      if (m === 'story'){
+        if (D.subs.length){ const n = narrItems(p).length; add(`Sous-titres narratifs : ${D.subs.length} dans le bloc${n ? `, ${n} déjà saisi${n > 1 ? 's' : ''}` : ''}`, n ? (keep ? 'keep' : 'rep') : 'new'); }
+        if (D.syn.nom || D.syn.fonction){ const c = synCfg(p); add('Synthé (nom et fonction)', s(c.n) && s(c.n) === iaOne(D.syn.nom) && s(c.fn) === iaOne(D.syn.fonction) ? 'same' : s(c.n) || (!keep && s(c.fn)) ? (keep ? 'keep' : 'rep') : 'new'); }
+        [['journaliste', 'Journaliste'], ['images', 'Images'], ['montage', 'Montage']].forEach(([k, n]) => { if (D.gen[k]) add(`Générique, ${k === 'montage' ? 'édition numérique' : k}`, st(iaRole(n), iaOne(D.gen[k]))); });
+      }
+      if (m === 'carrousel') D.car.forEach((x, i) => add(`Page ${i + 1}${i ? '' : ' (couverture)'}`, P[i] && !iaPh(P[i].text, blankCar(i).text) ? st(P[i].text, iaOne(x.f.texte)) : 'new'));
+      if (m === 'verbatim') D.vbs.forEach((x, k) => { const q = P[k + 1]; add(`Verbatim ${k + 1} (page ${k + 2})`, q && !iaPh(verbCfg(q).t, VB.t) ? (keep ? 'keep' : 'rep') : 'new'); });
+      if (m === 'whatsapp'){ const W = iaWaSplit(D.wa.texte), ti = iaOne(D.wa.titre), th = iaOne(D.commun.thematique);
+        if (ti) add('Titre', st(iaPh(p.text, blankCar(0).text) ? '' : p.text, ti)); if (th && Object.keys(D.wa).length) add('Étiquette', st(s(p.tag) === 'Guyane' ? '' : p.tag, th));
+        if (W.link) add('Lien', st(p.waLink, W.link)); if (g.waShort) add('Titre du post', st(p.waPost, iaOne(W.tx))); if (g.waCap) add('Texte du post', st(w.caption, W.tx)); }
+      if (g.cap) add('Légende', s(w.caption) ? (keep ? 'keep' : 'rep') : 'new');
+      out.push({ m, name:IA_NAMES[m], R }); });
+    const C = []; if (go.place && go.place.dt) C.push({ n:`Date : ${D.commun.date}`, x:settings.date === go.place.dt && settings.showDate ? 'same' : settings.date && settings.showDate ? 'rep' : 'new', d:1 });
+    if (go.src) C.push({ n:'Article ou transcription', x:$('article').value.trim() ? 'rep' : 'new' });
+    if (C.length) out.push({ m:'commun', name:'Commun à tous les formats', R:C });
+    return out;
+  }
+  return { modes, titles, titleNode, has, plan, fill, setTitle, placeDate, fields };
 })();
 
 /* ===== version 10.94 : échange de deux vignettes du carrousel au doigt =====
@@ -11142,6 +11305,8 @@ function blStoryPlan(){
   if (!(montOn() && pages.length >= 2)) return P;
   P.mont = true; P.k = filmK(); const n = pages.length, k = P.k;
   if (nvOn()){ P.why = 'la Narration visuelle répartit les sous-titres d’office, sans les lier aux plans'; return P; }
+  if (narrPl()){ if (k === 0){ P.why = 'le plan 1 est réservé au titre'; return P; } if (mType(pages[k]) === 'itv'){ P.why = 'plan d’interview : pas de sous-titre narratif'; return P; }
+    const il = narrPlSlots().filter(q => !q.itv), j = il.findIndex(q => q.k === k); if (j < 0) P.why = 'plan sans sous-titre'; else if (j >= 8) P.why = '8 sous-titres au maximum dans la story'; else if (il[j].why) P.why = il[j].why; else P.j = j; return P; }
   if (!narrPP()){ P.why = 'cochez « Un sous-titre par photo » (carte Film) pour lier un sous-titre à un plan'; return P; }
   if (k === 0){ P.why = 'le plan 1 est réservé au titre'; return P; }
   if (k === n - 1){ P.why = 'le dernier plan est réservé à « Plus d’infos » et à la fin'; return P; }
@@ -11429,6 +11594,24 @@ function iaTitlesUI(r, t){
     inp.onchange = () => { iaRender(r, x.i); };
   });
 }
+/* récapitulatif avant application : format de destination, champs remplis, remplacés ou gardés */
+function iaPlanUI(r, t, P, keep){
+  let bx = $('iaPlan'); if (!bx){ bx = document.createElement('div'); bx.id = 'iaPlan'; $('iaList').before(bx); } bx.textContent = '';
+  const F = IAX.fields(r.D, t, keep, P.go), el = (g, c, x) => { const e = document.createElement(g); if (c) e.className = c; if (x) e.textContent = x; return e; }, LB = { rep:'à remplacer', new:'à remplir', keep:'gardé', same:'inchangé' };
+  const m = el('p', 'iaMd ' + (keep ? 'k' : 'r')); m.append(el('b', '', keep ? 'Champs vides seulement. ' : 'Remplacer. '), keep ? 'Vos textes déjà saisis restent en place.' : 'Les textes déjà saisis marqués « à remplacer » seront écrasés.'); bx.append(m);
+  let w = 0; F.forEach(f => { const c = el('div', 'iaFm'), h = el('b', 'iaFh', f.m === 'commun' ? f.name : 'Destination : ' + f.name); c.append(h); const u = el('ul');
+    f.R.forEach(x => { if (x.x === 'rep' || x.x === 'new') w++; const li = el('li'); li.append(el('span', '', x.n), el('em', x.x, LB[x.x])); u.append(li); }); c.append(u); bx.append(c); });
+  if (keep && F.some(f => f.R.some(x => x.d && x.x === 'rep'))) bx.append(el('p', 'note', 'La date est changée dans les deux modes, parce que la case « Date » est cochée.'));
+  const n = F.filter(f => f.m !== 'commun').map(f => f.name), go = $('iaFill'), any = Object.keys(P.go).length > 0; go.disabled = !w;
+  go.textContent = !any ? 'Remplir les formats sélectionnés' : !w ? 'Rien à écrire : tout est déjà rempli' : (keep ? 'Remplir les champs vides' : 'Remplacer les textes') + (n.length ? ' : ' + n.join(', ') : '');
+}
+/* empreinte de ce qui est annoncé : choix, cases, bloc et état de chaque champ */
+function iaSig(r, t, P, keep){ try { return JSON.stringify([keep, iaChecks(), $('iaText').value, t, IAX.fields(r.D, t, keep, P.go)]); } catch(e){ return String(Math.random()); } }
+/* changer « Remplacer » ou « champs vides », un format ou une case après la vérification : le détail se met à jour aussitôt */
+{ let was = false; iaBox.addEventListener('change', () => { was = !$('iaRecap').hidden && !!iaLast && !!iaLast.sig; }, true);
+  iaBox.addEventListener('change', e => { iaModeUI(); if (!e.target.matches || !e.target.matches('input[name=iaKeep],[data-iam],#iaF-place,#iaF-cap,#iaF-src')) return; iaSavePrefs(); if (was) iaRender(iaLast.r, iaLast.t); }); }
+function iaModeUI(){ const k = iaKeep(), rd = document.querySelector('input[name=iaKeep]'), host = rd && (rd.closest('#iaKeep277') || rd.closest('#iaKeepBox')); if (!host) return; let n = $('iaMdNote'); if (!n){ n = document.createElement('p'); n.id = 'iaMdNote'; } const at = host.id === 'iaKeep277' ? host : rd.closest('label').parentElement.lastElementChild; if (n.previousElementSibling !== at && at !== n) at.after(n);
+  const t = k ? 'Vos textes restent. Seuls les champs encore vides reçoivent le bloc.' : 'Le bloc écrase les textes déjà saisis dans les formats cochés.'; if (n.textContent !== t) n.textContent = t; n.className = k ? 'k' : 'r'; }
 function iaRender(r, t){
   iaDash = 0;
   const C = iaChecks(), keep = iaKeep(), P = IAX.plan(r.D, C, t, keep);
@@ -11438,7 +11621,7 @@ function iaRender(r, t){
     else if (keep && has) P.lines.push(['info', 'Source : la case « Article ou informations brutes » contient déjà un texte, il est gardé.']);
     else { P.lines.push(['ok', `Source : ${[...sx].length} caractères, rangés dans « Article ou informations brutes »${has ? ', à la place du texte actuel' : ''}. Elle sert à Claude pour « Affiner ».`]); P.go.src = true; }
   }
-  iaLast = { r, t, P };
+  iaLast = { r, t, P, sig:'' };
   iaTitlesUI(r, t);
   const ul = $('iaList'); ul.textContent = '';
   const li = (k, s) => { const e = document.createElement('li'); e.className = k === 'err' ? 'warn' : k === 'info' ? 'fix' : 'okline'; e.textContent = s; ul.append(e); };
@@ -11447,28 +11630,30 @@ function iaRender(r, t){
   if (iaDash) li('info', `${iaDash} tiret${iaDash > 1 ? 's' : ''} cadratin ou demi-cadratin remplacé${iaDash > 1 ? 's' : ''} par une virgule ou un trait d’union.`);
   const nb = Object.keys(P.go).length;
   $('iaFill').disabled = !nb;
-  $('iaHint').textContent = nb ? (P.blocked ? 'Les formats marqués d’une croix ne seront pas remplis : corrigez le bloc puis vérifiez à nouveau, ou remplissez seulement les autres.' : 'Rien n’est écrit avant d’appuyer sur « Remplir ». Aucun appel à Claude.') : 'Aucun format ne peut être rempli avec ce bloc et ces cases.';
-  $('iaRecap').hidden = false; $('iaDone').hidden = true;
+  $('iaHint').textContent = nb ? (P.blocked ? 'Les formats marqués d’une croix ne seront pas remplis : corrigez le bloc puis vérifiez à nouveau, ou remplissez seulement les autres.' : 'Rien n’est écrit avant d’appuyer sur le bouton ci-dessous. Aucun appel à Claude.') : 'Aucun format ne peut être rempli avec ce bloc et ces cases.';
+  $('iaRecap').hidden = false; $('iaDone').hidden = true; try { iaPlanUI(r, t, P, keep); } catch(e){ logErr('Import IA, récapitulatif : ' + errText(e), true); }
+  iaLast.sig = iaSig(r, t, P, keep);
 }
 $('iaCheck').onclick = () => {
   const v = $('iaText').value;
   if (!v.trim()){ toast('Collez d’abord le bloc préparé avec l’IA.'); $('iaText').focus(); return; }
   const c = iaChecks(); if (!IAX.modes.some(m => c[m]) && !c.place && !c.src){ toast('Cochez au moins un format.'); return; }
   const r = iaParse(v);
-  if (r.fatal){ $('iaRecap').hidden = false; $('iaTitleBox').hidden = true; const ul = $('iaList'); ul.textContent = ''; r.errs.forEach(s => { const e = document.createElement('li'); e.className = 'warn'; e.textContent = s; ul.append(e); }); $('iaHint').textContent = 'Le bloc ne peut pas être lu. Demandez à l’IA de reprendre le format « #ATELIER IA 1 ».'; $('iaFill').disabled = true; return; }
+  if (r.fatal){ $('iaRecap').hidden = false; $('iaTitleBox').hidden = true; const ul = $('iaList'); ul.textContent = ''; r.errs.forEach(s => { const e = document.createElement('li'); e.className = 'warn'; e.textContent = s; ul.append(e); }); iaLast = null; if ($('iaPlan')) $('iaPlan').textContent = ''; $('iaHint').textContent = 'Le bloc ne peut pas être lu. Demandez à l’IA de reprendre le format « #ATELIER IA 1 ».'; $('iaFill').disabled = true; return; }
   const L = IAX.titles(r.D);
   iaRender(r, L.length ? L[0].i : -1);
   setTimeout(() => $('iaRecap').scrollIntoView({ block:'start', behavior:'smooth' }), 50);
 };
 /* copie des textes avant remplissage : « Annuler l’importation » les remet */
 function iaSnap(ms){
-  const s = { modes:{}, st:{ place:settings.place, placeOther:settings.placeOther, showPlace:settings.showPlace, date:settings.date, showDate:settings.showDate }, from:mode, article:$('article').value };
+  const s = { modes:{}, st:{ place:settings.place, placeOther:settings.placeOther, showPlace:settings.showPlace, date:settings.date, showDate:settings.showDate, cr2:settings.cr2 ? JSON.parse(JSON.stringify(settings.cr2)) : settings.cr2 }, from:mode, article:$('article').value };
   ms.forEach(m => { const w = iaW(m); s.modes[m] = { pages:w.pages.map(p => Object.assign({}, p)), caption:w.caption }; });
   return s;
 }
 let iaBusy = false;
 $('iaFill').onclick = async () => {
   if (!iaLast || iaBusy) return;
+  if (iaSig(iaLast.r, iaLast.t, iaLast.P, iaKeep()) !== iaLast.sig){ iaRender(iaLast.r, iaLast.t); toast('Le détail a changé : relisez-le, puis touchez de nouveau le bouton.'); return; } /* rien ne s’écrit si le détail affiché n’est plus exact */
   const { r, t, P } = iaLast, keep = iaKeep(), from = mode, ms = Object.keys(P.go).filter(m => IAX.modes.includes(m));
   iaBusy = true; $('iaFill').disabled = true;
   try {
@@ -11498,7 +11683,7 @@ $('iaUndo').onclick = async () => {
   const u = iaUndo, from = mode;
   if (u.article !== $('article').value){ $('article').value = u.article; $('article').dispatchEvent(new Event('input')); }
   for (const m of Object.keys(u.modes)){ setMode(m); pages = u.modes[m].pages.map(p => Object.assign({}, p)); work[m].pages = pages; caption = u.modes[m].caption; $('caption').value = caption; select(0, true); try { await saveCurrent(); } catch(e){} }
-  Object.assign(settings, u.st); saveSettings(); syncPlaceDate(); try { dateNote(); } catch(e){}
+  Object.assign(settings, u.st); saveSettings(); syncPlaceDate(); try { dateNote(); } catch(e){} try { crUI(); } catch(e){}
   setMode(from); refreshAll(); runChecks();
   iaUndo = null; $('iaUndo').disabled = true; $('iaSwap').hidden = true; iaHasUI();
   $('iaDoneMsg').textContent = 'Importation annulée : les textes d’avant sont revenus.';
@@ -12031,7 +12216,7 @@ function mcInit(){
    Vidéos à 29,97 ou 59,94 i/s : la dernière image choisie n’est plus perdue sur les longs segments, l’image suivante n’entre jamais. */
 cutLenOf = function(a, b, C){ C = C || CUT; return Math.max(1e-3, (C.pts[b] - C.pts[a]) / 1e6 + 1 / C.fps); };
 /* --- déplacer une vignette : la vidéo ou la photo part avec tous ses réglages (type, synthé, durée, mouvement, transition, cadence) */
-const PLANF = IMGF.concat(['mtype', 'msn', 'msf', 'msy', 'itvSubs', 'mdur', 'kb', 'tr', 'kbF', 'spJoin', 'spFd', 'spFdW']); /* version 11.10 : milieu de l’écran et enchaînement suivent aussi le plan */ /* version 10.25 : le sujet à privilégier part avec sa photo */
+const PLANF = IMGF.concat(['mtype', 'msn', 'msf', 'msy', 'itvSubs', 'mdur', 'kb', 'tr', 'kbF', 'kbAB', 'kbN', 'fd', 'fm', 'spJoin', 'spFd', 'spFdW']); /* version 11.10 : milieu de l’écran et enchaînement suivent aussi le plan */ /* version 10.25 : le sujet à privilégier part avec sa photo */
 filmSwap = function(a, b){ const A = pages[a], B = pages[b]; if (!A || !B) return;
   PLANF.forEach(k => { const x = A[k], y = B[k]; if (y === undefined) delete A[k]; else A[k] = y; if (x === undefined) delete B[k]; else B[k] = x; });
   const fa = A._fps, fb = B._fps; [[A, fb], [B, fa]].forEach(([q, v]) => { try { Object.defineProperty(q, '_fps', { value:v, writable:true, configurable:true, enumerable:false }); } catch(e){} }); };
@@ -12068,7 +12253,7 @@ const row = PB.querySelector('#plRow'), menu = PB.querySelector('#plMenu');
 const plansOn = () => story() && pages.length >= 2 && !!pages[0] && !pages[0].split;
 const durTxt = t => { t = Math.max(0, t || 0); return t < 59.95 ? (Math.round(t * 10) / 10).toLocaleString('fr-FR') + ' s' : clock(t); };
 const isCut = p => { if (!isVid(p.img)) return false; const L = vidLen(p), a = p.vStart || 0, b = a + (p.vDur || 0); return a > 0.02 || (L > 0 && L - b > 0.05); };
-const planDur = i => montOn() ? mDurOf(i) : isVid(pages[i].img) ? (pages[i].vDur || 0) : filmCfg().d;
+const planDur = i => montOn() ? mDurOf(i) : isVid(pages[i].img) ? (pages[i].vDur || 0) : photoD(i);
 function plThumb(p){
   const big279 = innerWidth < 900, c = document.createElement('canvas'), Wc = big279 ? 240 : 88, Hc = big279 ? 228 : 156; /* version 279 */ c.width = Wc; c.height = Hc; const g = c.getContext('2d'); g.fillStyle = '#1d2a30'; g.fillRect(0, 0, Wc, Hc);
   let src = p.img; if (isVid(src)) src = vidSrc(src);
@@ -13320,6 +13505,153 @@ ${src.slice(0, 30000)}`;
   /* pour les tests */
   window.__nl = { prepPrompt, titlePrompt, capPrompt };
 })();
+/* ===== essai lot 2 : bilan des sous-titres narratifs et option « Un sous-titre narratif par plan », sous « Lire » ===== */
+(function nbInit(n){
+  const body = $('shBody'); if (!body || !$('narrIlWrap')){ if ((n || 0) < 200) setTimeout(() => nbInit((n || 0) + 1), 50); return; }
+  const box = document.createElement('div'); box.id = 'nb319'; box.hidden = true;
+  box.innerHTML = '<button type="button" id="nbH" aria-expanded="false" aria-controls="nbB"><i aria-hidden="true"></i><span></span><span class="nbW" hidden></span></button><div id="nbB" hidden><label id="nbPl"><input type="checkbox"><span>Un sous-titre narratif par plan<small>Le texte 1 sur le premier plan d’illustration, le texte 2 sur le deuxième… Jamais sur la couverture ni sur une interview.</small></span></label><ul id="nbL"></ul></div>';
+  body.before(box);
+  const H = box.querySelector('#nbH'), B = box.querySelector('#nbB'), Tx = H.children[1], Wn = H.children[2], lab = box.querySelector('#nbPl'), ck = lab.querySelector('input'), L = box.querySelector('#nbL');
+  H.onclick = () => { const on = H.getAttribute('aria-expanded') !== 'true'; H.setAttribute('aria-expanded', on); B.hidden = !on; };
+  ck.onchange = () => { const p = pages[0]; if (!p) return; try { if (filmRun) filmStop(); } catch(e){} if (ck.checked) p.narrPl = true; else delete p.narrPl; layersDirty = true; try { narrUI(true); } catch(e){} try { filmInfo(); } catch(e){} redraw(); scheduleSave(); sync(); };
+  const set = (e, t) => { if (e.textContent !== t) e.textContent = t; }, hid = (e, v) => { if (e.hidden !== v) e.hidden = v; }; let key = '';
+  function sync(){
+    const tool = document.querySelector('#shTools [aria-pressed="true"]'), tk = tool ? tool.dataset.tool : '', R = narrBilan(), on = !!R && (tk === 'film' || tk === 'texte' || tk === 'publier') && (R.n > 0 || R.can);
+    hid(box, !on); if (!on) return; const s = R.n > 1 ? 's' : '', no = R.n - R.ok;
+    set(Tx, !R.n ? 'Sous-titres narratifs : aucun texte saisi' : `Sous-titres narratifs : ${R.ok} affiché${R.ok > 1 ? 's' : ''} sur ${R.n}`);
+    set(Wn, no > 0 ? `${no} non affiché${no > 1 ? 's' : ''}` : ''); hid(Wn, no <= 0);
+    hid(lab, !R.can); if (ck.checked !== !!pages[0].narrPl) ck.checked = !!pages[0].narrPl;
+    const r1 = x => fmtS(Math.round(x * 10) / 10), k = JSON.stringify([R.I, R.no]); if (k === key) return; key = k; L.textContent = '';
+    R.I.forEach(x => { const li = document.createElement('li'), b = document.createElement('b'), sm = document.createElement('small'); li.className = x.ok ? '' : 'no';
+      b.textContent = x.ok ? `Texte ${x.i + 1} · ${x.k ? 'plan ' + x.k + ' · ' : ''}de ${r1(x.T.from)} à ${r1(x.T.to)}` : `Texte ${x.i + 1} · non affiché : ${x.why}`; sm.textContent = x.t; li.append(b, sm); L.append(li); });
+    if (R.no.length && R.ok < R.n){ const li = document.createElement('li'); li.className = 'pl'; li.textContent = 'Plans sans texte : ' + R.no.join(' ; ') + '.'; L.append(li); }
+  }
+  { const n0 = narrUI; narrUI = function(){ const q = n0.apply(this, arguments); try { if (narrPl() && !verbOn(pages[0])){ const P = narrPlPlan(); $('narrNote').textContent = `Un sous-titre narratif par plan : le texte 1 sur le premier plan d’illustration, le texte 2 sur le deuxième, sans décalage.${P.no.length ? ' Trop court' + (P.no.length > 1 ? 's' : '') + ' pour un texte : ' + P.no.join(' ; ') + '.' : ''}`; } } catch(e){} return q; }; }
+  const tick = () => { try { sync(); } catch(e){ try { logErr('bilan des sous-titres : ' + ((e && e.message) || e), true); } catch(_){} } };
+  tick(); setInterval(tick, 400); window.__nb = { bilan:() => narrBilan(), sync };
+})(0);
+iaModeUI(); addEventListener('ia-open', () => setTimeout(iaModeUI, 0)); addEventListener('resize', () => setTimeout(iaModeUI, 50)); setInterval(() => { if (!$('iaBox').hidden) iaModeUI(); }, 700);
+
+/* ===== essai parité To Go 319 : réglages par photo et « Lire ce plan » sans Montage, dans la carte « Photo n » ===== */
+(function phInit(n){
+  const one = $('filmOne'), cadP = $('shP-cadrer'); if (!one || !cadP || !$('winWrap')){ if ((n || 0) < 200) setTimeout(() => phInit((n || 0) + 1), 50); return; }
+  const set = (e, t) => { if (e.textContent !== t) e.textContent = t; }, hid = (e, v) => { if (e.hidden !== v) e.hidden = v; };
+  const X = (id, g, c) => { const e = document.createElement(g); e.id = id; if (c) e.className = c; e.hidden = true; return e; };
+  const dW = X('rpDW', 'label', 'f'), d0 = X('rpDur0', 'div', 'actions'), mW = X('rpMW', 'label', 'f'), msg = X('rpMsg', 'p', 'note'), dX = X('rpFix', 'div', 'actions'), pl = X('rpPlay', 'div', 'actions'), cad = X('rpCad', 'div', 'actions'), dur = X('rpDur', 'p', 'note');
+  /* durées de ce plan (film photo sans Montage) */
+  const rg = (w, t, a, z) => { w.innerHTML = `<span class="row">${t} <span class="count"></span></span><input type="range" min="${a}" max="${z}" step="0.5">`; return [w.querySelector('input'), w.querySelector('.count')]; };
+  const [iD, cD] = rg(dW, 'Durée d’affichage de cette photo', 3, 12), [iM, cM] = rg(mW, 'Durée du mouvement', 1, 12);
+  const chg = fn => { const p = pages[filmCur()]; if (!p) return; RESTP = p; if (filmRun) filmStop(); fn(p); redraw(); rpSync(); scheduleSave(); };
+  iD.oninput = () => { const v = parseFloat(iD.value); chg(p => { p.fd = v; }); }; iM.oninput = () => { const v = parseFloat(iM.value); chg(p => { p.fm = v; }); };
+  const bt = (w, t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'small'; b.textContent = t; b.onclick = fn; w.append(b); return b; };
+  const bD = bt(d0, 'Revenir à la durée commune', () => chg(p => { delete p.fd; })), bM = bt(d0, 'Durée du mouvement automatique', () => chg(p => { delete p.fm; })),
+    bZ = bt(dX, 'Même zoom aux deux bouts', () => chg(p => { const s = abSet(p); if (s && s.b) p.kbAB = Object.assign({}, p.kbAB, { [p.kb]:{ a:s.a, b:Object.assign({}, s.b, { zoom:s.a.zoom }) } }); })), bN = bt(dX, 'Suivre le sens choisi, à zoom constant', () => { mvPick(pages[filmCur()], pages[filmCur()].kb); rpSync(); scheduleSave(); });
+  const bP = bt(pl, '▶ Lire ce plan', () => phPlay(filmCur())); bP.classList.add('primary');
+  { const o = document.createElement('option'); o.value = 'ab'; o.textContent = 'Du départ à l’arrivée'; $('filmMv').append(o); }
+  /* départ et arrivée : l’onglet Cadrer existant, avec le choix du cadrage réglé */
+  const abBar = document.createElement('div'); abBar.id = 'abBar'; abBar.hidden = true; const abT = document.createElement('p'); abBar.append(abT);
+  const goAB = e => { const p = pages[filmK()]; if (!p) return; try { filmStop(); stopPlay(); } catch(_){} AB_END = e ? { p, e } : null; RESTP = p;
+    const b = document.querySelector('#shTools [data-tool="cadrer"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); fillEditor(); redraw(); rpSync(); };
+  const abReset = () => { const p = pages[filmK()]; if (!p) return; if (filmRun) filmStop(); if (p.kbAB){ const n = Object.assign({}, p.kbAB); delete n[p.kb || 'auto']; if (Object.keys(n).length) p.kbAB = n; else delete p.kbAB; } delete p.fm; AB_END = null; RESTP = p; fillEditor(); redraw(); rpSync(); scheduleSave(); };
+  const b0 = bt(abBar, 'Départ', () => goAB('a')), bB = bt(abBar, 'Arrivée', () => goAB('b')), bC = bt(abBar, 'Recadrage de base', () => goAB(null)), bL = bt(abBar, '▶ Lire ce plan', () => phPlay(filmK()));
+  { const c = $('shP-cadrer'); if (c){ let x = $('winWrap'); while (x && x.parentNode !== c) x = x.parentNode; (x || c.firstChild).before(abBar); } }
+  const abSeen = new WeakMap();
+  function abKeep(){ /* photo remplacée : les cadrages choisis pour l’ancienne ne valent plus */
+    pages.forEach(p => { if (!p || !p.kbAB) return; const m = p.blob || p.url; if (!abSeen.has(p.kbAB)) abSeen.set(p.kbAB, m); else if (m && abSeen.get(p.kbAB) !== m){ delete p.kbAB; toast('Photo remplacée : le départ et l’arrivée du mouvement sont à choisir de nouveau.'); } }); }
+  function abUI(){
+    const p = story() && !montOn() ? pages[filmK()] : null, el = !!p && abOk(p) && (pages.length > 1 || soloOn()), cus = el && (p.kb === 'ab' || !!abSet(p)); if (AB_END && AB_END.p !== p) AB_END = null;
+    const cb = document.querySelector('#shTools [data-tool="cadrer"]'), op = !!cb && cb.getAttribute('aria-pressed') === 'true';
+    if (AB_END && !op){ AB_END = null; if (!filmRun){ fillEditor(); redraw(); } }
+    const on = el && (cus || !!AB_END); hid(abBar, !on); if (!on) return; const e = AB_END ? AB_END.e : '', g = abGet(p, filmK());
+    [[b0, 'a'], [bB, 'b'], [bC, '']].forEach(([b, v]) => { const s = String(e === v); if (b.getAttribute('aria-pressed') !== s) b.setAttribute('aria-pressed', s); });
+    set(abT, `Plan ${filmK() + 1}, ${$('filmMv').querySelector(`[value="${p.kb || 'auto'}"]`).textContent.toLowerCase()} : ` + (e === 'a' ? 'vous réglez le départ.' : e === 'b' ? 'vous réglez l’arrivée.' : 'recadrage de base. Il ne change pas le départ ni l’arrivée choisis.') + (g.nob && e !== 'b' ? ' L’arrivée reste à choisir.' : '') + (PAN[p.kb] && abSet(p) && Math.abs(panVu(p, g).z - 1) > 0.005 ? ' Zooms différents : déplacement et zoom combinés.' : '')); set(bL, plTxt(filmK()));
+  }
+  const plTxt = k => { const on = filmRun && (filmPlanK === k || soloOn()); return on ? (filmPlanDone ? '▶ Relire ce plan' : filmHeld ? '▶ Reprendre' : soloOn() ? '■ Arrêter' : '❚❚ Pause') : '▶ Lire ce plan'; };
+  function durUI(k, p, v, mo, n){
+    const ph = !mo && !v && !!p.img && !p.split, two = ph && n > 1, one1 = ph && n === 1 && soloOn(), ab = p.kb === 'ab', mvOn = ab || (abOk(p) && !!abSet(p)) || (kbAmt() > 0 && p.kb !== 'none'), D = one1 ? soloDur() : photoD(k);
+    hid(dW, !two); hid(mW, !((two || one1) && mvOn)); const pv = (two || one1) && mvOn && PAN[p.kb] && abOk(p) ? (c => ({ cus:c, old:!c && !panNew(p), v:panVu(p, c ? abGet(p, k) : panNew(p) ? panAB(p, D) : kbEnds(p, k, D)) }))(!!abSet(p)) : null, zd = !!pv && Math.abs(pv.v.z - 1) > 0.005, odd = !!pv && pv.old && (zd || pv.v.d < 0);
+    hid(bZ, !(pv && pv.cus && zd)); hid(bN, !odd); hid(d0, !((two && p.fd) || (!mW.hidden && p.fm))); hid(dX, bZ.hidden && bN.hidden); hid(bD, !(two && p.fd)); hid(bM, mW.hidden || !p.fm);
+    hid(pl, !(two || one1)); hid(msg, !((two || one1) && mvOn)); set(bP, plTxt(k)); if (pl.hidden) return;
+    if (document.activeElement !== iD || !p.fd) iD.value = D; set(cD, fmtS(D) + (p.fd ? '' : ' (durée commune)'));
+    if (mW.hidden) return;
+    const M = mvPlan(p, k, D) || { st:0, len:D, auto:true, end:D - phOut(k), fi:phIn(k), cus:false, ab:null }, nx = M.end < D, g = M.cus && abGet(p, k);
+    if (document.activeElement !== iM || !p.fm) iM.value = M.len; set(cM, fmtS(M.len) + (M.auto ? (M.cus ? ' (automatique)' : ' (toute la photo)') : ''));
+    const z = M.st + M.len, r1 = x => fmtS(Math.round(x * 10) / 10), F = r1(M.end), W0 = []; let t = '';
+    if (ab && !abOk(p)) W0.push('Ce mouvement demande une photo en « Plein cadre » (onglet Cadrer). La photo reste fixe.');
+    else if (g && g.nob) W0.push('Choisissez l’arrivée : sans elle, la photo reste fixe sur le départ.');
+    else if (M.len > D + 1e-6) W0.push(`Le mouvement (${fmtS(M.len)}) dépasse la durée du plan (${fmtS(D)}) : il sera coupé avant la fin.`);
+    else {
+      const best = Math.floor((M.end - M.fi - 1.2) * 2 + 1e-6) / 2, tip = M.cus && best >= 1 ? ` Avec ${fmtS(best)} de mouvement ou moins, les deux cadrages sont nets.` : '';
+      if (nx && M.end < z - 1e-6 && (M.cus || p.fm)) W0.push(`L’arrivée (${r1(z)}) tombe pendant le ${phNom(k)}, qui commence à ${F}.` + tip);
+      else if (M.cus && M.st < M.fi - 1e-6) W0.push(`Le mouvement part à ${r1(M.st)}, avant la fin du fondu d’entrée (${r1(M.fi)}) : le départ exact est en partie masqué.` + tip);
+      if (M.cus){ const a = cropOf(Object.assign({}, p, g.a)), b = cropOf(Object.assign({}, p, g.b)), x = b.sx + b.sw / 2 - a.sx - a.sw / 2, y = b.sy + b.sh / 2 - a.sy - a.sh / 2, s = b.sw - a.sw, e = a.sw * 0.01;
+        if ((p.kb === 'lr' && x < -e) || (p.kb === 'rl' && x > e) || (p.kb === 'tb' && y < -e) || (p.kb === 'bt' && y > e) || (p.kb === 'in' && s > e) || (p.kb === 'out' && s < -e)) W0.push('Vos cadrages vont dans le sens contraire de l’effet affiché : ce sont vos cadrages qui sont suivis.'); }
+      if (pv){ const nom = $('filmMv').querySelector(`[value="${p.kb}"]`).textContent, zt = x => '×' + x.toFixed(2).replace('.', ',');
+        if (odd) W0.push(`Réglage d’un ancien brouillon, laissé tel quel : « ${nom} » est joué ici ${zd ? 'comme un zoom' : 'dans l’autre sens'}, faute de place autour du sujet repéré.`);
+        else if (pv.cus && zd) W0.push(`Ce plan combine déplacement et zoom : départ ${zt(g.a.zoom)}, arrivée ${zt(g.b.zoom)}.`);
+        if (!odd && Math.abs(pv.v.d) < 0.04) W0.push(pv.cus ? 'Pas assez de marge : le cadre ne se déplace presque pas. Écartez les deux cadrages, ou augmentez le zoom de la même façon aux deux bouts.' : 'Pas assez de marge : le déplacement est à peine visible. Augmentez « Effet Ken Burns » dans « Rythme et transitions », ou choisissez le départ et l’arrivée.'); }
+      if (!W0.length) t = M.cus ? `Départ fixe jusqu’à ${r1(M.st)}, arrivée à ${r1(z)}, puis image fixe${nx ? ` pendant ${r1(M.end - z)} avant le ${phNom(k)} (${F})` : ' jusqu’à la fin'}.`
+        : p.fm ? `Image fixe à partir de ${r1(z)}${nx ? `, soit ${r1(M.end - z)} avant le ${phNom(k)} (${F})` : ''}.` : nx ? `Le mouvement dure toute la photo. Le ${phNom(k)} commence à ${F}.` : 'Le mouvement dure toute la photo.'; }
+    const w = W0.length > 0; if (w) t = W0.join(' ');
+    set(msg, t); if (msg.classList.contains('rpW') !== w) msg.classList.toggle('rpW', w);
+  }
+
+  let cadSig = '';
+  function cadUI(p){ const on = !!p && story() && !montOn() && !!p.img && !isVid(p.img) && !p.split && (pages.length > 1 || soloOn()); hid(cad, !on); if (!on){ cadSig = ''; return; }
+    const ok = abOk(p), c = ok && !!abSet(p), s = [ok, c].join(); if (s === cadSig) return; cadSig = s; cad.textContent = ''; bt(cad, 'Recadrer cette photo', () => goAB(null)); if (ok){ bt(cad, c ? 'Modifier le départ et l’arrivée' : 'Choisir le départ et l’arrivée', () => goAB('a')); if (c) bt(cad, 'Revenir à l’effet d’origine', abReset); } }
+  /* place : lecture et mouvement d’abord, puis les durées, le sujet et la transition */
+  { const mv = $('filmMv').closest('label'); $('filmOneTitle').after(pl); mv.after(msg, dX, cad, dW, mW, d0, dur); }
+  function rpSync(){
+    const st = story(), mo = montOn(), k = filmCur(), p = k >= 0 ? pages[k] : null, o = $('filmMv').querySelector('[value=ab]'), q = p, no = !st || mo, d = no && !(q && q.kb === 'ab'); if (o.disabled !== d){ o.disabled = d; o.hidden = d; }
+    if (!p || !st || mo){ [pl, msg, dX, cad, dW, mW, d0, dur].forEach(e => hid(e, true)); return; }
+    const v = isVid(p.img), n = pages.length; durUI(k, p, v, mo, n); cadUI(p);
+    const wr = $('kbFWrap'); if (!wr.hidden && (p.kb === 'ab' || !!abSet(p) || panNew(p) || p.kb === 'none')) wr.hidden = true; else if (wr.hidden && kbAmt() && p.img && !v && !(p.kb === 'ab' || !!abSet(p) || panNew(p) || p.kb === 'none')) kbFUI(p);
+    const two = n > 1 && !v && !!p.img && !p.split; hid(dur, !two); if (two){ const c = pages.filter(z => +z.fd).length; set(dur, `Film : ${fmtS(Math.round(filmLen(n) * 10) / 10)}.` + (c ? ` ${c} photo${c > 1 ? 's' : ''} avec une durée propre ; les autres : ${fmtS(filmCfg().d)}.` : ' Toutes les photos ont la durée commune.')); }
+  }
+  { const f0 = filmOneUI; filmOneUI = function(){ const z = f0.apply(this, arguments); try { rpSync(); } catch(e){} return z; }; }
+  { const f1 = filmStop; filmStop = function(){ const z = f1.apply(this, arguments); try { rpSync(); abUI(); } catch(e){} return z; }; }
+  const tick = () => { try { abKeep(); rpSync(); abUI(); if (filmRun && filmPlanDone && !montOn()) set($('pvTime'), phClock(FILMT)); } catch(e){ try { logErr('réglages par photo : ' + ((e && e.message) || e), true); } catch(_){} } };
+  tick(); setInterval(tick, 400); $('filmMv').addEventListener('change', () => setTimeout(tick, 0));
+  window.__ph = { sync:rpSync };
+})(0);
+
+/* ===== essai parité To Go 319 : Publier, trois actions séparées ; les commandes existantes, rangées autrement ===== */
+(function pbInit(n){
+  const pane = $('shP-publier'), cap = $('hCap') && $('hCap').closest('.ax'), fil = $('btnAll') && $('btnAll').closest('.ax'), chk = $('hCheck') && $('hCheck').closest('section');
+  if (!pane || !cap || !fil || !chk){ if ((n || 0) < 200) setTimeout(() => pbInit((n || 0) + 1), 100); return; }
+  const card = (id, h) => { const d = document.createElement('div'); d.id = id; d.className = 'pbC'; const t = document.createElement('h3'); t.textContent = h; d.append(t); return d; }, note = t => { const p = document.createElement('p'); p.className = 'pbN'; p.textContent = t; return p; };
+  const c1 = card('pb1', 'Le film'), dl = document.createElement('button'), n1 = note(''); dl.type = 'button'; dl.id = 'pbDl'; dl.className = 'primary'; c1.append(dl, n1);
+  const c2 = card('pbCap', 'La légende'), c3 = card('pbSig', 'Réglage : signature Pro');
+  pane.append(c1, c2, c3); chk.id = chk.id || ''; const w4 = document.createElement('div'); w4.id = 'pbChk'; pane.append(w4); w4.append(chk); const w5 = document.createElement('div'); w5.id = 'pbFil'; pane.append(w5); w5.append(fil);
+  c2.append(note('Le texte à coller sous le post. Il n’est pas dans la vidéo.'), cap); const al = $('btnAltCopy').parentElement, cr = document.createElement('div'); cr.className = 'actions'; cr.append($('btnCapCopy')); cap.before(cr);
+  const sL = document.createElement('label'); sL.className = 'check'; sL.innerHTML = '<input id="pbSigOn" type="checkbox"> <span>Signature animée •1 en fin de vidéo</span>';
+  const sN = note(''); sN.classList.add('st'); const sA = document.createElement('div'); sA.className = 'actions'; const mkB = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'small'; b.textContent = t; b.onclick = fn; sA.append(b); return b; };
+  const bSee = mkB('▶ Voir la signature', () => $('sigSee').click()); mkB('Modifier ses lignes', () => { const g = $('shGear'); if (g) g.click(); setTimeout(() => { const h = $('sigBox').closest('.ax'), t = h && h.querySelector('.axH'); if (t && t.getAttribute('aria-expanded') !== 'true') t.click(); if (h) h.scrollIntoView({ block:'start' }); }, 250); });
+  const ck = sL.querySelector('input'); ck.onchange = () => { const e = $('sigOn'); if (e.checked !== ck.checked) e.click(); try { filmInfo(); } catch(e2){} sync(); };
+  c3.append(note('À choisir avant de télécharger : elle fait partie de la vidéo. Ce choix ne télécharge rien.'), sL, sN, sA);
+  const nF = note(''); nF.hidden = true; pane.classList.add('pb320');
+  const lab = (e, t) => { const q = e.querySelector('.axL'); if (q && q.textContent !== t) q.textContent = t; }; lab(fil, 'Autres fichiers'); lab(cap, 'Texte et description des images'); { const h = pane.querySelector('.shHead'); if (h) h.after(c1, c2, c3); } $('btnAll').closest('.actions').after(nF);
+  /* ce que montrera la fin du fichier */
+  const fin = d => { const c = crCfg(), so = sigOn(); return c.on ? 'page de fin avec les noms' + (so ? ', puis signature •1' : ', sans signature') : c.uiOn && !so ? 'aucune (la page de fin vient à partir de 30 s)' : so ? (sigFits(d) ? 'signature •1' + (c.uiOn ? ' seule (la page de fin vient à partir de 30 s)' : '') : 'aucune, sujet de moins de 15 s') : 'aucune'; };
+  let act = null; dl.onclick = () => { if (act) act.click(); };
+  const set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+  function sync(){
+    let t = '', d = 0, no = ''; act = null; const p = pages[0], e = !!p && !!p.img;
+    if (vb()){ act = $('btnVbFilm'); t = 'Télécharger le film'; d = vbFilmLen(); if (filmCount() < 2) no = 'Ajoutez au moins une autre page pour enchaîner les verbatims.'; }
+    else if (story() && p){ const n = pages.length;
+      if (montOn() && n >= 2){ act = $('filmSave'); t = 'Télécharger le film'; d = montTimes().total; }
+      else if (soloOn()){ act = $('filmSave'); t = 'Télécharger le film'; d = soloDur() + (crCfg().on ? crCfg().dur - filmCfg().f : 0); }
+      else if (curVid() || (isSplit(p) && $('btnOne').textContent === 'Télécharger la vidéo')){ act = $('btnOne'); t = 'Télécharger la vidéo'; d = p.vDur || 0; }
+      else if (n >= 2 && !isSplit(p)){ act = $('filmSave'); t = 'Télécharger le film'; d = filmLen(n); if (filmVideoPage()) no = 'Le film contient une vidéo : cochez « Montage » dans Film.'; } }
+    const on = !!act; c1.hidden = !on; c3.hidden = !on; $('btnVbFilm').classList.toggle('pbH', on); $('btnAll').classList.toggle('pbH', on && story()); pane.classList.toggle('film', on); lab(fil, on ? 'Autres fichiers' : 'Fichiers'); { const one = on && story() && act !== $('btnOne'); if (nF.hidden === one) nF.hidden = !one; if (one) set(nF, isVid(p.img) ? '« Télécharger la vidéo » donne le plan 1 seul, sans le reste du film.' : '« Télécharger l’image » donne la photo de couverture seule, avec le titre.'); } if (!on) return;
+    set(dl, t); const off = !!no || !!act.disabled; if (dl.disabled !== off) dl.disabled = off;
+    set(n1, no || `Fichier MP4${d ? ' de ' + fmtS(Math.round(d * 10) / 10) : ''}. Fin : ${fin(d)}.`);
+    if (ck.checked !== sigOn()) ck.checked = sigOn(); set(sN, `Pour ce fichier : ${fin(d)}.`); set(bSee, $('sigSee').textContent);
+  }
+  sync(); setInterval(() => { if (!pane.hidden) try { sync(); } catch(e){} }, 400); pane.addEventListener('click', () => setTimeout(() => { try { sync(); } catch(e){} }, 0));
+  document.addEventListener('click', () => setTimeout(() => { try { if (!pane.hidden) sync(); } catch(e){} }, 60));
+})(0);
+
 })();
 </script>
 <script>
@@ -13902,6 +14234,7 @@ ${src.slice(0, 30000)}`;
     /* version 9.27 : en montage, la section devient « Vignettes du montage » et s’ouvre d’elle-même */
     const mo = !!($('montOn') && $('montOn').checked && $('montBox') && !$('montBox').hidden);
     { const e = sPm.el.querySelector('.axL'), tt = mo ? 'Vignettes du montage' : 'Photos et mouvements'; if (e && e.textContent !== tt) e.textContent = tt; }
+    { const ph = !mo && k >= 2 && $('montBox') && !$('montBox').hidden; if (ph && sRy.el.previousElementSibling !== sPm.el) sRy.el.before(sPm.el); else if (!ph && sPm.el.previousElementSibling !== sRy.el) sRy.el.after(sPm.el); if (ph && !sPm.ph318){ sPm.ph318 = true; const h = sPm.el.querySelector('.axH'); if (h && h.getAttribute('aria-expanded') !== 'true') h.click(); } else if (!ph) sPm.ph318 = false; } /* essai parité : sans Montage, les photos d’abord */
     if (mo !== syncFilm.mo){ syncFilm.mo = mo; if (mo && sPm.head.getAttribute('aria-expanded') !== 'true') sPm.head.click(); }
     { const st = $('filmStrip'), top = $('filmTop'); /* version 10.51 */
       if (st && quick && stripHome.parentNode){
@@ -15750,4 +16083,50 @@ body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); go();
 })();
 </script>
+<style>
+/* essai parité : bilan des sous-titres narratifs, juste sous « Lire » */
+#nb319{flex:0 0 auto;background:#063F52;color:#fff}#nb319[hidden],#nb319 #nbB[hidden],#nb319 [hidden]{display:none!important}
+#nb319 #nbH{display:flex!important;align-items:center;gap:8px;width:100%;min-height:40px!important;margin:0!important;padding:6px 14px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#fff!important;font-size:14px;font-weight:700;text-align:left;justify-content:flex-start!important;white-space:normal;line-height:1.25}
+#nbH i{flex:0 0 auto;width:8px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px 0 2px}#nbH[aria-expanded="true"] i{transform:rotate(45deg)}
+#nbH .nbW{flex:0 0 auto;background:#FFC300;color:#1A1A1A;border-radius:999px;padding:3px 9px;font-size:13px;white-space:nowrap;margin-left:auto}
+#shDrawer #nb319 #nbH .nbW{color:#1A1A1A!important;-webkit-text-fill-color:#1A1A1A!important}#shDrawer #nb319 #nbL li.no,#shDrawer #nb319 #nbL li.no *{color:#4A2600!important}
+body.typing #nb319{display:none!important}
+#nbB{padding:2px 14px 12px;max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch;display:grid;gap:8px}
+#nb319 #nbB label{display:flex!important;gap:10px;align-items:flex-start;color:#fff!important;font-size:15px;font-weight:700;margin:0}#nb319 #nbB label input{width:22px;height:22px;flex:0 0 auto;margin:0;accent-color:#FFC300}#nb319 #nbB label small{display:block;font-weight:400;font-size:13px;color:#fff!important;opacity:1}
+#nbL{list-style:none;margin:0;padding:0;display:grid;gap:6px}#nbL li{background:#0A5468;border-radius:10px;padding:7px 10px;font-size:14px;line-height:1.3;color:#fff}#nbL li b{color:#fff}#nbL li small{display:block;font-size:13px;color:#fff}#nbL li.pl{background:none;padding:2px 2px 0}#nbL li.no{background:#FFF0D2;color:#4A2600}#nbL li.no b,#nbL li.no small{color:#4A2600}
+</style>
+<style>
+/* essai parité : Import IA */
+#shDrawer #iaList li.okline,#iaList li.okline{color:#0A4F33!important;background:#E3F4EA;border-radius:10px;padding:8px 12px}
+#shDrawer #iaDone .note.good,#iaDone .note.good{color:#0A4F33!important;background:#E3F4EA;border-radius:10px;padding:8px 12px}
+#shDrawer #shP-publier .issues li.okline{color:#0A4F33!important}
+#iaPlan{display:grid;gap:10px;margin:0}#iaPlan p{margin:0}
+#iaPlan .iaMd,#iaMdNote{border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.35;margin:0}
+#iaPlan .iaMd.r,#iaMdNote.r{background:#FFF0D2;color:#4A2600!important}#iaPlan .iaMd.k,#iaMdNote.k{background:#DFF1F6;color:#0B3F4D!important}#iaPlan .iaMd b{color:inherit!important}
+#iaPlan .iaFm{border:1.5px solid #007A97;border-radius:12px;background:#fff;overflow:hidden}
+#shDrawer #iaPlan .iaFh{display:block;background:#063F52;color:#fff!important;padding:8px 12px;font-size:15px}
+#iaPlan ul{list-style:none;margin:0;padding:4px 12px}#iaPlan li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #D5E3E8;font-size:14px;line-height:1.3;color:#12352F}#iaPlan li:first-child{border-top:0}#iaPlan li span{color:#12352F!important;min-width:0}
+#iaPlan em{flex:0 0 auto;font-style:normal;font-weight:700;font-size:13px;border-radius:999px;padding:3px 10px}#iaPlan em.rep{background:#FFD9A0;color:#4A2600}#iaPlan em.new{background:#CDEBD8;color:#0A4F33}#iaPlan em.keep{background:#DFF1F6;color:#0B3F4D}#iaPlan em.same{background:#E8ECEE;color:#33454C}
+</style>
+<style>
+/* essai parité : réglages par photo, sans Montage */
+#rpPlay[hidden],#rpMsg[hidden],#rpFix[hidden],#rpCad[hidden],#rpDW[hidden],#rpMW[hidden],#rpDur0[hidden],#rpDur[hidden],#abBar[hidden]{display:none!important}
+#shDrawer #filmOne #rpPlay button{min-height:48px;font-size:16px}#rpMsg{margin:0}
+#rpMsg.rpW{background:#FFF0D2;color:#4A2600!important;border-radius:10px;padding:9px 12px;font-weight:700}
+#rpAB button[aria-pressed="true"],#abBar button[aria-pressed="true"]{background:#FFC300!important;color:#1A1A1A!important;-webkit-text-fill-color:#1A1A1A!important}
+#abBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:2px solid #FFC300;border-radius:12px;background:#F1FAFB;padding:10px;margin:0 0 10px}#abBar p{flex:1 0 100%;margin:0;color:#12352F!important;font-size:14px;font-weight:600}
+</style>
+<style>
+/* essai parité : Publier */
+#shP-publier:not([hidden]).pb320{display:flex!important;flex-direction:column;align-items:stretch}
+#shP-publier.pb320>*{order:50;flex:0 0 auto}#shP-publier.pb320>.shHead{order:1}#shP-publier.pb320>#stBar277{order:2}#shP-publier.pb320>#pb1{order:3}#shP-publier.pb320>#pbCap{order:4}#shP-publier.pb320>#pbSig{order:5}#shP-publier.pb320>#pbChk{order:6}#shP-publier.pb320>#pbFil{order:7}
+#shP-publier.pb320:not(.film)>#pbFil{order:3}
+.pbC{border:1.5px solid #007A97;border-radius:14px;background:#F1FAFB;padding:12px;margin:0 0 14px;display:grid;gap:10px}.pbC[hidden]{display:none!important}
+#shDrawer .pbC h3{margin:0;font-size:17px;color:#12352F!important}#shDrawer .pbC .pbN{margin:0;font-size:14px;line-height:1.35;color:#12352F!important}#shDrawer .pbC .pbN button{display:inline;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;color:#0B5D70!important;font:inherit;font-weight:700;text-decoration:underline}
+#pb1 #pbDl,#pbCap #btnCapCopy{width:100%;min-height:52px;font-size:17px;justify-content:center}
+#pbCap .ax,#pbCap section.card{margin:0!important}#pbSig label.check{margin:0;display:flex;gap:10px;align-items:center;font-weight:700;color:#12352F!important}#pbSig .actions{margin:0}#shDrawer .pbC .pbN.st{background:#DFF1F6;border-radius:10px;padding:9px 12px;color:#0B3F4D!important}
+.pbC [hidden],#pbFil [hidden]{display:none!important}
+
+.pbH{display:none!important}
+</style>
 </body></html>
