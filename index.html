@@ -1104,8 +1104,8 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
             <label class="check"><input id="spOn" type="checkbox"> <strong style="font-size:16px">Écran partagé</strong></label>
             <div id="spFields" style="display:grid;gap:10px">
               <p class="note">Deux images l’une au-dessus de l’autre, séparées au milieu par une ligne jaune, une trame numérique ou un fondu léger. Touchez une moitié de l’aperçu pour la recadrer : glisser dans tous les sens, zoom à deux doigts. Pour monter ou descendre la ligne, faites glisser sa poignée dans l’aperçu ou utilisez le curseur ci-dessous.</p>
-              <div class="spRow" id="spTop"><canvas width="176" height="156"></canvas><div><small>Haut</small><b></b><div class="actions"><span class="btn file small">Remplacer<input type="file" accept="image/*,video/*" multiple aria-label="Image, photos ou vidéo du haut"></span><button type="button" class="small spCrop">Recadrer</button></div></div><div class="actions spMore"><span class="btn file small">Ajouter des photos<input class="spAdd" type="file" accept="image/*" multiple aria-label="Ajouter des photos au diaporama du haut"></span><button type="button" class="small spDel">Retirer la photo choisie</button></div><div class="spStrip"></div></div>
-              <div class="spRow" id="spBot"><canvas width="176" height="156"></canvas><div><small>Bas</small><b></b><div class="actions"><span class="btn file small">Remplacer<input type="file" accept="image/*,video/*" multiple aria-label="Image, photos ou vidéo du bas"></span><button type="button" class="small spCrop">Recadrer</button></div></div><div class="actions spMore"><span class="btn file small">Ajouter des photos<input class="spAdd" type="file" accept="image/*" multiple aria-label="Ajouter des photos au diaporama du bas"></span><button type="button" class="small spDel">Retirer la photo choisie</button></div><div class="spStrip"></div></div>
+              <div class="spRow" id="spTop"><canvas width="176" height="156"></canvas><div><small>Haut</small><b></b><div class="actions"><span class="btn file small">Remplacer<input type="file" accept="image/*,video/*" multiple aria-label="Image, photos ou vidéo du haut"></span><button type="button" class="small spCrop">Recadrer</button><button type="button" class="small spCut" hidden>✂ Découper</button></div></div><div class="actions spMore"><span class="btn file small">Ajouter des photos<input class="spAdd" type="file" accept="image/*" multiple aria-label="Ajouter des photos au diaporama du haut"></span><button type="button" class="small spDel">Retirer la photo choisie</button></div><div class="spStrip"></div></div>
+              <div class="spRow" id="spBot"><canvas width="176" height="156"></canvas><div><small>Bas</small><b></b><div class="actions"><span class="btn file small">Remplacer<input type="file" accept="image/*,video/*" multiple aria-label="Image, photos ou vidéo du bas"></span><button type="button" class="small spCrop">Recadrer</button><button type="button" class="small spCut" hidden>✂ Découper</button></div></div><div class="actions spMore"><span class="btn file small">Ajouter des photos<input class="spAdd" type="file" accept="image/*" multiple aria-label="Ajouter des photos au diaporama du bas"></span><button type="button" class="small spDel">Retirer la photo choisie</button></div><div class="spStrip"></div></div>
               <div class="actions"><button id="spSwap" class="small" type="button">⇅ Inverser le haut et le bas</button></div>
               <label class="f"><span class="row">Position de la ligne <span class="count" id="cSpR"></span></span><input id="spR" type="range" min="30" max="70" step="1" value="50"></label>
               <div class="actions"><button id="spR0" class="small" type="button">Remettre la ligne au milieu</button></div>
@@ -1360,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.28</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.29</p>
     </div>
   </div>
 </div>
@@ -3452,7 +3452,7 @@ function seekTo(v, t){
     v.addEventListener('seeked', done); v.currentTime = t; setTimeout(done, 2000);
   });
 }
-function vDefaults(el){ const d = isVid(el) && isFinite(el.duration) ? el.duration : 0; return { media:isVid(el) ? 'video' : 'image', vStart:0, vDur:isVid(el) ? Math.max(1, Math.min(MAXV, d || 15)) : 15, vSound:true }; }
+function vDefaults(el){ const d = isVid(el) && isFinite(el.duration) ? el.duration : 0; return { media:isVid(el) ? 'video' : 'image', vStart:0, vDur:isVid(el) ? Math.max(1, Math.min(MAXV, d || 15)) : 15, vCut:undefined, vSound:true }; }
 function vOf(x){ return { media:isVid(x.img) ? 'video' : 'image', vStart:x.vStart || 0, vDur:x.vDur || vDefaults(x.img).vDur, vSound:x.vSound !== false, mid:x.mid }; }
 function newMid(){ return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 const BIG_VID = 100e6;
@@ -3754,7 +3754,7 @@ function drawWin(ctx, p){
   const c = cropFor(p); (p.blurs || []).forEach(q => blurRect(ctx, p, c, q));
 }
 function blankSub(){ return { img:null, blob:null, url:null, cx:.5, cy:.5, zoom:1, blurs:[], lock:false, media:'image', vStart:0, vDur:15, vSound:true, win:false, extra:[], cur:0 }; }
-const SUBF = ['img', 'url', 'blob', 'cx', 'cy', 'zoom', 'blurs', 'lock', 'media', 'mid', 'vStart', 'vDur', 'vSound', 'win', 'rs', 'rsSrc', 'extra', 'cur', 'kb', 'tr'];
+const SUBF = ['img', 'url', 'blob', 'cx', 'cy', 'zoom', 'blurs', 'lock', 'media', 'mid', 'vStart', 'vDur', 'vCut', 'vSound', 'win', 'rs', 'rsSrc', 'extra', 'cur', 'kb', 'tr'];
 /* diaporama : la photo de la moitié puis les photos ajoutées, réparties sur la durée de la vidéo */
 function slidesOf(o){ return o && o.img && !isVid(o.img) ? [o].concat(o.extra || []) : o ? [o] : []; }
 function curSlide(o){ const S = slidesOf(o); return S[Math.max(0, Math.min(S.length - 1, o.cur || 0))] || o; }
@@ -3860,7 +3860,7 @@ function withH(fn){ if (!splitEd()) return fn(); const h0 = H; H = hOf(half); tr
 function drawPhoto(ctx, p){ if (p && ((p.split && story()) || planSp(p))) drawSplit(ctx, p); else drawPhoto1(ctx, p); if (PDC_EDIT && pdcEd && p === pdcEd.p && !filmRun) pdcEditDraw(ctx, p); } /* version 11.19 */
 /* version 10.86 : écran partagé, la vidéo d’illustration repart au début tant que la vidéo principale (l’interview) dure, avec un fondu de 0,5 s à la reprise (jamais d’image noire) */
 const LOOP_FADE = 0.5; let SUBLOOP = null;
-function loopLen(s){ const d = s && s.img && isFinite(s.img.duration) ? s.img.duration : 0; return d > 0 ? Math.max(0.5, d - (s.vStart || 0)) : 1e9; }
+function loopLen(s){ const d = s && s.img && isFinite(s.img.duration) ? s.img.duration : 0; return d > 0 ? Math.max(0.5, s.vCut ? Math.min(s.vDur || 1e9, d - (s.vStart || 0)) : d - (s.vStart || 0)) : 1e9; } /* version 11.29 : passage choisi dans Découper (vCut) */
 function subLoopOf(s, tt){ const L = loopLen(s), x = Math.max(0, tt || 0), c = L < 1e8 ? Math.floor(x / L) : 0; return { key:s, c, u:x - c * L }; }
 function loopLocal(s, tt, fs, dur){ const L = loopLen(s); let x = Math.max(0, Math.min(dur - 1 / fs, tt)); if (L < 1e8){ x = x % L; x = Math.min(x, L - 1 / fs); } return x; }
 function drawHalfLoop(ctx, q, hh, LP){
@@ -3881,8 +3881,8 @@ function drawHalfLoop(ctx, q, hh, LP){
    Chaque zone garde sa dernière image valide tant que l’image suivante n’est pas prête : jamais d’image vide.
    Sans plan ajouté, une vignette partagée garde exactement le fonctionnement précédent (anciens brouillons). */
 const SPQ_MAX = 6, SPQ_CUT = 0.02, SPQ_PRE = 1.2;
-const CLIPF = ['img', 'url', 'blob', 'mid', 'media', 'cx', 'cy', 'zoom', 'blurs', 'lock', 'win', 'rs', 'rsSrc', 'vStart', 'vDur', 'vSound', 'mdur', 'ad', 'rot', 'kb', 'tr'];
-const CLIPK = ['ad', 'rot', 'cx', 'cy', 'zoom', 'blurs', 'media', 'vStart', 'vDur', 'vSound', 'mid', 'lock', 'win', 'rs', 'rsSrc', 'kb', 'tr', 'mdur'];
+const CLIPF = ['img', 'url', 'blob', 'mid', 'media', 'cx', 'cy', 'zoom', 'blurs', 'lock', 'win', 'rs', 'rsSrc', 'vStart', 'vDur', 'vCut', 'vSound', 'mdur', 'ad', 'rot', 'kb', 'tr'];
+const CLIPK = ['ad', 'rot', 'cx', 'cy', 'zoom', 'blurs', 'media', 'vStart', 'vDur', 'vCut', 'vSound', 'mid', 'lock', 'win', 'rs', 'rsSrc', 'kb', 'tr', 'mdur'];
 function blankClip(){ return { img:null, blob:null, url:null, cx:.5, cy:.5, zoom:1, blurs:[], lock:false, media:'image', vStart:0, vDur:15, vSound:true, win:false, mdur:8 }; }
 function seqOn(p){ return !!(p && planSp(p) && ((p.spA && p.spA.length) || (p.spB && p.spB.length))); }
 function clipsA(p){ return [p].concat(p.spA || []); }
@@ -4394,7 +4394,7 @@ function spqUI(){
     const mv = to => { filmStop(); if (moveClip(p, r, cur, to)){ filmInfo(); fillEditor(); redraw(); scheduleSave(); } };
     row.append(mk('◀', 'Avancer le plan', () => mv(cur - 1), cur === 0), mk('▶', 'Reculer le plan', () => mv(cur + 1), cur >= L.length - 1),
       mk('Retirer', 'Retirer ce plan de la zone', () => { filmStop(); if (removeClip(p, r, cur)){ filmStripUI(); filmInfo(); fillEditor(); redraw(); scheduleSave(); } }, r === 'A' && L.length < 2));
-    ctxb.append(row, pb);
+    ctxb.append(row, pb); if (v && cutVid(c)){ const cb = el('button', 'small', '✂ Découper ce plan'); cb.type = 'button'; cb.onclick = () => cutOpen(k); ctxb.append(cb); }
     const rng = (lbl, min, max, step, val, fmt, set) => {
       const w = el('label', 'f'), top = el('span', 'row', lbl + ' '), cnt = el('span', 'count', fmt(val)), inp = document.createElement('input');
       inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.value = val; top.append(cnt); w.append(top, inp);
@@ -4405,7 +4405,7 @@ function spqUI(){
     if (v){
       const len = clipLen(c) || ((c.vStart || 0) + (c.vDur || 1));
       ctxb.append(rng('Début', 0, Math.max(0, Math.floor((len - 1) * 10) / 10), 0.1, c.vStart || 0, fmtS, x => { c.vStart = Math.max(0, Math.min(x, len - 1)); c.vDur = Math.max(1, Math.min(c.vDur || 1, MONT_VMAX, len - c.vStart)); try { c.img.currentTime = c.vStart; } catch(e){} }));
-      ctxb.append(rng('Durée', 1, Math.max(1, Math.floor(Math.min(MONT_VMAX, len - (c.vStart || 0)) * 10) / 10), 0.1, Math.min(c.vDur || 1, MONT_VMAX), fmtS, x => { c.vDur = Math.max(1, Math.min(x, MONT_VMAX, len - (c.vStart || 0))); }));
+      ctxb.append(rng('Durée', 1, Math.max(1, Math.floor(Math.min(MONT_VMAX, len - (c.vStart || 0)) * 10) / 10), 0.1, Math.min(c.vDur || 1, MONT_VMAX), fmtS, x => { c.vCut = 1; c.vDur = Math.max(1, Math.min(x, MONT_VMAX, len - (c.vStart || 0))); }));
       if (r === 'A'){ const w = el('label', 'check'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = c.vSound !== false; cb.addEventListener('change', () => { filmStop(); c.vSound = cb.checked; filmInfo(); fillEditor(); redraw(); scheduleSave(); }); w.append(cb, document.createTextNode(' Son de ce plan')); ctxb.append(w); }
       if (clipLen(c) > MONT_VMAX + 0.05) ctxb.append(el('p', 'note', `Cette vidéo dure ${fmtS(clipLen(c))} : 2 min au plus sont gardées. Réglez « Début » pour choisir le passage.`));
     } else if (!main || !nvOn()){
@@ -7097,7 +7097,7 @@ function filmSeek(t){
   sl.forEach(x => { if (!x.vid) return; const v = x.p.img, on = t >= x.start - 0.01 && t < x.start + x.dur; if (!v.paused){ try { v.pause(); } catch(e){} }
     if (on){ const want = (x.p.vStart || 0) + Math.max(0, t - x.start); if (!v.seeking && Math.abs(v.currentTime - want) > 0.03){ try { v.currentTime = want; } catch(e){} } } });
   sl.forEach(x => { if (!x.vid2) return; const s = x.p.sub, v = s.img, on = t >= x.start - 0.01 && t < x.start + x.dur; if (!v.paused){ try { v.pause(); } catch(e){} }
-    if (on){ const want = Math.min((v.duration || 1e9) - 0.05, (s.vStart || 0) + Math.max(0, t - x.start)); if (!v.seeking && Math.abs(v.currentTime - want) > 0.03){ try { v.currentTime = want; } catch(e){} } } });
+    if (on){ const want = Math.min((v.duration || 1e9) - 0.05, (s.vStart || 0) + subLoopOf(s, t - x.start).u); if (!v.seeking && Math.abs(v.currentTime - want) > 0.03){ try { v.currentTime = want; } catch(e){} } } });
   seqSync(sl, t, true); /* version 11.06 */ pdcSync(sl, t, true); /* version 11.19 */
   filmScrubU = performance.now() + 900; $('pvTime').textContent = `${clock(t)} / ${clock(sl.total)}`;
 }
@@ -7468,12 +7468,26 @@ function cutFps(p){ return (p && p._fps) || 60; }
 function cutTc(t, fps){ fps = fps || 60; const n = Math.max(0, Math.round(t * fps)), F = n % fps, s = Math.floor(n / fps), m = Math.floor(s / 60); return `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}:${String(F).padStart(2, '0')}`; }
 function cutSecs(t){ return (Math.round(t * 1000) / 1000).toLocaleString('fr-FR', { minimumFractionDigits:3 }) + ' s'; }
 function cutAble(p){ return !!(p && isVid(p.img) && p.blob && !p.split); }
-function cutNoteOf(p){ if (!cutAble(p)) return ''; const f = cutFps(p), a = p.vStart || 0, b = a + (p.vDur || 0); return `Début ${cutTc(a, f)} · fin ${cutTc(Math.max(a, b - 1 / f), f)} · ${fmtS(p.vDur || 0)}`; }
+/* version 11.29 : écran partagé (story ou plan du montage) : on découpe la moitié choisie ; si ce n’est pas une vidéo, l’autre moitié.
+   ill : vidéo d’illustration, muette, qui accompagne la vidéo avec le son ; one : seule vidéo de sa zone ; D : durée à couvrir */
+function cutVid(c){ return !!(c && isVid(c.img) && c.blob); }
+function cutTgt(k){
+  const p = pages[k]; if (!p) return null; const S = isSplit(p) && !montOn(), M = planSp(p);
+  if (!S && !M) return cutAble(p) ? { c:p, w:'', ill:false } : null;
+  for (const h of [half, half === 'top' ? 'bot' : 'top']){
+    const r = roleOf(p, h), c = S ? halfObj(p, h) : clipsOf(p, r)[curOf(p, r)]; if (!cutVid(c)) continue;
+    const ill = r === 'B' && (M || isVid(p.img));
+    return { c, h, r, w:h === 'top' ? 'haut' : 'bas', o:h === 'top' ? 'bas' : 'haut', ill, one:!M || clipsB(p).length < 2, D:M ? mDurOf(k) : p.vDur || 0 };
+  }
+  return null;
+}
+function cutHalf(k, h){ if (h) half = h; fillEditor(); redraw(); return cutOpen(k); }
+function cutNoteOf(p){ if (!cutVid(p)) return ''; const f = cutFps(p), a = p.vStart || 0, b = a + (p.vDur || 0); return `Début ${cutTc(a, f)} · fin ${cutTc(Math.max(a, b - 1 / f), f)} · ${fmtS(p.vDur || 0)}`; }
 function cutIdx(us, C){ const P = (C || CUT).pts; let lo = 0, hi = P.length - 1, r = 0; while (lo <= hi){ const m = (lo + hi) >> 1; if (P[m] <= us + 500){ r = m; lo = m + 1; } else hi = m - 1; } return r; }
 function cutMax(){ return CUT.mont ? MONT_VMAX : MAXV; }
 function cutLenOf(a, b, C){ C = C || CUT; return Math.round(((C.pts[b] - C.pts[a]) / 1e6) * C.fps + 1) / C.fps; } /* durée calée sur la grille de l’export (60 i/s) */
 function cutFirst(){ /* première image réellement exportée (story vidéo seule : le son d’origine est recopié par blocs AAC de 21 ms) */
-  const C = CUT, d = C.d; if (C.mont || C.p.vSound === false || !d.hasAudio || !d.aud) return C.a;
+  const C = CUT, d = C.d; if (C.mont || (C.G && C.G.ill) || C.p.vSound === false || !d.hasAudio || !d.aud) return C.a;
   const S = audioStartAt(d.aud, C.pts[C.a]); let i = C.a; while (i < C.pts.length - 1 && C.pts[i] < S - 2000) i++; return i;
 }
 function cutFit(){ const C = CUT; if (!C) return; const wr = $('cutWrap'), cv = $('cutCv'), r = wr.getBoundingClientRect(), ar = C.w / C.h;
@@ -7507,12 +7521,14 @@ function cutUI(){
   $('cutGap').textContent = gap ? `Début calé sur l’image ${fi + 1}, soit ${gap} image${gap > 1 ? 's' : ''} après votre choix : le son d’origine est recopié sans réencodage, par blocs de 21 ms. Fin exacte.` : 'Coupe à l’image exacte : écart 0 image.';
   if (len < 1) warn.push('Segment trop court : 1 seconde au minimum.');
   if (len > cutMax() + 1e-6) warn.push(`Segment trop long : ${cutMax()} secondes au maximum${C.mont ? ' par vignette' : ''}.`);
-  if (C.mont){ const tot = montLen() - mDurOf(C.k) + Math.max(1, Math.min(MONT_VMAX, len)); $('cutTot').textContent = `Durée du montage : ${fmtS(tot)}${tot > 90 ? ' (au-delà de 1 min 30)' : ''}`; $('cutTot').classList.toggle('err', tot > 90);
+  if (C.mont){ const tot = montLen() - (C.G.ill ? 0 : (seqOn(pages[C.k]) ? clipDur(C.p) : mDurOf(C.k)) - Math.max(1, Math.min(MONT_VMAX, len))); $('cutTot').textContent = `Durée du montage : ${fmtS(tot)}${tot > 90 ? ' (au-delà de 1 min 30)' : ''}`; $('cutTot').classList.toggle('err', tot > 90);
     $('cutJoin').textContent = montCut() ? 'Enchaînement en coupe franche.' : 'Fondu de 1,3 s à chaque raccord. Pour couper net sur la parole : « Coupe franche », dans Montage.'; }
   /* version 9.94 : seules les alertes restent sous Début et Fin (segment trop court ou trop long, montage au-delà de 1 min 30, début décalé) */
   if (gap) $('cutGap').textContent = `Début calé sur l’image ${fi + 1} (son recopié par blocs de 21 ms).`;
   $('cutLen').hidden = true; $('cutJoin').hidden = true; $('cutGap').hidden = !gap;
   $('cutTot').hidden = !(C.mont && $('cutTot').classList.contains('err'));
+  if (C.G.ill && C.G.one){ const D = C.G.D, e = len - D, t = $('cutTot'); t.hidden = false; t.classList.remove('err');
+    t.textContent = Math.abs(e) < 0.15 ? `Même durée que la vidéo du ${C.G.o} : ${fmtS(D)}.` : e < 0 ? `Passage de ${fmtS(len)} : il recommencera pour couvrir les ${fmtS(D)} du ${C.G.o}.` : `La vidéo du ${C.G.o} dure ${fmtS(D)} : la fin de ce passage ne sera pas montrée.`; }
   $('cutWarn').textContent = warn.join(' '); $('cutWarn').hidden = !warn.length; $('cutOk').disabled = !!warn.length;
 }
 async function cutRun(){ /* une seule recherche à la fois : l’image demandée en dernier gagne */
@@ -7678,11 +7694,14 @@ function cutWaveDraw(){
   }
 }
 { const cu = cutUI; cutUI = function(){ const r = cu.apply(this, arguments); try { cutWaveDraw(); } catch(e){} return r; }; }
+function cutEndFor(a){ /* fin placée d’office : même durée que la vidéo avec le son, ou la fin du fichier */
+  const C = CUT; return Math.max(a, cutIdx(C.pts[a] + (C.G.D || 1) * 1e6 - 1e6 / C.fps * 0.5)); }
 async function cutOpen(k){
-  const p = pages[k]; if (!cutAble(p)) return;
+  const G = cutTgt(k); if (!G){ toast('Le ciseau sert aux vidéos : choisissez d’abord une vidéo.'); return; }
+  const p = G.c; if (G.h && G.h !== half){ half = G.h; fillEditor(); redraw(); }
   filmStop(); stopPlay();
   const view = $('cutView'); if (view.parentNode !== document.body) document.body.appendChild(view); /* au-dessus de toute l’interface, comme le floutage */ view.hidden = false; document.body.classList.add('cutting');
-  $('cutTitle').textContent = montOn() ? `Découper · plan ${k + 1}` : 'Découper la vidéo'; /* version 9.97 : « plan » */ cutBadge('Lecture des images…');
+  $('cutTitle').textContent = montOn() ? `Découper · plan ${k + 1}${G.w ? ', ' + G.w : ''}` : G.w ? `Découper · vidéo du ${G.w}` : 'Découper la vidéo'; /* version 9.97 : « plan » */ cutBadge('Lecture des images…');
   ['cutTc', 'cutSub', 'cutIn', 'cutOut', 'cutLen', 'cutGap', 'cutTot', 'cutJoin'].forEach(id => { $(id).textContent = ''; }); $('cutWarn').hidden = true; $('cutOk').disabled = true; cutWaveReset();
   const v = p.img, cv = $('cutCv'), vw = v.videoWidth || 1080, vh = v.videoHeight || 1920;
   if (cv.width !== Math.round(vw / 2) || cv.height !== Math.round(vh / 2)){ cv.width = Math.round(vw / 2); cv.height = Math.round(vh / 2); }
@@ -7695,7 +7714,8 @@ async function cutOpen(k){
   if (!p._fps) Object.defineProperty(p, '_fps', { value:fps, writable:true, configurable:true });
   CUT = { k, p, d:dd, pts, fps, w:vw, h:vh, dur:(pts[pts.length - 1] + 1e6 / fps) / 1e6, i:0, a:0, b:pts.length - 1, want:-1, shown:-1, vIdx:-1, mont:montOn(), muted0:v.muted };
   const a = cutIdx((p.vStart || 0) * 1e6), b = cutIdx(((p.vStart || 0) + (p.vDur || 1)) * 1e6 - 1e6 / fps * 0.5);
-  CUT.a = a; CUT.b = Math.max(a, b); CUT.i = a;
+  CUT.G = G; CUT.endSet = !!p.vCut;
+  CUT.a = a; CUT.b = Math.max(a, b); if (G.ill && G.one && !p.vCut) CUT.b = cutEndFor(a); CUT.i = a;
   cutUI(); cutFit(); requestAnimationFrame(cutFit); cutGo(a);
   cutWaveLoad(CUT, wsrc); /* version 9.95 : onde audio, en arrière-plan */
 }
@@ -7704,16 +7724,17 @@ function cutClose(ok){
   cutStopPlay(); CUT = null;
   $('cutView').hidden = true; document.body.classList.remove('cutting');
   const p = C.p;
-  if (ok){ p.vStart = Math.max(0, C.pts[C.a] - 1) / 1e6; p.vDur = cutLenOf(C.a, C.b, C); if (!C.mont) clampV(p); }
+  if (ok){ p.vStart = Math.max(0, C.pts[C.a] - 1) / 1e6; p.vDur = cutLenOf(C.a, C.b, C); p.vCut = 1; if (!C.mont) clampV(p); }
+  if (C.G.w && !C.mont){ pvHeld = false; layersDirty = true; const m = pages[C.k]; if (m && m !== p && isVid(m.img)) seekTo(m.img, m.vStart || 0); }
   if (ok && C.mont && story()){ try { planPlay(); } catch(e){} } /* version 10.52 : le plan découpé se relit une fois */ /* 1 µs avant l’image choisie : aucun arrondi ne fait entrer l’image suivante en fin de segment */
   try { p.img.muted = C.muted0; } catch(e){}
-  cutSeek(p.img, (p.vStart || 0) + 0.5 / C.fps).then(() => { if (C.mont){ filmStripUI(); filmInfo(); fillEditor(); setTimeout(filmStripUI, 450); } else { vidUI(); } redraw(); }); /* version 10.51 : la vignette du plan découpé montre son nouveau début */
+  cutSeek(p.img, (p.vStart || 0) + 0.5 / C.fps).then(() => { if (C.mont){ filmStripUI(); filmInfo(); fillEditor(); setTimeout(filmStripUI, 450); } else { vidUI(); if (C.G.w){ splitUI(); fillEditor(); } } redraw(); }); /* version 10.51 : la vignette du plan découpé montre son nouveau début */
   if (ok) scheduleSave();
 }
 function cutBtnUI(){
   const mp = montOn() && filmCur() >= 0 ? pages[filmCur()] : null, vp = curVid();
-  if ($('mCutRow')){ const s = !!mp && cutAble(mp); $('mCutRow').hidden = !s; $('mCutInfo').textContent = s ? cutNoteOf(mp) : ''; }
-  if ($('vCut')){ const s = !!vp && cutAble(vp) && !isSplit(vp); $('vCut').hidden = !s; $('vCutInfo').hidden = !s; $('vCutInfo').textContent = s ? cutNoteOf(vp) : ''; }
+  if ($('mCutRow')){ const g = mp ? cutTgt(filmCur()) : null, s = !!g; $('mCutRow').hidden = !s; $('mCutInfo').textContent = s ? cutNoteOf(g.c) : ''; }
+  if ($('vCut')){ const g = isEnd(sel) ? null : cutTgt(sel), s = !!g; $('vCut').hidden = !s; $('vCut').textContent = g && g.w ? `✂ Découper la vidéo du ${g.w}` : '✂ Découper à l’image près'; $('vCutInfo').hidden = !s; $('vCutInfo').textContent = s && !(g.ill && !g.c.vCut) ? cutNoteOf(g.c) : ''; }
   try { planBtnUI(); } catch(e){} /* version 10.52 */
   if ($('montTrWrap')){ $('montTrWrap').hidden = !montOn() || montCut(); $('montTr').value = settings.montTr || 'fondu'; }
   if ($('narrIlWrap')){ $('narrIlWrap').hidden = !montOn() || nvOn() || pages.length < 2 || narrPl(); $('narrIl').checked = !!settings.narrIl; } /* version 11.15 */
@@ -7724,15 +7745,15 @@ function cutBtnUI(){
 { const vu = vidUI; vidUI = function(){ const r = vu.apply(this, arguments); try { cutBtnUI(); } catch(e){} return r; }; }
 { const mo = montOneUI; montOneUI = function(){ const r = mo.apply(this, arguments); try { cutBtnUI(); } catch(e){} return r; }; }
 $('mCut').onclick = () => { const k = filmCur(); if (k >= 0) cutOpen(k); };
-$('vCut').onclick = () => { if (curVid()) cutOpen(sel); };
+$('vCut').onclick = () => { if (!isEnd(sel)) cutOpen(sel); };
 $('mJoin').addEventListener('click', e => { const b = e.target.closest('button'); const p = pages[0]; if (!b || !p || !montOn()) return; filmStop(); p.mcut = b.dataset.v === 'coupe'; filmStripUI(); filmInfo(); redraw(); scheduleSave(); });
 $('cutX').onclick = () => cutClose(false);
 $('cutOk').onclick = () => cutClose(true);
 $('cutPrev').onclick = () => { if (!CUT) return; cutStopPlay(); cutGo(CUT.i - 1);};
 $('cutNext').onclick = () => { if (!CUT) return; cutStopPlay(); cutGo(CUT.i + 1);};
 $('cutPlay').onclick = () => cutPlay();
-$('cutMarkA').onclick = () => { const C = CUT; if (!C) return; cutStopPlay(); C.a = C.i; if (C.b < C.a) C.b = Math.min(C.pts.length - 1, C.a + Math.round(C.fps) - 1); cutUI(); };
-$('cutMarkB').onclick = () => { const C = CUT; if (!C) return; cutStopPlay(); C.b = C.i; if (C.b < C.a) C.a = Math.max(0, C.b - Math.round(C.fps) + 1); cutUI(); };
+$('cutMarkA').onclick = () => { const C = CUT; if (!C) return; cutStopPlay(); C.a = C.i; if (C.G.ill && C.G.one && (!C.endSet || C.b < C.a)) C.b = cutEndFor(C.a); if (C.b < C.a) C.b = Math.min(C.pts.length - 1, C.a + Math.round(C.fps) - 1); cutUI(); };
+$('cutMarkB').onclick = () => { const C = CUT; if (!C) return; cutStopPlay(); C.b = C.i; C.endSet = true; if (C.b < C.a) C.a = Math.max(0, C.b - Math.round(C.fps) + 1); cutUI(); };
 $('cutGoA').onclick = () => { if (!CUT) return; cutStopPlay(); cutGo(CUT.a);};
 $('cutGoB').onclick = () => { if (!CUT) return; cutStopPlay(); cutGo(CUT.b);};
 { /* barre du temps : toute la vidéo ; molette : une image tous les quelques pixels */
@@ -7965,6 +7986,7 @@ function splitUI(){
     row.querySelector('b').textContent = !o.img ? 'Vide' : isVid(o.img) ? `Vidéo de ${fmtS(vidLen(o))}${o === p && p.vSound !== false ? ', avec le son' : ''}` : nS > 1 ? `Diaporama de ${nS} photos` : 'Photo';
     cx.fillStyle = '#1d2a32'; cx.fillRect(0, 0, c.width, c.height);
     if (o.img){ const h0 = H; H = hh; try { tx.clearRect(0, 0, W, hh); drawPhoto1(tx, curSlide(o)); } finally { H = h0; } thumb(cx, c); }
+    row.querySelector('.spCut').hidden = !cutVid(o); if (o !== p && o.vCut && isVid(o.img)) row.querySelector('b').textContent += `, passage de ${fmtS(subLen(o))}`;
     row.querySelector('.spMore').hidden = !!(o.img && isVid(o.img));
     row.querySelector('.spDel').hidden = nS < 2;
     const strip = row.querySelector('.spStrip'); strip.textContent = ''; strip.hidden = nS < 2;
@@ -8193,6 +8215,7 @@ $('spOn').addEventListener('change', e => {
     else o.extra.splice(j - 1, 1);
     o.cur = Math.max(0, Math.min(j, slidesOf(o).length - 1)); half = h; afterHalf(p);
   };
+  row.querySelector('.spCut').onclick = () => cutHalf(0, h);
   row.querySelector('.spCrop').onclick = () => { half = h; fillEditor(); redraw(); const b = document.querySelector('#shTools button[data-tool=cadrer]'); if (b) b.click(); };
 });
 $('spKB').addEventListener('change', e => { const p = pages[0]; if (!p) return; p.spKB = e.target.checked; redraw(); });
@@ -9102,7 +9125,7 @@ function montPvUI(){
   if (filmRun && filmPlanK >= 0 && !montOn()){ try { $('pvTime').textContent = phClock(FILMT); } catch(e){} } else if (filmRun && filmPlanK >= 0){ try { const x = montTimes().st[filmPlanK]; $('pvTime').textContent = `Plan ${filmPlanK + 1} · ${clock(Math.max(0, FILMT - x.start))} / ${clock(filmPlanEnd - x.start)}`; } catch(e){} } /* version 10.52 */
 }
 function subVid(p){ return p && p.split && story() && p.sub && isVid(p.sub.img) ? p.sub : null; }
-function subLen(sv){ const d = isFinite(sv.img.duration) ? sv.img.duration : 0; return Math.max(0.5, d - (sv.vStart || 0)); }
+function subLen(sv){ const d = isFinite(sv.img.duration) ? sv.img.duration : 0; return Math.max(0.5, sv.vCut ? Math.min(sv.vDur || 1e9, d - (sv.vStart || 0)) : d - (sv.vStart || 0)); }
 function subTime(p, t){ const sv = subVid(p); if (!sv) return 0; const L = subLen(sv); return (sv.vStart || 0) + (((t % L) + L) % L); }
 function subSync(p, t, play){ /* la vidéo sans son repart du début si elle est plus courte */
   const sv = subVid(p); if (!sv) return; const v = sv.img, want = subTime(p, t);
@@ -10011,7 +10034,7 @@ async function dbDo(dmode, fn, store){
   return new Promise((res, rej) => { const tx = db.transaction(store, dmode); const st = tx.objectStore(store); const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); });
 }
 const FIELDS = ['kbF','kbAB','kbN','fd','fm','narrPl','nv','nvn','nvc','nvr','nvx','nvChk','nvWait','nvFmt','nvMig','mv','noTit','fbOff','fb','mtr','psp','spR','tTilt','solo','soloD','vfmt','dyAlt','coverOff','swipe','tag','waPost','waLink','text','hl','b1','b2','b3','dy','credit','alt','cx','cy','zoom','blurs','neutral','media','vStart','vDur','vSound','mid','lock','ts','kb','tr','win','rs','rsSrc','split','subTop','syn','spDy','spKB','cur','spTr','narr','verb','mont','mtype','mcut','mdur','msn','msf','msy','itvSubs','ad','rot','capPark','spJoin','spFd','spFdW','spCurA','spCurB','pdcSyn','pdcEnd'];
-const SUBK = ['ad','rot','cx','cy','zoom','blurs','media','vStart','vDur','vSound','mid','lock','win','rs','rsSrc','cur','kb','tr'];
+const SUBK = ['ad','rot','cx','cy','zoom','blurs','media','vStart','vDur','vCut','vSound','mid','lock','win','rs','rsSrc','cur','kb','tr'];
 /* version 6.7 : chaque photo et chaque vidéo est rangée une seule fois dans le navigateur (en données brutes, plus fiable sur iPhone) ;
    le travail en cours et les brouillons ne gardent que leur référence */
 const exSnap = o => (o && o.extra && o.extra.length) ? o.extra.map(e => ({ mid:e.mid, blob:e.mid ? null : (e.blob || null), cx:e.cx, cy:e.cy, zoom:e.zoom, blurs:e.blurs || [], lock:!!e.lock, win:!!e.win, rs:!!e.rs, rsSrc:e.rsSrc || '', kb:e.kb || 'auto', tr:e.tr || 'auto' })) : undefined;
@@ -11260,7 +11283,7 @@ document.addEventListener('pointerdown', e => {
 window.addEventListener('pointermove', () => { if (bs277 && bigOpen) bsSoon277(); }, { passive:true });
 window.addEventListener('pointerup', () => { if (bs277 && bigOpen) setTimeout(() => { if (bs277) bs277.b0 = null; bsShow277(); }, 30); });
 /* ===== version 279 : écran Story du montage sur iPhone : « Lire plan », « Lire film », ciseaux, deux touchers pour couper, cadre qui suit le film ===== */
-function cutK279(){ try { if (!story() || !montPv()) return -1; const k = filmK(), p = pages[k]; return p && isVid(p.img) && (typeof cutAble !== 'function' || cutAble(p)) ? k : -1; } catch(e){ return -1; } }
+function cutK279(){ try { if (!story() || !montPv()) return -1; const k = filmK(); return cutTgt(k) ? k : -1; } catch(e){ return -1; } }
 function dtCut279(){ return innerWidth < 900 && cutK279() >= 0; }
 function cut279(){ /* même ouverture que « ✂ Découper » des cartes de Film : le plan choisi, puis l’écran de découpe existant */
   const k = cutK279(); if (k < 0) return false;
@@ -12098,7 +12121,7 @@ function mcInit(){
     if (mo && !it && p.img && pages.length > 1) c.append(lpBtn(p)); /* version 10.92 : « Lire ce plan » aussi sur les plans sans interview (l’interview le garde près de ses sous-titres) */
     const row = el('div', 'mcRow');
     if (!sp) row.append(btn(p.img ? 'Remplacer' : 'Choisir', '', () => pick(i, 'main')));
-    if (v && typeof cutAble === 'function' && cutAble(p)) row.append(btn('✂ Découper', '', () => cut(i), `Découper la vignette ${i + 1}`));
+    if (cutTgt(i)) row.append(btn('✂ Découper', '', () => cut(i), `Découper la vignette ${i + 1}`));
     row.append(el('span', 'sp'));
     if (i > 0) row.append(btn('Supprimer', '', () => del(i), `Supprimer la vignette ${i + 1}`));
     c.append(row);
@@ -16013,7 +16036,7 @@ body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display
     if (S && S.on) return { ok:!!S.cut, go:() => A.cut() };
     const v = $('vCut'); return { ok:!!(v && !v.hidden && !v.disabled), go:() => v.click() };
   }
-  rCut.onclick = () => { const c = cutState(); if (c.ok) c.go(); };
+  rCut.onclick = () => { const c = cutState(); if (c.ok) c.go(); else if (window.AX279) window.AX279.toast('Le ciseau sert aux vidéos : choisissez d’abord une vidéo.'); };
   rPlay.onclick = () => { const p = $('pvPlay'); if (p && !p.disabled) p.click(); };
   rDl.onclick = () => {
     const fs = $('filmSave'), one = $('btnOne');
@@ -16112,7 +16135,7 @@ body.mcOn #filmQuick,body.mcOn.mcMo #filmPhotos,body.mcOn.mcMo #filmPlay{display
     if (row.classList.contains('on')){
       const p = $('pvPlay'), t = p ? p.textContent || '' : '', lb = /^❚❚/.test(t) ? '❚❚ Pause' : /Reprendre/.test(t) ? '▶ Reprendre' : /^▶/.test(t) ? '▶ Lire' : '…';
       if (rPlay.textContent !== lb) rPlay.textContent = lb; rPlay.disabled = !p || !!p.disabled;
-      rCut.disabled = !cutState().ok;
+      rCut.style.opacity = cutState().ok ? '' : '.4';
     }
     header(); film(); pub();
   }
