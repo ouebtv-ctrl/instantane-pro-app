@@ -1360,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.27</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.28</p>
     </div>
   </div>
 </div>
@@ -4910,13 +4910,19 @@ function st2CutN(t, n){ const w = String(t).split(/\s+/), avg = t.length / n, N 
 /* un sous-titre horodaté (interview, voix off) devient un ou plusieurs écrans de deux lignes, dans son propre temps ; jamais moins de 1,2 s par écran :
    si le temps manque, le texte est resserré puis réduit au lieu d’être coupé */
 const ST2_Q = new Map();
-function st2Cues(t, a, b, k){ t = String(t || '').trim().replace(/\s+/g, ' '); if (!t) return []; const L0 = st2LayX(t, k), okS = L => L.size >= L.S * 0.88; if (okS(L0)) return [{ a, b, t }];
+/* deux lignes bien remplies, puis la fin de la phrase seule sur une ligne : la coupure tombe entre deux groupes de mots, jamais avant un mot isolé */
+function st2Tail(t, k){ const w = t.split(' '), N = w.length, ok = L => L.size >= L.S * 0.88; let b = null;
+  const link = /^(à|au|aux|dans|sur|sous|pour|par|avec|sans|chez|vers|depuis|pendant|avant|après|contre|entre|en|et|ou|mais|car|donc|qui|que|qu’\S*|qu'\S*|où|dont|lorsque|lorsqu\S*|quand|comme|parce|afin|d’\S+|l’\S+)$/i, weak = /^(je|tu|il|elle|on|nous|vous|ils|elles|ne|se|ce|c’est|est|sont|a|ont|était|étaient|mon|ma|mes|son|sa|ses|leur|leurs|notre|votre|le|la|les|un|une|des|du|de|à|au|aux|en|et|ou|que|qui|sur|dans|par|pour|avec|plus|très|cette|ces|cet|saint|\d[\d,.]*)$/i;
+  for (let i = N - 2; i > 1; i--){ const A = w.slice(0, i).join(' '), Z = w.slice(i).join(' '); if (Z.length < 8) continue; const LZ = st2Lay(Z, k); if (!ok(LZ) || LZ.lines.length > 1) break; const LA = st2Lay(A, k); if (!ok(LA)) continue;
+    const p = w[i - 1], q = w[i], c = Z.length * 0.6 + (weak.test(p) ? 30 : 0) + (/[.;:!?»]$/.test(p) ? -22 : /,$/.test(p) ? -14 : link.test(q) ? -9 : /^(de|du|des)$/i.test(q) ? 3 : 5) + (/^[A-ZÀ-Ý]/.test(p) && /^[A-ZÀ-Ý]/.test(q) && !/[.!?]$/.test(p) ? 20 : 0); if (!b || c < b.c) b = { c, L:[A, Z] }; }
+  return b ? b.L : null; }
+function st2Cues(t, a, b, k){ t = String(t || '').trim().replace(/\s+/g, ' '); if (!t) return []; const L0 = st2Lay(t, k), okS = L => L.size >= L.S * 0.88; if (okS(L0)) return [{ a, b, t }];
   const key = [t, a, b, L0.S, zoneX().w, L0.size].join('|'); let R = ST2_Q.get(key); if (R) return R;
-  const nM = Math.min(12, t.split(' ').length, Math.floor((b - a) / 1.2 + 1e-6)); let P = null, P3 = null; for (let n = 2; n <= nM; n++){ const Q = st2CutN(t, n); if (Q.every(x => okS(st2Lay(x, k)))){ P = Q; break; } if (!P3 && Q.every(x => okS(st2LayX(x, k)))) P3 = Q; }
+  const nM = Math.min(12, t.split(' ').length, Math.floor((b - a) / 1.2 + 1e-6)); let P = nM > 1 ? st2Tail(t, k) : null, P3 = okS(st2LayX(t, k)) ? [t] : null; for (let n = 2; !P && n <= nM; n++){ const Q = st2CutN(t, n); if (Q.every(x => okS(st2Lay(x, k)))){ P = Q; break; } if (!P3 && Q.every(x => okS(st2LayX(x, k)))) P3 = Q; }
   if (!P) P = P3 || (nM > 1 ? st2CutN(t, nM) : [t]);
   const tot = P.reduce((n, g) => n + g.length, 0) || 1, x = P.length > 1 ? Math.max(0, (b - a) - 1.2 * P.length) : 0; let u = a; R = P.map((g, i) => { const e = i === P.length - 1 ? b : u + 1.2 + x * g.length / tot, q = { a:u, b:e, t:g }; u = e; return q; });
   if (ST2_Q.size > 300) ST2_Q.clear(); ST2_Q.set(key, R); return R; }
-/* 3e ligne, par exception : seulement quand la phrase ne tient pas sur deux lignes, même un peu resserrée et réduite (interview et voix off) */
+/* 3e ligne, en tout dernier recours : phrase longue dite trop vite pour deux écrans (interview et voix off) */
 function st2Lay3(t, k){ const L2 = st2Lay(t, k), w = String(t).trim().split(/\s+/); if (w.length < 3) return L2; const key = '3|' + [t, L2.S, zoneX().w, L2.size, L2.cx].join('|'); let R = ST2_C.get(key); if (R) return R;
   const S = L2.S, bad = x => /^(le|la|les|un|une|des|du|de|à|au|aux|en|et|ou|que|qui|sur|dans|par|pour|plus|\d[\d,.]*)$/i.test(x) ? 1.08 : 1; mx.save(); try { mx.font = st2Font(100); const wd = (i, j) => mx.measureText(w.slice(i, j).join(' ')).width / 100, n = w.length; let best = null;
     for (let i = 1; i < n - 1; i++) for (let j = i + 1; j < n; j++){ const m = Math.max(wd(0, i), wd(i, j), wd(j, n)), c = m * bad(w[i - 1]) * bad(w[j - 1]); if (!best || c < best.c) best = { c, m, L:[[0, i], [i, j], [j, n]].map(p => w.slice(p[0], p[1]).join(' ')) }; }
