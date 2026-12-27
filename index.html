@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 331</p>
+      <p class="ver">Atelier Instantané · version 332</p>
     </div>
   </div>
 </div>
@@ -6138,7 +6138,7 @@ function crCfg(){
   if (settings.cr && !settings.crV164){ settings.cr.on = false; settings.crV164 = true; try { saveSettings(); } catch(e){} }
   const c = Object.assign({ on:false, dur:3, r1:'Journaliste', n1:'Eric Léon', o1:true, n2:'', o2:false, n3:'', o3:false }, settings.cr || {});
   c.dur = Math.max(2, Math.min(5, +c.dur || 3)); c.base = c.dur;
-  c.dur = Math.max(c.dur, crNeed()); /* version 191 : allongé selon le nombre de lignes */
+  c.dur = Math.max(c.dur, crNeed(), sigOn() ? 3.8 : 0); /* version 191 : allongé selon le nombre de lignes */ /* version 332 : une seconde après le « ting » */
   if (nvOn()){ c.on = settings.nvCrOn === true; c.nvb = Math.max(4, Math.min(5, +settings.nvCrDur || 4.5)); c.nvc = Math.max(c.nvb, crNeed()); c.dur = c.nvc + (sigOn() ? sigCfg().dur + 0.5 : 0); } /* version 189 : Narration visuelle, générique de 4 à 5 s (coché d’office), puis le logo animé */
   if (v31Use()) c.on = false; /* version 293 : V31, pas de générique ajouté (aucune durée en plus) */
   c.uiOn = c.on; if (c.on && !crBusy){ crBusy = true; try { c.on = endTier(contentLen()) === 2; } finally { crBusy = false; } } /* version 195 : seulement en fin complète */
@@ -8752,7 +8752,7 @@ function sigCfg(){
   if (s.l1 == null) s.l1 = String(s.text == null ? '' : s.text); /* version 23 : trois lignes de 20 caractères */
   if (String(s.l1).trim() === '#Instantané') s.l1 = 'Instantané'; /* version 192 : plus de dièse, les points le remplacent à l’image */
   ['l1', 'l2', 'l3'].forEach(k => { s[k] = String(s[k] == null ? '' : s[k]).slice(0, k === 'l1' ? 20 : 32); }); /* version 192 : lignes 2 et 3 jusqu’à 32 caractères */
-  s.dur = [2, 3, 4].includes(+s.dur) ? +s.dur : 3;
+  s.sel = [2, 3, 4].includes(+s.dur) ? +s.dur : 3; s.dur = s.sel + 0.5; /* version 332 : l’animation garde son rythme, la signature commence une demi-seconde plus tôt : une seconde de repos après le « ting » */
   return s;
 }
 const sigOn = () => !v31Use() && sigCfg().on && !!logo; /* version 293 : avec la V31, le générique actuel ne se joue pas */
@@ -8844,7 +8844,7 @@ function inkMid(font, ch){
 let crBrandY = 0;
 function drawSig(ctx, u, mode){
   const S = sigPrep(); if (!S || u < 0) return;
-  const c = sigCfg(), k = Math.min(1, c.dur / 3), tA = 1.15 * k + 0.1, n = S.parts.length;
+  const c = sigCfg(), k = Math.min(1, c.sel / 3), tA = 1.15 * k + 0.1, n = S.parts.length;
   const cred = mode === 'credits';
   const LS = cred ? 150 : Math.round(Math.min(W * 0.3, H * 0.21)), sc = LS / S.h, LW = S.w * sc;
   const cy = cred ? crBrandY + LS / 2 : Math.round(H * 0.43), cx = W / 2;
@@ -8944,10 +8944,10 @@ function sigFilm(ctx, slides, t){
 function sigUI(){
   const c = sigCfg();
   $('sigOn').checked = c.on; $('sigFields').hidden = !c.on; $('endAll').checked = !!settings.endAll; $('endNote').textContent = endNoteTxt();
-  $('sigDur').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === c.dur));
+  $('sigDur').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === c.sel));
   ['l1', 'l2', 'l3'].forEach((k, n) => { const el = $('sigL' + (n + 1)); if (document.activeElement !== el) el.value = c[k]; $('cSigL' + (n + 1)).textContent = `${c[k].length} / ${n ? 32 : 20}`; });
 }
-function sigSave(){ const c = sigCfg(); settings.sig = { on:$('sigOn').checked, dur:c.dur, l1:$('sigL1').value, l2:$('sigL2').value, l3:$('sigL3').value }; saveSettings(); sigUI(); }
+function sigSave(){ const c = sigCfg(); settings.sig = { on:$('sigOn').checked, dur:c.sel, l1:$('sigL1').value, l2:$('sigL2').value, l3:$('sigL3').value }; saveSettings(); sigUI(); }
 $('sigOn').addEventListener('change', sigSave);
 $('endAll').addEventListener('change', e => { settings.endAll = e.target.checked; saveSettings(); CLM.t = -1; sigUI(); try { crUI(); } catch(err){} filmInfo(); redraw(); });
 ['sigL1', 'sigL2', 'sigL3'].forEach(id => $(id).addEventListener('input', sigSave));
