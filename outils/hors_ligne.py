@@ -55,7 +55,7 @@ async function page(e){
 }
 async function asset(req){
   const c = await caches.open(V);
-  const kept = await c.match(req, { ignoreSearch:true });
+  const kept = await c.match(req, { ignoreSearch:new URL(req.url).origin === location.origin }); /* les polices ne diffèrent que par la fin de leur adresse : ne jamais l’ignorer */
   if (kept) return kept;
   const r = await fetch(req);
   if (r && (r.ok || r.type === 'opaque')) { try { await c.put(req, r.clone()); } catch(e){} }

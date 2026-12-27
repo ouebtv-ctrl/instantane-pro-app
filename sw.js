@@ -1,5 +1,5 @@
-/* Instantané Pro 11.28 : fonctionnement sans réseau, version 24987860ec4c */
-const V = 'instantane-24987860ec4c';
+/* Instantané Pro 11.30 : fonctionnement sans réseau, version 23823ec17c04 */
+const V = 'instantane-23823ec17c04';
 const LOCAL = ["./", "index.html", "manifest.webmanifest", "icone-180.png", "icone-192.png", "icone-512.png", "accueil/a-faitdivers.webp", "accueil/a-fleuve.webp", "accueil/a-jeux.webp", "accueil/a-memoire.webp", "accueil/a-musique.webp", "accueil/a-nature.webp", "accueil/a-portrait.webp", "accueil/a-sport.webp"];
 const EXT = ["https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"];
 const FONTS = ["https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600;1,800&display=swap", "https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Kaushan+Script&display=swap"];
@@ -37,7 +37,7 @@ async function page(e){
 }
 async function asset(req){
   const c = await caches.open(V);
-  const kept = await c.match(req, { ignoreSearch:true });
+  const kept = await c.match(req, { ignoreSearch:new URL(req.url).origin === location.origin }); /* les polices ne diffèrent que par la fin de leur adresse : ne jamais l’ignorer */
   if (kept) return kept;
   const r = await fetch(req);
   if (r && (r.ok || r.type === 'opaque')) { try { await c.put(req, r.clone()); } catch(e){} }
