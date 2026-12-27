@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 329</p>
+      <p class="ver">Atelier Instantané · version 330</p>
     </div>
   </div>
 </div>
@@ -8897,25 +8897,29 @@ function drawSig(ctx, u, mode){
   lines.forEach((txt, k) => {
     const fs = k === 0 ? (cred ? 46 : 60) : k === 1 ? (cred ? 34 : 42) : (cred ? 30 : 36);
     if (!txt){ if (k === 0) next += fs; return; }
-    if (k === 0){
+    if (k === 0){ /* version 330 : « Instantané » arrive comme un écran numérique (lettres qui grésillent puis se stabilisent) ; le point du I est rouge,
+                     un peu plus gros, il tombe et se pose avec un petit rebond, au son d’un « ting » ; plus de trait sous le mot ni de point après le é ; mot un peu plus bas sous le logo */
       const word = txt.replace(/^[#•·.\s]+/, '').replace(/[•·.\s]+$/, '') || txt;
       ctx.font = f(800, fs); ctx.textAlign = 'left'; const mI = ctx.measureText(word.charAt(0)), mW = ctx.measureText(word), capH = mI.actualBoundingBoxAscent || fs * 0.72;
-      const inkW = (mI.actualBoundingBoxRight + mI.actualBoundingBoxLeft) || fs * 0.16, r1 = inkW * 0.95, gD = Math.max(5, Math.round(fs * 0.1));
-      const base = Math.round(next + 2 * r1 + gD + capH), LT = cred ? 5 : 6, ug = Math.round(fs * 0.2), uy = base + ug;
+      const inkW = (mI.actualBoundingBoxRight + mI.actualBoundingBoxLeft) || fs * 0.16, r1 = inkW * 0.95 * 1.35, gD = Math.max(5, Math.round(fs * 0.1));
+      const base = Math.round(next + (cred ? 10 : 16) + 2 * r1 + gD + capH), LT = cred ? 5 : 6, ug = Math.round(fs * 0.2), uy = base + ug;
       next = uy + LT + (cred ? 30 : 44); ctx.textAlign = 'center';
-      const tp = eOut3(sClamp((u - tA - 0.15) / 0.5)); if (tp <= 0) return;
-      const tw = mW.width, r2 = capH * 0.15, g2 = capH * 0.1, yy = base + (1 - tp) * 22;
-      const x0 = cx - (tw + g2 + 2 * r2) / 2, il = x0 - (mI.actualBoundingBoxLeft || 0), ir = x0 + (mW.actualBoundingBoxRight || tw);
-      ctx.globalAlpha = tp; shadow(); ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText(word, x0, yy); ctx.textAlign = 'center';
-      /* point à la couleur de la charte : il tombe sur le I avec un léger rebond */
-      const dp = sClamp((u - tA - 0.4) / 0.45);
-      if (dp > 0){ const drop = (1 - eOut3(dp)) * -46; ctx.globalAlpha = Math.min(1, dp * 3); ctx.fillStyle = ACC(); ctx.beginPath(); ctx.arc(x0 + inkMid(ctx.font, word.charAt(0)), yy - capH - gD - r1 + drop, r1, 0, Math.PI * 2) /* version 293 : milieu du I mesuré sur ses pixels */; ctx.fill(); }
-      /* trait à la couleur de la charte sous le mot, tracé de gauche à droite */
-      const lp = eOut3(sClamp((u - tA - 0.5) / 0.5));
-      if (lp > 0){ ctx.globalAlpha = 1; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1; ctx.fillStyle = ACC(); ctx.fillRect(Math.round(il), Math.round(uy), Math.max(1, Math.round((ir - il) * lp)), LT); ctx.restore(); }
-      /* point rouge après le é, en dernier */
-      const rp = sClamp((u - tA - 0.85) / 0.4);
-      if (rp > 0){ const rr = r2 * (eOut3(rp) + 0.22 * Math.sin(Math.PI * rp)); ctx.globalAlpha = 1; shadow(); ctx.fillStyle = '#E3262B'; ctx.beginPath(); ctx.arc(x0 + tw + g2 + r2, yy - r2, Math.max(0.1, rr), 0, Math.PI * 2); ctx.fill(); }
+      const T0 = tA + 0.1 * k2, dg = 0.75 * k2, tDot = T0 + dg, fall = 0.32 * k2;
+      if (u < T0) return;
+      const tw = mW.width, r2 = capH * 0.15, g2 = capH * 0.1, x0 = cx - (tw + g2 + 2 * r2) / 2, L = [...word], fr = Math.floor(u * 30);
+      const hs = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); }, xs = L.map((ch, i) => x0 + ctx.measureText(L.slice(0, i).join('')).width);
+      const amp = 1 - eOut3(sClamp((u - T0) / dg));
+      ctx.textAlign = 'left';
+      L.forEach((ch, i) => { const ta = T0 + hs(i, 3) * 0.42 * k2; if (u < ta) return; if (u - ta < 0.12 && hs(fr, i) < 0.45) return;
+        const jx = (hs(fr, i + 9) - 0.5) * 28 * amp, jy = (hs(fr, i + 19) - 0.5) * 10 * amp, d = 10 * amp;
+        ctx.save(); ctx.shadowColor = 'transparent';
+        if (amp > 0.03){ ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.85 * amp; ctx.fillStyle = '#ff2a55'; ctx.fillText(ch, xs[i] + jx + d, base + jy); ctx.fillStyle = '#19e6ff'; ctx.fillText(ch, xs[i] + jx - d, base + jy); ctx.globalCompositeOperation = 'source-over'; }
+        ctx.globalAlpha = 1; shadow(); ctx.fillStyle = '#fff'; ctx.fillText(ch, xs[i] + jx * 0.35, base + jy * 0.35); ctx.restore(); });
+      if (amp > 0.05) for (let s2 = 0; s2 < 3; s2++){ if (hs(fr, 40 + s2) < 0.5) continue; const yb = base - capH + hs(fr, 50 + s2) * capH * 1.1, hb = 3 + hs(fr, 60 + s2) * 5; ctx.save(); ctx.shadowColor = 'transparent'; ctx.globalAlpha = 0.55 * amp; ctx.fillStyle = hs(fr, 70 + s2) > 0.5 ? '#19e6ff' : '#fff'; ctx.fillRect(x0 - 24 + (hs(fr, 80 + s2) - 0.5) * 70 * amp, yb, tw + 48, hb); ctx.restore(); }
+      ctx.textAlign = 'center';
+      if (u >= tDot){ const q = sClamp((u - tDot) / fall), kb = (u - tDot - fall) / 0.14, drop = q < 1 ? -46 * (1 - q * q) : (kb < 1 ? -5 * Math.sin(Math.PI * kb) : 0);
+        ctx.save(); ctx.globalAlpha = Math.min(1, q * 3); shadow(); ctx.fillStyle = '#E3262B'; ctx.beginPath(); ctx.arc(x0 + inkMid(ctx.font, word.charAt(0)), base - capH - gD - r1 + drop, r1, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      sigTing(ctx, u, tDot + fall);
     } else { /* lignes suivantes : même police, mot à mot */
       ctx.font = f(700, fs); const capH = ctx.measureText('S').actualBoundingBoxAscent || fs * 0.72, base = Math.round(next + capH); next = base + Math.round(fs * 0.45);
       const words = txt.split(/\s+/).filter(Boolean), sp = ctx.measureText(' ').width, ws = words.map(w => ctx.measureText(w).width);
@@ -13684,6 +13688,56 @@ async function v31Mix(blob, sheet){
 { const ev = exportVideo; exportVideo = async function(i, sheet){ if (v31Use()) await v31Load(); const r = await ev.apply(this, arguments); if (v31Use() && r && r.blob && /mp4|mov/i.test(r.ext || 'mp4')){ const b = await v31Mix(r.blob, sheet); return Object.assign({}, r, { blob:b, ext:'mp4' }); } return r; }; }
 { const fd = filmDraw; filmDraw = function(ctx, slides, t){ fd.apply(this, arguments); if (v31Use() && slides && !slides.endPg) v31Over(ctx, t, slides.total); }; }
 { const dv = drawVideoFrame; drawVideoFrame = function(ctx, idx, p, L, t){ dv.apply(this, arguments); if (!v31Use() || !p) return; const tt = t !== undefined ? t : (isVid(p.img) && (playing || recording) ? p.img.currentTime - (p.vStart || 0) : -1); v31Over(ctx, tt, p.vDur || 0); }; }
+/* ===== version 330 : « ting » de la signature, quand le point rouge se pose sur le I =====
+   Aperçu : joué au moment où le point se pose. Export : ajouté une seule fois au son du fichier, à l’instant où le point se pose (image recopiée telle quelle, son réencodé en AAC).
+   Niveau discret : crête vers −22 dB (environ 60 % d’une voix normale). */
+const SIG_TING = 0.08;
+let SIG_T = null, SIG_LAND = null, sigPrevU = -9, sigTingUrl = null, sigTingEl = null;
+function tingPcm(SR){ const n = Math.round(0.09 * SR), o = new Float32Array(n); let m = 0; for (let i = 0; i < n; i++){ const t = i / SR, v = Math.sin(2 * Math.PI * 1760 * t) * (1 - Math.exp(-t / 0.001)) * Math.exp(-t / 0.04); o[i] = v; m = Math.max(m, Math.abs(v)); } for (let i = 0; i < n; i++) o[i] /= m || 1; return o; }
+function sigTingWav(){
+  if (sigTingUrl) return sigTingUrl; const SR = 48000, q = tingPcm(SR), n = q.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, q[i] * SIG_TING)) * 32767), true);
+  return (sigTingUrl = URL.createObjectURL(new Blob([buf], { type:'audio/wav' })));
+}
+function sigPlayTing(){ try { if (!sigTingEl){ sigTingEl = new Audio(sigTingWav()); sigTingEl.preload = 'auto'; } sigTingEl.currentTime = 0; const pr = sigTingEl.play(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){} }
+function sigTing(ctx, u, tL){
+  if (ctx.canvas === stage){ if (u < sigPrevU - 0.3) sigPrevU = -9; if (sigPrevU < tL && u >= tL && u - tL < 0.3 && previewSound !== false) sigPlayTing(); sigPrevU = u; return; }
+  if (SIG_T != null && SIG_LAND == null && u >= tL && u - tL < 0.25) SIG_LAND = Math.max(0, SIG_T - (u - tL));
+}
+async function sigTingMix(blob, sheet, at){
+  try {
+    if (!(window.AudioEncoder && window.AudioData && window.OfflineAudioContext)) throw 'audio';
+    if (sheet && sheet.set) sheet.set('Signature : ajout du ting…', 0.99);
+    const d = await demuxFile(blob); if (!d.samples.length) throw 'vide';
+    const ts = d.samples[0].timescale, last = d.samples[d.samples.length - 1], total = (last.cts + last.duration) / ts;
+    const SR = 48000, CH = 2, len = Math.ceil(total * SR), Lc = new Float32Array(len), Rc = new Float32Array(len);
+    if (d.hasAudio){ try { const oc = new OfflineAudioContext(CH, SR, SR), ab = await oc.decodeAudioData(d.buf.slice(0)), c0 = ab.getChannelData(0), c1 = ab.numberOfChannels > 1 ? ab.getChannelData(1) : c0, n = Math.min(len, ab.length); Lc.set(c0.subarray(0, n)); Rc.set(c1.subarray(0, n)); } catch(e){ throw 'son'; } }
+    const q = tingPcm(SR), o = Math.round(Math.max(0, Math.min(total - 0.1, at)) * SR);
+    for (let i = 0; i < q.length && o + i < len; i++){ const v = q[i] * SIG_TING; Lc[o + i] += v; Rc[o + i] += v; }
+    for (let i = 0; i < len; i++){ if (Lc[i] > 1) Lc[i] = 1; else if (Lc[i] < -1) Lc[i] = -1; if (Rc[i] > 1) Rc[i] = 1; else if (Rc[i] < -1) Rc[i] = -1; }
+    const ecfg = await pickAudioEnc(SR, CH); if (!ecfg) throw 'enc';
+    const chunks = []; let meta = null, fail = null;
+    const enc = new AudioEncoder({ output:(c, md) => { if (!meta && md && md.decoderConfig) meta = md; chunks.push(c); }, error:e => { fail = fail || e; } });
+    enc.configure(ecfg);
+    for (let i = 0; i < len && !fail; i += 4800){ const m = Math.min(4800, len - i), data = new Float32Array(m * CH); data.set(Lc.subarray(i, i + m), 0); data.set(Rc.subarray(i, i + m), m);
+      const ad = new AudioData({ format:'f32-planar', sampleRate:SR, numberOfFrames:m, numberOfChannels:CH, timestamp:Math.round(i * 1e6 / SR), data }); enc.encode(ad); ad.close(); while (enc.encodeQueueSize > 20) await sleep0(); }
+    await enc.flush(); try { enc.close(); } catch(e){}
+    if (fail || !chunks.length) throw 'enc';
+    const target = new Mp4Muxer.ArrayBufferTarget();
+    const muxer = new Mp4Muxer.Muxer({ target, video:{ codec:'avc', width:d.codedWidth, height:d.codedHeight, frameRate:Math.round(d.fps) || 30 }, audio:{ codec:'aac', numberOfChannels:CH, sampleRate:SR }, fastStart:'in-memory' });
+    const vm = { decoderConfig:{ codec:d.codec, codedWidth:d.codedWidth, codedHeight:d.codedHeight, description:d.desc } };
+    d.samples.forEach((s, i) => { muxer.addVideoChunkRaw(new Uint8Array(d.buf, s.offset, s.size), s.is_sync ? 'key' : 'delta', Math.round(s.cts * 1e6 / ts), Math.round(s.duration * 1e6 / ts), i === 0 ? vm : undefined); });
+    addAacChunks(muxer, chunks, meta, SR, CH);
+    muxer.finalize();
+    return new Blob([target.buffer], { type:'video/mp4' });
+  } catch(e){ try { logErr('signature : ting non ajouté (' + (e && e.message || e) + ')', true); } catch(_){} return blob; }
+}
+{ const fd3 = filmDraw; filmDraw = function(ctx, slides, t){ const o = SIG_T; SIG_T = ctx && ctx.canvas === stage ? null : t; try { return fd3.apply(this, arguments); } finally { SIG_T = o; } }; }
+{ const dv3 = drawVideoFrame; drawVideoFrame = function(ctx, idx, p, L, t){ const o = SIG_T; SIG_T = (!ctx || ctx.canvas === stage || t === undefined) ? null : t; try { return dv3.apply(this, arguments); } finally { SIG_T = o; } }; }
+{ const ef3 = exportFilm; exportFilm = async function(sheet){ SIG_LAND = null; const b = await ef3.apply(this, arguments); const at = SIG_LAND; SIG_LAND = null; return (b && at != null && sigOn()) ? await sigTingMix(b, sheet, at) : b; }; }
+{ const ev3 = exportVideo; exportVideo = async function(i, sheet){ SIG_LAND = null; const r = await ev3.apply(this, arguments); const at = SIG_LAND; SIG_LAND = null;
+  if (r && r.blob && at != null && sigOn() && /mp4|mov/i.test(r.ext || 'mp4')){ const b = await sigTingMix(r.blob, sheet, at); return Object.assign({}, r, { blob:b, ext:'mp4' }); } return r; }; }
 /* ---------- réglages : fin de la vidéo (Générique actuel par défaut, ou V31) et les huit cases ---------- */
 function v31Seg(){
   const w = document.createElement('div'); w.className = 'v31Seg';
