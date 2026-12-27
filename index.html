@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 328</p>
+      <p class="ver">Atelier Instantané · version 329</p>
     </div>
   </div>
 </div>
@@ -13361,7 +13361,11 @@ const blIsHint = v => { v = String(v || '').trim(); if (!v) return true; try { i
 function blParts(v){ return String(v || '').split(/[\/;]/).map(x => x.trim().replace(/^[«"“”»\s]+|[«"“”»\s]+$/g, '')).filter(Boolean); }
 /* préparation : vérifie tout, et décrit chaque changement sans rien écrire */
 function blPlan(raw){
-  if (liOn()) return liPlan(raw, blTarget(), blOne);
+  if (liOn()){
+    const ty0 = liAuto() ? blParse(raw).type : '';
+    if (!ty0 || ty0 === 'L INSTANT' || !BL_TYPES[ty0]) return liPlan(raw, blTarget(), blOne);
+    const li = pages[0].li; li.on = false; try { const R0 = blPlan(raw); if (R0.ok && R0.ch.length) R0.ch.push({ name:'Habillage', old:'', nv:'Classique', silent:true, set:q => { if (q.li) q.li.on = false; } }); return R0; } finally { li.on = true; }
+  }
   const B = blParse(raw), T = blTarget(), R = { B, T, ch:[], errs:[...B.errs], info:[...B.info], ok:false };
   if (!T) { R.errs.push('Ouvrez une Story, un Verbatim, un One-shot, un WhatsApp ou un Carrousel.'); return R; }
   if (T.none){ R.errs.push(`Destination : ${T.none}.`); return R; }
@@ -14061,7 +14065,17 @@ function liSame(a, b){ return !!a && !!b && LI_LOC.every(k => a[k] === b[k]); }
 function liNewLoc(){ const o = liPick0(), pl = String(placeText() || '').trim(); /* valeurs proposées, seulement si rien n’a été renseigné */
   if (!pl || pl === 'St-Laurent-du-Maroni' || pl === LI_PLACE) Object.assign(o, { place:'__other', placeOther:LI_PLACE });
   if (!settings.liDateU || settings.liDateU !== settings.date) o.date = today(); return o; }
-function liFirst(){ if (!settings.liFirst || !story() || pages.length !== 1) return; const p = pages[0]; if (p && !p.li && !p.img && !p.split && !p.nv && p.text === blankOne().text) p.li = { t:'', r:'', on:true }; }
+/* version 329 : une nouvelle Story s’ouvre avec « L’Instant... » (réglage modifiable). Tant qu’il est vide, un contenu classique posé par un autre outil
+   (Import IA, Titre ⚡, bloc Story, bandes Étoile ou Escalier) ramène de lui-même l’habillage classique : rien ne reste caché. */
+function liEmpty(p){ return !!p && !!p.li && !String(p.li.t || '').trim() && !String(p.li.r || '').trim(); }
+function liAuto(){ const p = pages[0]; return liOn() && !!p.li.auto && liEmpty(p); }
+function liClassic(p){ const tt = p.ttm || {}; return p.text !== blankOne().text || ['esc', 'eto'].some(k => tt[k] && (tt[k].l || []).some(x => String(x || '').trim())); }
+function liFirst(){
+  if (settings.liV !== 1){ settings.liV = 1; settings.liFirst = true; store.set('atelier.settings', settings); }
+  if (!story() || !pages.length) return; const p = pages[0]; if (!p) return;
+  if (liAuto() && liClassic(p)){ const b = settings.liBak, a = p.li.loc0 || {}; if (b) [['place', 'placeOther', 'showPlace'], ['date', 'showDate']].forEach(g => { if (g.some(k => settings[k] !== a[k])) g.forEach(k => { b[k] = settings[k]; }); }); /* un lieu ou une date posés entre-temps sont gardés */ p.li.on = false; return; }
+  if (settings.liFirst && pages.length === 1 && !p.li && !p.img && !p.split && !p.nv && !liClassic(p)) p.li = { t:'', r:'', on:true, auto:true };
+}
 function liSync(save){
   if (liBusy) return; liBusy = true;
   try {
@@ -14070,7 +14084,7 @@ function liSync(save){
     if (!p){ if (settings.liBak){ Object.assign(settings, settings.liBak); delete settings.liBak; liCtx = null; store.set('atelier.settings', settings); syncPlaceDate(); layersDirty = true; } liCtx = null; return; }
     if (liCtx !== p.li){
       if (!settings.liBak) settings.liBak = liPick0();
-      if (!p.li.loc) p.li.loc = liNewLoc();
+      if (!p.li.loc) p.li.loc = liNewLoc(); if (p.li.auto && !p.li.loc0) p.li.loc0 = Object.assign({}, p.li.loc);
       Object.assign(settings, p.li.loc); liCtx = p.li; store.set('atelier.settings', settings); syncPlaceDate(); layersDirty = true;
     } else { const now = liPick0(); if (!liSame(now, p.li.loc)){ p.li.loc = now; scheduleSave(); } }
   } catch(e){ try { logErr('L’Instant, lieu et date : ' + ((e && e.message) || e), true); } catch(_){} } finally { liBusy = false; }
@@ -14157,8 +14171,8 @@ function liBuild(){
 #liBox .m{margin:0;font-size:15px;line-height:1.35;color:var(--liM)}#liBox .m.w{color:#9C1C10;font-weight:700}#liBox .m:empty{display:none}
 #liBox .d{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;padding-top:14px;border-top:1.500px solid var(--liL);font-size:16px;line-height:1.35}#liBox .d dt{color:var(--liM)}#liBox .d dd{margin:0;font-weight:700;color:var(--liI)}
 body.liOn #shP-texte>*:not(.liK){display:none!important}
-body.liOn #qtChip{display:none!important}`; document.head.append(st);
-  const pk = document.createElement('div'); pk.id = 'liPick'; pk.className = 'liK'; pk.innerHTML = `<h3 id="liPH">Habillage de la Story</h3><div class="o" role="radiogroup" aria-labelledby="liPH"><button type="button" role="radio" id="liP0">${liThumb(0)}<span><strong>Classique</strong><small>Votre Story habituelle</small></span></button><button type="button" role="radio" id="liP1">${liThumb(1)}<span><strong>L’Instant...</strong><small>Un moment choisi, titre et résumé</small></span></button></div><label class="f" for="liF"><span>Ouvrir mes nouvelles Stories avec « L’Instant... »</span><input type="checkbox" id="liF"><i aria-hidden="true"></i></label>`;
+body.liOn:not(.liFree) #qtChip{display:none!important}`; document.head.append(st);
+  const pk = document.createElement('div'); pk.id = 'liPick'; pk.className = 'liK'; pk.innerHTML = `<h3 id="liPH">Habillage de la Story</h3><div class="o" role="radiogroup" aria-labelledby="liPH"><button type="button" role="radio" id="liP1">${liThumb(1)}<span><strong>L’Instant...</strong><small>Un moment choisi, titre et résumé</small></span></button><button type="button" role="radio" id="liP0">${liThumb(0)}<span><strong>Classique</strong><small>Votre Story habituelle</small></span></button></div><label class="f" for="liF"><span>Ouvrir mes nouvelles Stories avec « L’Instant... »</span><input type="checkbox" id="liF"><i aria-hidden="true"></i></label>`;
   const bx = document.createElement('div'); bx.id = 'liBox'; bx.className = 'liK'; bx.hidden = true; bx.innerHTML = `<div class="h"><h3>Textes à l’écran</h3><span class="st" id="liSt" aria-live="polite"></span></div>
 <div class="fd"><div class="t"><label for="liN">L’Instant</label><output id="liNo"></output></div><input id="liN" type="text" maxlength="40" placeholder="Facultatif : émotion, sport, vérité" autocapitalize="none" autocomplete="off" enterkeyhint="done"><div class="c" id="liNc" role="group" aria-label="Précisions rapides">${['', 'émotion', 'vérité', 'charme', 'sport', 'fait divers'].map(x => `<button type="button" data-k="${x}">${x || 'L’Instant...'}</button>`).join('')}</div></div>
 <div class="fd"><div class="t"><label for="liT">Titre</label><output id="liTo"></output></div><textarea id="liT" rows="2" placeholder="Un moment précis, en deux lignes au plus" autocapitalize="sentences"></textarea><p class="m" id="liTm"></p></div>
@@ -14177,7 +14191,7 @@ body.liOn #qtChip{display:none!important}`; document.head.append(st);
   setInterval(() => { try { liUI(); } catch(e){} }, 500); return true;
 }
 function liUI(){
-  if (!$('liPick') && !liBuild()) return; const on = liOn(), S = story(), B = document.body; if (B.classList.contains('liOn') !== on) B.classList.toggle('liOn', on);
+  if (!$('liPick') && !liBuild()) return; const on = liOn(), S = story(), B = document.body; if (B.classList.contains('liOn') !== on) B.classList.toggle('liOn', on); { const fr = on && liAuto(); if (B.classList.contains('liFree') !== fr) B.classList.toggle('liFree', fr); }
   $('liPick').hidden = !S; $('liBox').hidden = !on; if (!S) return; $('liPick').style.setProperty('--liA', ACC());
   if ($('liF').checked !== !!settings.liFirst) $('liF').checked = !!settings.liFirst; $('liP0').setAttribute('aria-checked', String(!on)); $('liP1').setAttribute('aria-checked', String(on)); if (!on) return;
   if ($('blSec').previousElementSibling === $('liPick') && $('blSec').nextElementSibling !== $('liBox')) $('blSec').after($('liBox'));
