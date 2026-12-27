@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 330</p>
+      <p class="ver">Atelier Instantané · version 331</p>
     </div>
   </div>
 </div>
@@ -13690,17 +13690,15 @@ async function v31Mix(blob, sheet){
 { const dv = drawVideoFrame; drawVideoFrame = function(ctx, idx, p, L, t){ dv.apply(this, arguments); if (!v31Use() || !p) return; const tt = t !== undefined ? t : (isVid(p.img) && (playing || recording) ? p.img.currentTime - (p.vStart || 0) : -1); v31Over(ctx, tt, p.vDur || 0); }; }
 /* ===== version 330 : « ting » de la signature, quand le point rouge se pose sur le I =====
    Aperçu : joué au moment où le point se pose. Export : ajouté une seule fois au son du fichier, à l’instant où le point se pose (image recopiée telle quelle, son réencodé en AAC).
-   Niveau discret : crête vers −22 dB (environ 60 % d’une voix normale). */
-const SIG_TING = 0.08;
-let SIG_T = null, SIG_LAND = null, sigPrevU = -9, sigTingUrl = null, sigTingEl = null;
-function tingPcm(SR){ const n = Math.round(0.09 * SR), o = new Float32Array(n); let m = 0; for (let i = 0; i < n; i++){ const t = i / SR, v = Math.sin(2 * Math.PI * 1760 * t) * (1 - Math.exp(-t / 0.001)) * Math.exp(-t / 0.04); o[i] = v; m = Math.max(m, Math.abs(v)); } for (let i = 0; i < n; i++) o[i] /= m || 1; return o; }
-function sigTingWav(){
-  if (sigTingUrl) return sigTingUrl; const SR = 48000, q = tingPcm(SR), n = q.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
-  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, q[i] * SIG_TING)) * 32767), true);
-  return (sigTingUrl = URL.createObjectURL(new Blob([buf], { type:'audio/wav' })));
-}
-function sigPlayTing(){ try { if (!sigTingEl){ sigTingEl = new Audio(sigTingWav()); sigTingEl.preload = 'auto'; } sigTingEl.currentTime = 0; const pr = sigTingEl.play(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){} }
+   Même note qu’à l’essai du 25 décembre, plus forte (crête vers −10 dB) et un peu plus longue. */
+const SIG_TING = 0.32; /* version 331 : nettement plus audible (0,08 auparavant, noyé sous le son de la vidéo) */
+let SIG_T = null, SIG_LAND = null, sigPrevU = -9;
+function tingPcm(SR){ const n = Math.round(0.5 * SR), o = new Float32Array(n); let m = 0; for (let i = 0; i < n; i++){ const t = i / SR, v = Math.sin(2 * Math.PI * 1760 * t) * (1 - Math.exp(-t / 0.001)) * Math.exp(-t / 0.1) * Math.min(1, (0.5 - t) / 0.05); o[i] = v; m = Math.max(m, Math.abs(v)); } for (let i = 0; i < n; i++) o[i] /= m || 1; return o; }
+/* version 331 : joué par le moteur audio, déverrouillé au toucher ; l’iPhone refusait un son lancé tout seul pendant la lecture */
+let sigTingBuf = null, SIG_PLAYED = 0;
+function sigPlayTing(){ try { const ac = fbtAc(); if (!ac) return; if (!sigTingBuf){ const q = tingPcm(48000); sigTingBuf = ac.createBuffer(1, q.length, 48000); const d = sigTingBuf.getChannelData(0); for (let i = 0; i < q.length; i++) d[i] = q[i] * SIG_TING; }
+  const go = () => { const x = ac.createBufferSource(); x.buffer = sigTingBuf; x.connect(ac.destination); x.start(); SIG_PLAYED++; }; if (ac.state === 'running') go(); else { const pr = ac.resume(); if (pr && pr.then) pr.then(() => { if (ac.state === 'running') go(); }).catch(() => {}); } } catch(e){} }
+{ let ok = false; const un = () => { try { if (!story() || !sigOn()) return; if (ok && FBT_AC && FBT_AC.state === 'running') return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){} const ac = fbtAc(); if (!ac) return; const b = ac.createBuffer(1, 1, 48000), x = ac.createBufferSource(); x.buffer = b; x.connect(ac.destination); x.start(); ok = true; } catch(e){} }; ['touchend', 'pointerup', 'click'].forEach(k => document.addEventListener(k, un, true)); }
 function sigTing(ctx, u, tL){
   if (ctx.canvas === stage){ if (u < sigPrevU - 0.3) sigPrevU = -9; if (sigPrevU < tL && u >= tL && u - tL < 0.3 && previewSound !== false) sigPlayTing(); sigPrevU = u; return; }
   if (SIG_T != null && SIG_LAND == null && u >= tL && u - tL < 0.25) SIG_LAND = Math.max(0, SIG_T - (u - tL));
