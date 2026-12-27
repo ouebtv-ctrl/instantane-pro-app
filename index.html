@@ -53,7 +53,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@700&display=swap"> <!-- version 293 : « Instantané » de la signature V31 -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,700;0,800;0,900;1,700&family=Inter+Tight:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,700;0,800;0,900;1,700&family=Newsreader:ital,wght@0,600;1,500&family=Inter+Tight:wght@600;700&display=swap">
 <style>
 /* Atelier clair et doux : gris bleuté très léger, panneaux blancs ; la couleur de rubrique (--accent) pilote l'interface comme les visuels */
 :root{
@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 332</p>
+      <p class="ver">Atelier Instantané · version 333</p>
     </div>
   </div>
 </div>
@@ -14027,12 +14027,43 @@ function liTxt(k){ const p = pages[0]; return String((p && p.li && p.li[k]) || '
 function liKind(x){ return String(x || '').replace(/\s+/g, ' ').trim().replace(/^l\s*['’]?\s*instant(?=\s|[.…]|$)/i, '').replace(/^[\s.…:]+|[\s.…]+$/g, ''); }
 function liLbl(){ const k = liKind(liTxt('n')); return k ? 'L’Instant ' + k : LI.LBL; }
 /* ---------- mesure : largeur réellement rendue, mot par mot ---------- */
+/* version 333 : deuxième style, « L’Instant magazine » (étiquette verticale, filet de couleur, titre blanc à empattements), d’après le visuel choisi par Eric le 27 décembre 2026 */
+var LM = { X:210, BX:174, BW:4, CX:127, LS:76, TS:60, TK:-0.01, TLH:69, RS:40, RLH:54, GAP:16, PAD:6, TMAX:3, RMAX:5, HMIN:345, YB:1500, GH:135, GP:3, GA:.86 };
+var LM_FAM = '"Newsreader", Georgia, "Times New Roman", serif';
+try { Promise.all([`600 ${LM.TS}px ${LM_FAM}`, `italic 500 ${LM.LS}px ${LM_FAM}`].map(x => document.fonts.load(x, 'éÉœ’'))).then(() => { layersDirty = true; redraw(); }).catch(() => {}); } catch(e){}
+function liMag(){ const p = pages[0]; return !!(p && p.li && p.li.st === 'mag'); }
+function liTM(){ return liMag() ? LM.TMAX : LI.TMAX; }
+function liRM(){ return liMag() ? LM.RMAX : LI.RMAX; }
+function lmTw(ctx, t){ return ctx.measureText(t).width + LM.TK * LM.TS * Math.max(0, [...t].length - 1); }
+function lmLayout(ctx, t, r){
+  ctx.save(); const max = LI.R - LM.X; ctx.font = `600 ${LM.TS}px ${LM_FAM}`; const w = s => lmTw(ctx, s); let TL = liWrap(t, w, max);
+  if (TL.length > 1){ let a = max * .4, b = max; for (let i = 0; i < 12; i++){ const m = (a + b) / 2, L = liWrap(t, w, m); if (L.length <= TL.length && Math.max(...L.map(w)) <= m) b = m; else a = m; } const L = liWrap(t, w, b); if (L.length === TL.length) TL = L; } /* lignes équilibrées */
+  const tw = TL.map(w); ctx.font = f(400, LM.RS); let RL = liWrap(r, s => ctx.measureText(s).width, max); if (RL.length > 1 && !/ /.test(RL[RL.length - 1])) for (let q = max - 20; q > max * .8; q -= 20){ const L = liWrap(r, s => ctx.measureText(s).width, q); if (L.length > RL.length) break; if (/ /.test(L[L.length - 1])){ RL = L; break; } } /* pas de mot seul sur la dernière ligne */
+  const rw = RL.map(s => ctx.measureText(s).width);
+  const hB = TL.length * LM.TLH + (RL.length ? (TL.length ? LM.GAP : 0) + RL.length * LM.RLH : 0), h = Math.max(LM.HMIN, hB + 2 * LM.PAD);
+  ctx.font = `italic 500 ${LM.LS}px ${LM_FAM}`; const lw0 = ctx.measureText(liLbl()).width, ls = Math.min(LM.LS, Math.floor(LM.LS * (h - 14) / lw0)); ctx.restore();
+  const y1 = Math.min(SAFE_B - 12, LM.YB), Y = y1 - h, yT = Y + Math.round((h - hB) / 2), yR = yT + TL.length * LM.TLH + (TL.length ? LM.GAP : 0); /* le bas ne bouge pas : une ligne de plus fait remonter le bloc */
+  return { mag:true, Y, h, ls, TL, RL, tw, rw, max, lw:LM.X - LM.BX, yT, yR, y1, wide:Math.max(0, ...tw) > max + 0.5 || Math.max(0, ...rw) > max + 0.5, empty:!TL.length && !RL.length };
+}
+function lmDraw(ctx, G, ph){
+  ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; const A = ctx.globalAlpha, sh = i => { if (!ph) return true; const a = ph.at(i); if (a >= 1) return false; ctx.translate(i ? a * (W - LI.X + 20) : -a * (LM.X + 40), 0); return true; }; /* l’étiquette repart vers la gauche : elle ne traverse pas le texte */
+  { const y = G.Y - LM.GH, g = ctx.createLinearGradient(0, y, 0, H), N = 24; for (let i = 0; i <= N; i++){ const t = i / N, e = (1 - Math.pow(1 - t, LM.GP)) * (u => u * u * (3 - 2 * u))(Math.min(1, t / .24)); g.addColorStop(t, `rgba(8,10,12,${(LM.GA * e).toFixed(4)})`); } ctx.fillStyle = g; if (ph) ctx.globalAlpha = A * ph.g; ctx.fillRect(0, y, W, H - y); ctx.globalAlpha = A; }
+  const shd = b => { ctx.shadowColor = `rgba(0,0,0,${(.6 * A).toFixed(3)})`; ctx.shadowBlur = b; ctx.shadowOffsetY = 1; };
+  /* étiquette verticale et filet : couleur du cartouche du lieu */
+  ctx.save(); if (sh(0)){ ctx.fillStyle = ACC(); ctx.fillRect(LM.BX, G.Y, LM.BW, G.h); ctx.save(); shd(12); ctx.translate(LM.CX, G.Y + G.h / 2); ctx.rotate(-Math.PI / 2); ctx.font = `italic 500 ${G.ls}px ${LM_FAM}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(liLbl(), 0, Math.round(G.ls * .3)); ctx.restore(); } ctx.restore();
+  /* titre */
+  ctx.font = `600 ${LM.TS}px ${LM_FAM}`; const tc = capH(ctx, LM.TS), k = LM.TK * LM.TS;
+  G.TL.forEach((l, n) => { ctx.save(); if (sh(1 + n)){ shd(14); ctx.fillStyle = '#fff'; const b = G.yT + n * LM.TLH + Math.round((LM.TLH + tc) / 2); let a = ''; [...l].forEach((c, i) => { ctx.fillText(c, LM.X + ctx.measureText(a + c).width - ctx.measureText(c).width + k * i, b); a += c; }); } ctx.restore(); });
+  ctx.save(); if (sh(1 + G.TL.length)){ shd(12); ctx.fillStyle = '#fff'; ctx.font = f(400, LM.RS); const rc = capH(ctx, LM.RS); G.RL.forEach((l, n) => ctx.fillText(l, LM.X, G.yR + n * LM.RLH + Math.round((LM.RLH + rc) / 2))); } ctx.restore();
+  ctx.restore();
+}
 function liTf(){ return `700 ${LI.TS}px ${LI_FAM}`; }
 function liRf(){ return f(400, LI.RS); }
 function liTw(ctx, t){ return ctx.measureText(t).width + LI.TK * LI.TS * Math.max(0, [...t].length - 1); }
 function liWrap(t, w, max){ const out = []; let cur = ''; for (const m of String(t).split(/[ \t\n]+/).filter(Boolean)){ const n = cur ? cur + ' ' + m : m; if (cur && w(n) > max){ out.push(cur); cur = m; } else cur = n; } if (cur) out.push(cur); return out; }
 function liLayout(ctx, ex){
   ctx.save(); const max = LI.R - LI.X, mt = max - 2 * LI.PX, t = liTxt('t') || (ex ? 'Le titre s’affiche ici, sur deux lignes au maximum' : ''), r = liTxt('r') || (ex ? 'Le résumé vient dessous, en deux lignes et demie à trois lignes. Collez le bloc IA ou écrivez-le.' : '');
+  if (liMag()){ ctx.restore(); return lmLayout(ctx, t, r); }
   ctx.font = `italic 700 ${LI.LS}px ${LI_FAM}`; const lw = Math.round(ctx.measureText(liLbl()).width + 2 * LI.LP);
   ctx.font = liTf(); const TL = liWrap(t, s => liTw(ctx, s), mt), tw = TL.map(s => liTw(ctx, s));
   ctx.font = liRf(); const RL = liWrap(r, s => ctx.measureText(s).width, max), rw = RL.map(s => ctx.measureText(s).width); ctx.restore();
@@ -14050,7 +14081,7 @@ function liPlay(ctx, layer, t, end, k){ if (!(k > 0)) return; let w = null; if (
   ctx.save(); ctx.globalAlpha = k; if (w) liDraw(ctx, false, liPhase(t, w)); else ctx.drawImage(layer, 0, 0); ctx.restore(); }
 function liEndOf(D, tail){ return tail ? D : sigOn() && sigFits(D) ? D - sigCfg().dur : v31Use() ? Math.max(0, D - 1.6) : D; }
 function liDraw(ctx, ex, ph){
-  const G = liLayout(ctx, ex); if (G.empty) return;
+  const G = liLayout(ctx, ex); if (G.empty) return; if (G.mag) return lmDraw(ctx, G, ph);
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; const A = ctx.globalAlpha, sh = (i, w) => { if (!ph) return true; const a = ph.at(i); if (a >= 1) return false; ctx.translate(a * (W - LI.X + 20), 0); return true; };
   /* dégradé long et progressif : naît sur la dernière bande du titre, se renforce jusqu'en bas */
   { const y = G.yR - LI.GH, g = ctx.createLinearGradient(0, y, 0, H), N = 24; for (let i = 0; i <= N; i++){ const t = i / N, e = (1 - Math.pow(1 - t, LI.GP)) * Math.min(1, t / .12) ** .5; g.addColorStop(t, `rgba(8,10,12,${(LI.GA * e).toFixed(4)})`); } ctx.fillStyle = g; if (ph) ctx.globalAlpha = A * ph.g; ctx.fillRect(0, y, W, H - y); ctx.globalAlpha = A; }
@@ -14098,9 +14129,9 @@ function liDur(){ const p = pages[0]; try { return montOn() && pages.length > 1 
 function liProblems(ctx){
   const G = liLayout(ctx), out = [], n = liTxt('r').length;
   if (!G.TL.length) out.push('titre obligatoire'); if (!G.RL.length) out.push('résumé obligatoire');
-  if (G.TL.length > LI.TMAX) out.push(`titre trop long : ${G.TL.length} lignes, ${LI.TMAX} au maximum. Raccourcissez-le.`);
+  if (G.TL.length > liTM()) out.push(`titre trop long : ${G.TL.length} lignes, ${liTM()} au maximum. Raccourcissez-le.`);
   if (n > LI.RCAR) out.push(`résumé trop long : ${n} caractères, ${LI.RCAR} au maximum. Retirez-en ${n - LI.RCAR}.`);
-  if (G.RL.length > LI.RMAX) out.push(`résumé trop long : ${G.RL.length} lignes, ${LI.RMAX} au maximum. Raccourcissez-le.`);
+  if (G.RL.length > liRM()) out.push(`résumé trop long : ${G.RL.length} lignes, ${liRM()} au maximum. Raccourcissez-le.`);
   if (liKind(liTxt('n')).length > LI.NMAX) out.push(`précision de « L’Instant » trop longue : ${LI.NMAX} caractères au maximum`);
   if (G.wide) out.push('un mot dépasse la largeur du cadre');
   if (liDur() > LI.VMAX + 0.05) out.push(`film trop long : ${fmtS(liDur())}, 1 min au maximum`);
@@ -14150,6 +14181,7 @@ $('sDate').addEventListener('change', () => { settings.liDateU = settings.date; 
 /* ---------- durée d’une vidéo : 1 min au plus pour cet habillage seulement ---------- */
 function vMaxOf(p){ return liOn() && p && p === pages[0] ? LI.VMAX : MAXV; }
 /* ---------- choix de l’habillage ---------- */
+function liStyle(st){ const p = pages[0]; if (!p || !story()) return; if (!liOn()){ liSet(true); if (!liOn()) return; } if ((p.li.st || '') === st) return; stopPlay(); try { filmStop(); } catch(e){} if (st) p.li.st = st; else delete p.li.st; layersDirty = true; redraw(); scheduleChecks(); scheduleSave(); }
 function liSet(on){
   const p = pages[0]; if (!p || !story() || !!(p.li && p.li.on) === on) return; stopPlay(); try { filmStop(); } catch(e){}
   if (on && (p.split || p.nv)){ toast(p.split ? '« L’Instant... » demande une photo ou une vidéo plein cadre : désactivez d’abord l’écran partagé.' : '« L’Instant... » ne se combine pas avec la Narration visuelle : désactivez-la d’abord.'); return; }
@@ -14174,9 +14206,9 @@ function liPlan(raw, T, clean){
   if (!F.TITRE) R.errs.push('TITRE manquant ou vide.'); if (!F.RESUME) R.errs.push('RÉSUMÉ manquant ou vide.');
   const K = liKind(F.INSTANT), p = pages[0], sv = { t:p.li.t, r:p.li.r, n:p.li.n }; let G; try { if ('INSTANT' in F) p.li.n = K; p.li.t = F.TITRE || ''; p.li.r = F.RESUME || ''; G = liLayout(mx); } finally { p.li.t = sv.t; p.li.r = sv.r; if (sv.n === undefined) delete p.li.n; else p.li.n = sv.n; }
   if (K.length > LI.NMAX) R.errs.push(`L’Instant : ${K.length}/${LI.NMAX} caractères.`);
-  if (G.TL.length > LI.TMAX) R.errs.push(`Titre : ${G.TL.length} lignes, ${LI.TMAX} au maximum.`);
+  if (G.TL.length > liTM()) R.errs.push(`Titre : ${G.TL.length} lignes, ${liTM()} au maximum.`);
   if ((F.RESUME || '').length > LI.RCAR) R.errs.push(`Résumé : ${F.RESUME.length}/${LI.RCAR} caractères.`);
-  if (G.RL.length > LI.RMAX) R.errs.push(`Résumé : ${G.RL.length} lignes, ${LI.RMAX} au maximum.`);
+  if (G.RL.length > liRM()) R.errs.push(`Résumé : ${G.RL.length} lignes, ${liRM()} au maximum.`);
   if (G.wide) R.errs.push('Un mot dépasse la largeur du cadre.');
   const add = (name, old, nv, set) => { if (String(old || '').trim() !== nv) R.ch.push({ name, old:String(old || '').trim(), nv, set, silent:false }); };
   if ('INSTANT' in F) add('L’Instant', liKind(p.li.n), K, q => { q.li.n = K; });
@@ -14189,15 +14221,15 @@ function liPlan(raw, T, clean){
   R.ok = !R.errs.length; if (R.ok && !R.ch.length) R.info.push('Rien ne change : les champs contiennent déjà ces textes.'); return R;
 }
 /* ---------- interface ---------- */
-function liThumb(k){ return '<svg viewBox="0 0 54 96" aria-hidden="true"><rect width="54" height="96" rx="6" fill="#7FA9B0"/><path d="M0 60 18 40l12 12 10-9 14 14v33a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#5B8A93"/><rect x="5" y="12" width="19" height="3.6" rx="1" fill="var(--liA)"/><rect x="5" y="15.6" width="14" height="3.2" rx="1" fill="#fff"/><circle cx="45" cy="15" r="3.4" fill="#fff"/>' + (k ? '<path d="M0 50h54v40a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#10181B" fill-opacity=".72"/><rect x="5" y="53" width="20" height="6" rx="1.4" fill="var(--liA)"/><rect x="5" y="60.4" width="37" height="5.4" rx="1.2" fill="#fff"/><rect x="5" y="67" width="29" height="5.4" rx="1.2" fill="#fff"/><path d="M7.500 63.100h31M7.500 69.700h23" stroke="#141414" stroke-width="1.700"/><path d="M5 76.500h41M5 79.700h38M5 82.900h22" stroke="#fff" stroke-width="1.200"/>' : '<rect x="14" y="54" width="24" height="5.400" rx="1.200" fill="var(--liA)"/><rect x="8" y="59.400" width="36" height="5.400" rx="1.200" fill="#fff"/><rect x="11" y="64.800" width="30" height="5.400" rx="1.200" fill="#fff"/><path d="M12 62h28M15 67.500h22" stroke="var(--liA)" stroke-width="1.800"/><path d="M19 80h16" stroke="#fff" stroke-width="1.400"/>') + '</svg>'; }
+function liThumb(k){ if (k === 2) return liThumb(1).replace(/<rect x="5" y="53"[\s\S]*$/, '<path d="M12.500 53v32" stroke="var(--liA)" stroke-width="1.600"/><path d="M8 57v24" stroke="#fff" stroke-width="3"/><path d="M16 56.500h30M16 62.500h24" stroke="#fff" stroke-width="3.400"/><path d="M16 70h31M16 74.500h29M16 79h18" stroke="#fff" stroke-width="1.500"/></svg>'); return '<svg viewBox="0 0 54 96" aria-hidden="true"><rect width="54" height="96" rx="6" fill="#7FA9B0"/><path d="M0 60 18 40l12 12 10-9 14 14v33a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#5B8A93"/><rect x="5" y="12" width="19" height="3.6" rx="1" fill="var(--liA)"/><rect x="5" y="15.6" width="14" height="3.2" rx="1" fill="#fff"/><circle cx="45" cy="15" r="3.4" fill="#fff"/>' + (k ? '<path d="M0 50h54v40a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#10181B" fill-opacity=".72"/><rect x="5" y="53" width="20" height="6" rx="1.4" fill="var(--liA)"/><rect x="5" y="60.4" width="37" height="5.4" rx="1.2" fill="#fff"/><rect x="5" y="67" width="29" height="5.4" rx="1.2" fill="#fff"/><path d="M7.500 63.100h31M7.500 69.700h23" stroke="#141414" stroke-width="1.700"/><path d="M5 76.500h41M5 79.700h38M5 82.900h22" stroke="#fff" stroke-width="1.200"/>' : '<rect x="14" y="54" width="24" height="5.400" rx="1.200" fill="var(--liA)"/><rect x="8" y="59.400" width="36" height="5.400" rx="1.200" fill="#fff"/><rect x="11" y="64.800" width="30" height="5.400" rx="1.200" fill="#fff"/><path d="M12 62h28M15 67.500h22" stroke="var(--liA)" stroke-width="1.800"/><path d="M19 80h16" stroke="#fff" stroke-width="1.400"/>') + '</svg>'; }
 function liBuild(){
   const P = document.getElementById('shP-texte'); if (!P || !$('blSec') || $('liPick')) return !!$('liPick');
   const st = document.createElement('style'); st.textContent = `
 #liPick,#liBox{--liT:#0A6275;--liI:#12323B;--liM:#4C6870;--liL:#D3E0E3;color:var(--liI);font-family:"Roboto Condensed","Arial Narrow",Arial,sans-serif}
 #liPick[hidden],#liBox[hidden]{display:none!important}
 #liPick h3,#liBox h3{margin:0;font-size:19px;line-height:1.2;font-weight:700;color:var(--liI)}
-#liPick .o{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
-#liPick .o button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr);gap:11px;align-items:center;min-height:98px;padding:10px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1.500px var(--liL);-webkit-tap-highlight-color:transparent}
+#liPick .o{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+#liPick .o button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;justify-items:center;align-content:start;text-align:center;gap:8px;min-height:98px;padding:12px 6px 10px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1.500px var(--liL);-webkit-tap-highlight-color:transparent}
 #liPick .o button[aria-checked=true]{box-shadow:inset 0 0 0 3px var(--liT);background:#EDF6F8}
 #liPick .o button:focus-visible{outline:3px solid #FFC83D;outline-offset:2px}
 #liPick svg{width:44px;display:block}
@@ -14224,7 +14256,7 @@ function liBuild(){
 #liBox .d{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;padding-top:14px;border-top:1.500px solid var(--liL);font-size:16px;line-height:1.35}#liBox .d dt{color:var(--liM)}#liBox .d dd{margin:0;font-weight:700;color:var(--liI)}
 body.liOn #shP-texte>*:not(.liK){display:none!important}
 body.liOn:not(.liFree) #qtChip{display:none!important}`; document.head.append(st);
-  const pk = document.createElement('div'); pk.id = 'liPick'; pk.className = 'liK'; pk.innerHTML = `<h3 id="liPH">Habillage de la Story</h3><div class="o" role="radiogroup" aria-labelledby="liPH"><button type="button" role="radio" id="liP1">${liThumb(1)}<span><strong>L’Instant...</strong><small>Un moment choisi, titre et résumé</small></span></button><button type="button" role="radio" id="liP0">${liThumb(0)}<span><strong>Classique</strong><small>Votre Story habituelle</small></span></button></div><label class="f" for="liF"><span>Ouvrir mes nouvelles Stories avec « L’Instant... »</span><input type="checkbox" id="liF"><i aria-hidden="true"></i></label>`;
+  const pk = document.createElement('div'); pk.id = 'liPick'; pk.className = 'liK'; pk.innerHTML = `<h3 id="liPH">Habillage de la Story</h3><div class="o" role="radiogroup" aria-labelledby="liPH"><button type="button" role="radio" id="liP1">${liThumb(1)}<span><strong>L’Instant...</strong><small>Bandes blanches</small></span></button><button type="button" role="radio" id="liP2">${liThumb(2)}<span><strong>Magazine</strong><small>L’Instant... à la verticale</small></span></button><button type="button" role="radio" id="liP0">${liThumb(0)}<span><strong>Classique</strong><small>Story habituelle</small></span></button></div><label class="f" for="liF"><span>Ouvrir mes nouvelles Stories avec « L’Instant... »</span><input type="checkbox" id="liF"><i aria-hidden="true"></i></label>`;
   const bx = document.createElement('div'); bx.id = 'liBox'; bx.className = 'liK'; bx.hidden = true; bx.innerHTML = `<div class="h"><h3>Textes à l’écran</h3><span class="st" id="liSt" aria-live="polite"></span></div>
 <div class="fd"><div class="t"><label for="liN">L’Instant</label><output id="liNo"></output></div><input id="liN" type="text" maxlength="40" placeholder="Facultatif : émotion, sport, vérité" autocapitalize="none" autocomplete="off" enterkeyhint="done"><div class="c" id="liNc" role="group" aria-label="Précisions rapides">${['', 'émotion', 'vérité', 'charme', 'sport', 'fait divers'].map(x => `<button type="button" data-k="${x}">${x || 'L’Instant...'}</button>`).join('')}</div></div>
 <div class="fd"><div class="t"><label for="liT">Titre</label><output id="liTo"></output></div><textarea id="liT" rows="2" placeholder="Un moment précis, en deux lignes au plus" autocapitalize="sentences"></textarea><p class="m" id="liTm"></p></div>
@@ -14234,7 +14266,7 @@ body.liOn:not(.liFree) #qtChip{display:none!important}`; document.head.append(st
 <dl class="d"><dt>Lieu</dt><dd id="liL"></dd><dt>Date</dt><dd id="liD"></dd><dt>Durée</dt><dd id="liV"></dd></dl>`;
   const anchor = $('stBar277') && $('stBar277').parentNode === P ? $('stBar277') : null; if (anchor) anchor.after(pk); else P.prepend(pk); pk.after(bx);
   [$('stBar277'), P.querySelector(':scope>.shHead'), $('shLiveBox'), $('blSec'), $('sRub').closest('.ax'), $('evOn').closest('.ax')].forEach(e => { if (e) e.classList.add('liK'); });
-  $('liP0').onclick = () => liSet(false); $('liP1').onclick = () => liSet(true); $('liF').onchange = e => { settings.liFirst = e.target.checked; store.set('atelier.settings', settings); if (e.target.checked && !pages[0].img) liSet(true); };
+  $('liP0').onclick = () => liSet(false); $('liP1').onclick = () => liStyle(''); $('liP2').onclick = () => liStyle('mag'); $('liF').onchange = e => { settings.liFirst = e.target.checked; store.set('atelier.settings', settings); if (e.target.checked && !pages[0].img) liSet(true); };
   const ed = (id, k) => $(id).addEventListener('input', e => { const p = pages[0]; if (!p || !p.li) return; stopPlay(); p.li[k] = e.target.value; layersDirty = true; redraw(); scheduleChecks(); scheduleSave(); }); ed('liT', 't'); ed('liR', 'r'); ed('liN', 'n');
   const pick = (id, k, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'), p = pages[0]; if (!b || !p || !p.li) return; stopPlay(); const v = f(b.dataset.k, p.li[k]); if (v) p.li[k] = v; else delete p.li[k]; layersDirty = true; redraw(); scheduleChecks(); scheduleSave(); });
   pick('liNc', 'n', (v, o) => liKind(o) === v ? '' : v); pick('liHc', 'd', v => v);
@@ -14245,18 +14277,18 @@ body.liOn:not(.liFree) #qtChip{display:none!important}`; document.head.append(st
 function liUI(){
   if (!$('liPick') && !liBuild()) return; const on = liOn(), S = story(), B = document.body; if (B.classList.contains('liOn') !== on) B.classList.toggle('liOn', on); { const fr = on && liAuto(); if (B.classList.contains('liFree') !== fr) B.classList.toggle('liFree', fr); }
   $('liPick').hidden = !S; $('liBox').hidden = !on; if (!S) return; $('liPick').style.setProperty('--liA', ACC());
-  if ($('liF').checked !== !!settings.liFirst) $('liF').checked = !!settings.liFirst; $('liP0').setAttribute('aria-checked', String(!on)); $('liP1').setAttribute('aria-checked', String(on)); if (!on) return;
+  if ($('liF').checked !== !!settings.liFirst) $('liF').checked = !!settings.liFirst; $('liP0').setAttribute('aria-checked', String(!on)); $('liP1').setAttribute('aria-checked', String(on && !liMag())); $('liP2').setAttribute('aria-checked', String(on && liMag())); if (!on) return;
   if ($('blSec').previousElementSibling === $('liPick') && $('blSec').nextElementSibling !== $('liBox')) $('blSec').after($('liBox'));
   const p = pages[0], put = (id, v) => { const e = $(id); if (document.activeElement !== e && e.value !== v) e.value = v; }, tx = (id, v, w) => { const e = $(id); if (e.textContent !== v) e.textContent = v; if (w !== undefined) e.classList.toggle('w', !!w); };
   put('liN', p.li.n || ''); { const k = liKind(p.li.n), nk = k.length; tx('liNo', k ? `${nk} / ${LI.NMAX}` : 'L’Instant...', nk > LI.NMAX); const mark = (id, v) => $(id).querySelectorAll('button').forEach(b => { const q = String(b.dataset.k === v); if (b.getAttribute('aria-pressed') !== q) b.setAttribute('aria-pressed', q); }); mark('liNc', k); mark('liHc', String(p.li.d || '10'));
     const D0 = storyD(); if (D0 > 0){ const w = liWin(liEndOf(D0, false)); tx('liHo', `Repart à ${fmtS(Math.round(w.x * 10) / 10)}`); } else tx('liHo', p.img ? 'Photo fixe' : ''); }
   put('liT', p.li.t || ''); put('liR', p.li.r || ''); put('liE', String((settings.ev.lines || [])[0] || ''));
   const G = liLayout(mx), nT = G.TL.length, nR = G.RL.length, c = liTxt('r').length, pl = n => `${n} ligne${n > 1 ? 's' : ''}`;
-  tx('liTo', nT ? `${pl(nT)} sur ${LI.TMAX}` : `${LI.TMAX} lignes au plus`, nT > LI.TMAX);
-  tx('liTm', nT > LI.TMAX ? `Raccourcissez le titre : « ${G.TL.slice(LI.TMAX).join(' ')} » ne tient pas sur deux lignes.` : '', true);
-  tx('liRo', `${nR ? pl(nR) + ' · ' : ''}${c} / ${LI.RCAR}`, c > LI.RCAR || nR > LI.RMAX);
-  $('liRg').style.width = Math.min(100, c / LI.RCAR * 100) + '%'; $('liRg').classList.toggle('w', c > LI.RCAR || nR > LI.RMAX);
-  tx('liRm', c > LI.RCAR ? `Raccourcissez le résumé de ${c - LI.RCAR} caractère${c - LI.RCAR > 1 ? 's' : ''}.` : nR > LI.RMAX ? 'Raccourcissez le résumé : quatre lignes au plus.' : nR === LI.RMAX ? 'Quatre lignes, c’est le plafond. Trois se lisent mieux.' : '', c > LI.RCAR || nR > LI.RMAX);
+  tx('liTo', nT ? `${pl(nT)} sur ${liTM()}` : `${liTM()} lignes au plus`, nT > liTM());
+  tx('liTm', nT > liTM() ? `Raccourcissez le titre : « ${G.TL.slice(liTM()).join(' ')} » ne tient pas sur ${liTM()} lignes.` : '', true);
+  tx('liRo', `${nR ? pl(nR) + ' · ' : ''}${c} / ${LI.RCAR}`, c > LI.RCAR || nR > liRM());
+  $('liRg').style.width = Math.min(100, c / LI.RCAR * 100) + '%'; $('liRg').classList.toggle('w', c > LI.RCAR || nR > liRM());
+  tx('liRm', c > LI.RCAR ? `Raccourcissez le résumé de ${c - LI.RCAR} caractère${c - LI.RCAR > 1 ? 's' : ''}.` : nR > liRM() ? `Raccourcissez le résumé : ${liRM()} lignes au plus.` : nR === liRM() ? `${liRM()} lignes, c’est le plafond. Un résumé plus court se lit mieux.` : '', c > LI.RCAR || nR > liRM());
   const ev = liEvCur(), e0 = String((settings.ev.lines || [])[0] || '').trim().length, D = liDur(), film = storyD() > 0;
   tx('liEo', e0 ? `${e0} / ${EV_LIM[0]}` : 'Facultatif', e0 > EV_LIM[0]);
   tx('liEm', !ev.length || !evCfg().on ? '' : !film ? (p.img ? 'Sur une photo fixe, l’événement ne s’affiche pas. Animez la photo dans Film, 17 s au moins.' : '') : D < 16.3 ? 'Vidéo trop courte pour l’événement : 17 s au moins.' : 'Il prend la place du lieu et de la date, qui reviennent à la fin.', false);
