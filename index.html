@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 327</p>
+      <p class="ver">Atelier Instantané · version 328</p>
     </div>
   </div>
 </div>
@@ -13491,7 +13491,7 @@ function blBuild(){
     if (!v){ go.disabled = true; show(null); return null; } done = ''; const R = blPlan(inp.value); go.disabled = !R.ok || !R.ch.length; show(R); return R; };
   const ph0 = inp.placeholder;
   const dest = () => { let T = null; try { T = blTarget(); } catch(e){}
-    { const ph = T && T.type === 'L INSTANT' ? 'TITRE: …\nRÉSUMÉ: …\nÉVÉNEMENT: …' : ph0; if (inp.placeholder !== ph) inp.placeholder = ph; }
+    { const ph = T && T.type === 'L INSTANT' ? 'INSTANT: …\nTITRE: …\nRÉSUMÉ: …\nÉVÉNEMENT: …' : ph0; if (inp.placeholder !== ph) inp.placeholder = ph; }
     const t = T ? (T.none ? '—' : T.lbl) : '—'; const d = s.querySelector('#blDest'); if (d.textContent !== t) d.textContent = t;
     const sum = s.querySelector('#blSum'), st = T && !T.none ? `${t} · bloc ${blTypeName(T.type)}` : ''; if (sum.textContent !== st) sum.textContent = st;
     const lb = T && !T.none ? `Appliquer à ${t}` : 'Appliquer'; if (go.textContent !== lb) go.textContent = lb;
@@ -14101,7 +14101,7 @@ function liPlan(raw, T, clean){
     const m = l.match(/^[*_]*([A-Za-zÀ-ÿ’' _-]{2,24}?)[*_]*\s*:\s*(.*)$/), k = m ? norm(m[1]).replace(/^L INSTANT$/, 'INSTANT') : '';
     if (k === 'TYPE'){ if (norm(m[2]) !== 'L INSTANT') R.errs.push(`TYPE « ${cut(m[2])} » : ce bloc n’est pas un bloc « L’Instant... ».`); last = ''; return; }
     if (LI_KEYS[k]){ if (k in F) R.errs.push(`${LI_KEYS[k]} : clé en double.`); else F[k] = m[2]; last = k; return; }
-    if (m && /^[A-ZÀ-Þ’' _-]+$/.test(m[1])){ R.errs.push(`${cut(m[1])} : clé inconnue. Seules TITRE, RÉSUMÉ et ÉVÉNEMENT sont attendues.`); last = ''; return; }
+    if (m && /^[A-ZÀ-Þ’' _-]+$/.test(m[1])){ R.errs.push(`${cut(m[1])} : clé inconnue. Seules INSTANT, TITRE, RÉSUMÉ et ÉVÉNEMENT sont acceptées.`); last = ''; return; }
     if (last && !String(F[last]).trim()){ F[last] = l; return; }
     R.errs.push(last ? `Ligne ${n} : « ${cut(l)} » en trop après ${LI_KEYS[last]} (une clé par ligne, tout le texte sur la même ligne).` : `Ligne ${n} : « ${cut(l)} » n’est rattachée à aucune clé.`); });
   Object.keys(F).forEach(k => { F[k] = clean(F[k]).replace(/^\*+|\*+$/g, '').trim(); }); R.B.f = F;
@@ -14160,7 +14160,7 @@ body.liOn #shP-texte>*:not(.liK){display:none!important}
 body.liOn #qtChip{display:none!important}`; document.head.append(st);
   const pk = document.createElement('div'); pk.id = 'liPick'; pk.className = 'liK'; pk.innerHTML = `<h3 id="liPH">Habillage de la Story</h3><div class="o" role="radiogroup" aria-labelledby="liPH"><button type="button" role="radio" id="liP0">${liThumb(0)}<span><strong>Classique</strong><small>Votre Story habituelle</small></span></button><button type="button" role="radio" id="liP1">${liThumb(1)}<span><strong>L’Instant...</strong><small>Un moment choisi, titre et résumé</small></span></button></div><label class="f" for="liF"><span>Ouvrir mes nouvelles Stories avec « L’Instant... »</span><input type="checkbox" id="liF"><i aria-hidden="true"></i></label>`;
   const bx = document.createElement('div'); bx.id = 'liBox'; bx.className = 'liK'; bx.hidden = true; bx.innerHTML = `<div class="h"><h3>Textes à l’écran</h3><span class="st" id="liSt" aria-live="polite"></span></div>
-<div class="fd"><div class="t"><label for="liN">L’Instant</label><output id="liNo"></output></div><input id="liN" type="text" maxlength="40" placeholder="Facultatif : émotion, sport, vérité" autocapitalize="none" autocomplete="off" enterkeyhint="done"><div class="c" id="liNc" role="group" aria-label="Précisions rapides">${['émotion', 'vérité', 'charme', 'sport', 'fait divers'].map(x => `<button type="button" data-k="${x}">${x}</button>`).join('')}</div></div>
+<div class="fd"><div class="t"><label for="liN">L’Instant</label><output id="liNo"></output></div><input id="liN" type="text" maxlength="40" placeholder="Facultatif : émotion, sport, vérité" autocapitalize="none" autocomplete="off" enterkeyhint="done"><div class="c" id="liNc" role="group" aria-label="Précisions rapides">${['', 'émotion', 'vérité', 'charme', 'sport', 'fait divers'].map(x => `<button type="button" data-k="${x}">${x || 'L’Instant...'}</button>`).join('')}</div></div>
 <div class="fd"><div class="t"><label for="liT">Titre</label><output id="liTo"></output></div><textarea id="liT" rows="2" placeholder="Un moment précis, en deux lignes au plus" autocapitalize="sentences"></textarea><p class="m" id="liTm"></p></div>
 <div class="fd"><div class="t"><label for="liR">Résumé</label><output id="liRo"></output></div><textarea id="liR" rows="4" placeholder="Deux lignes et demie à trois lignes" autocapitalize="sentences"></textarea><div class="g"><i id="liRg"></i></div><p class="m" id="liRm"></p></div>
 <div class="fd"><div class="t"><label for="liE">Événement rapide</label><output id="liEo"></output></div><input id="liE" type="text" maxlength="40" placeholder="Facultatif" autocomplete="off" enterkeyhint="done"><p class="m" id="liEm"></p></div>
