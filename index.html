@@ -53,7 +53,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@700&display=swap"> <!-- version 293 : « Instantané » de la signature V31 -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;500;700;800;900&family=Inter+Tight:wght@600;700&family=Newsreader:ital,wght@0,600;1,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,700;0,800;0,900;1,700&family=Inter+Tight:wght@600;700&display=swap">
 <style>
 /* Atelier clair et doux : gris bleuté très léger, panneaux blancs ; la couleur de rubrique (--accent) pilote l'interface comme les visuels */
 :root{
@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 324</p>
+      <p class="ver">Atelier Instantané · version 325</p>
     </div>
   </div>
 </div>
@@ -13959,14 +13959,14 @@ function fbtPcmHook(L, R, SR, opt){
    En-tête (lieu, date, logo) et événement : exactement les éléments existants, aucun cartouche nouveau. */
 FIELDS.push('li');
 /* modèle F5 validé le 27 décembre 2026 : étiquette rose, titre noir sur bandes blanches, résumé blanc sur dégradé ; haut du bloc fixe, il ne s’allonge que vers le bas */
-var LI = { X:85, R:942, Y:1086, G0:910, LBL:'L’Instant...', LS:52, LH:78, LP:24, LG:17, TS:58, TK:-0.01, BH:70, BP:86, PX:22, RS:41, RLH:57, GAP:32, TMAX:2, RMAX:4, RCAR:180, VMAX:60, VAIM:30 };
-var LI_FAM = '"Newsreader", Georgia, "Times New Roman", serif';
-try { Promise.all([`600 ${LI.TS}px ${LI_FAM}`, `italic 700 ${LI.LS}px ${LI_FAM}`].map(x => document.fonts.load(x, 'éÉœ’'))).then(() => { layersDirty = true; redraw(); }).catch(() => {}); } catch(e){}
+var LI = { X:85, R:942, Y:1086, GH:105, LBL:'L’Instant...', LS:52, LH:78, LP:24, LG:17, TS:59, TK:-0.008, BH:70, BP:86, PX:22, RS:41, RLH:57, GAP:32, TMAX:2, RMAX:4, GP:2.3, GA:.84, SH:.7, RCAR:180, VMAX:60, VAIM:30 };
+var LI_FAM = '"Roboto Condensed", "Arial Narrow", Arial, sans-serif';
+try { Promise.all([`700 ${LI.TS}px ${LI_FAM}`, `italic 700 ${LI.LS}px ${LI_FAM}`].map(x => document.fonts.load(x, 'éÉœ’'))).then(() => { layersDirty = true; redraw(); }).catch(() => {}); } catch(e){}
 var LI_PLACE = 'Saint-Laurent-du-Maroni', liCtx = null, liBusy = false;
 function liOn(){ try { const p = pages[0]; return story() && !!p && !!p.li && !!p.li.on && !p.split && !p.nv; } catch(e){ return false; } }
 function liTxt(k){ const p = pages[0]; return String((p && p.li && p.li[k]) || '').replace(/\s*\n\s*/g, ' ').replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').trim(); }
 /* ---------- mesure : largeur réellement rendue, mot par mot ---------- */
-function liTf(){ return `600 ${LI.TS}px ${LI_FAM}`; }
+function liTf(){ return `700 ${LI.TS}px ${LI_FAM}`; }
 function liRf(){ return f(400, LI.RS); }
 function liTw(ctx, t){ return ctx.measureText(t).width + LI.TK * LI.TS * Math.max(0, [...t].length - 1); }
 function liWrap(t, w, max){ const out = []; let cur = ''; for (const m of String(t).split(/[ \t\n]+/).filter(Boolean)){ const n = cur ? cur + ' ' + m : m; if (cur && w(n) > max){ out.push(cur); cur = m; } else cur = n; } if (cur) out.push(cur); return out; }
@@ -13981,7 +13981,8 @@ function liLayout(ctx, ex){
 function liDraw(ctx, ex){
   const G = liLayout(ctx, ex); if (G.empty) return;
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; const A = ctx.globalAlpha;
-  { const g = ctx.createLinearGradient(0, LI.G0, 0, H); g.addColorStop(0, 'rgba(8,10,12,0)'); g.addColorStop(.22, 'rgba(8,10,12,.66)'); g.addColorStop(.48, 'rgba(8,10,12,.84)'); g.addColorStop(1, 'rgba(8,10,12,.8)'); ctx.fillStyle = g; ctx.fillRect(0, LI.G0, W, H - LI.G0); }
+  /* dégradé long et progressif : naît sur la dernière bande du titre, se renforce jusqu'en bas */
+  { const y = G.yR - LI.GH, g = ctx.createLinearGradient(0, y, 0, H), N = 24; for (let i = 0; i <= N; i++){ const t = i / N, e = (1 - Math.pow(1 - t, LI.GP)) * Math.min(1, t / .12) ** .5; g.addColorStop(t, `rgba(8,10,12,${(LI.GA * e).toFixed(4)})`); } ctx.fillStyle = g; ctx.fillRect(0, y, W, H - y); }
   /* étiquette : couleur du cartouche du lieu */
   ctx.font = `italic 700 ${LI.LS}px ${LI_FAM}`; const lw = Math.round(ctx.measureText(LI.LBL).width + 2 * LI.LP), lc = capH(ctx, LI.LS);
   ctx.fillStyle = ACC(); rBand(ctx, LI.X, LI.Y, lw, LI.LH); ctx.fillStyle = '#fff'; ctx.fillText(LI.LBL, LI.X + LI.LP, LI.Y + Math.round((LI.LH + lc) / 2));
@@ -13990,7 +13991,7 @@ function liDraw(ctx, ex){
   G.TL.forEach((l, n) => { const y = G.yT + n * LI.BP, b = y + Math.round((LI.BH + tc) / 2) - 2; let a = ''; ctx.fillStyle = '#fff'; rBand(ctx, LI.X, y, Math.ceil(G.tw[n]) + 2 * LI.PX, LI.BH); ctx.fillStyle = '#141414';
     [...l].forEach((c, i) => { ctx.fillText(c, LI.X + LI.PX + ctx.measureText(a + c).width - ctx.measureText(c).width + k * i, b); a += c; }); });
   ctx.globalAlpha = A; ctx.fillStyle = '#fff';
-  ctx.font = liRf(); const rc = capH(ctx, LI.RS); G.RL.forEach((l, n) => ctx.fillText(l, LI.X, G.yR + n * LI.RLH + Math.round((LI.RLH + rc) / 2)));
+  ctx.font = liRf(); ctx.shadowColor = `rgba(0,0,0,${(LI.SH * A).toFixed(3)})`; ctx.shadowBlur = 12; ctx.shadowOffsetY = 1; const rc = capH(ctx, LI.RS); G.RL.forEach((l, n) => ctx.fillText(l, LI.X, G.yR + n * LI.RLH + Math.round((LI.RLH + rc) / 2)));
   ctx.restore();
 }
 { const r0 = renderOne0; renderOne0 = function(ctx, p){
@@ -14128,7 +14129,7 @@ function liBuild(){
 #liBox .fd label{font-size:17px;font-weight:700;color:var(--liI)}
 #liBox .fd output{font-size:14px;color:var(--liM);font-variant-numeric:tabular-nums;text-align:right}#liBox .fd output.w{color:#9C1C10;font-weight:700}
 #liBox textarea,#liBox input{box-sizing:border-box;width:100%;margin:0;padding:12px 13px;border:1.500px solid #A9C1C7;border-radius:12px;background:#FBFDFD;color:var(--liI);font:400 18px/1.35 "Roboto Condensed","Arial Narrow",Arial,sans-serif;resize:none;box-shadow:none}
-#liBox #liT{font-family:"Newsreader",Georgia,serif;font-weight:600;font-size:21px;line-height:1.3}
+#liBox #liT{font-family:"Roboto Condensed", Arial, sans-serif;font-weight:600;font-size:21px;line-height:1.3}
 #liBox textarea:focus,#liBox input:focus{outline:3px solid #FFC83D;outline-offset:0;border-color:var(--liT)}
 #liBox textarea::placeholder,#liBox input::placeholder{color:#75683A!important;-webkit-text-fill-color:#75683A;opacity:1!important;font:italic 400 17px/1.35 "Roboto Condensed",Arial,sans-serif!important;letter-spacing:0}
 #liBox .g{height:6px;border-radius:9px;background:#E3ECEE;overflow:hidden}#liBox .g i{display:block;height:100%;width:0;border-radius:9px;background:var(--liT)}#liBox .g i.w{background:#C2321F}
