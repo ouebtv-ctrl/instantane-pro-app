@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 323</p>
+      <p class="ver">Atelier Instantané · version 324</p>
     </div>
   </div>
 </div>
@@ -13986,10 +13986,10 @@ function liDraw(ctx, ex){
   ctx.font = `italic 700 ${LI.LS}px ${LI_FAM}`; const lw = Math.round(ctx.measureText(LI.LBL).width + 2 * LI.LP), lc = capH(ctx, LI.LS);
   ctx.fillStyle = ACC(); rBand(ctx, LI.X, LI.Y, lw, LI.LH); ctx.fillStyle = '#fff'; ctx.fillText(LI.LBL, LI.X + LI.LP, LI.Y + Math.round((LI.LH + lc) / 2));
   /* titre : une bande blanche par ligne */
-  ctx.font = liTf(); if (ex && !liTxt('t')) ctx.globalAlpha = A * 0.6; const tc = capH(ctx, LI.TS), k = LI.TK * LI.TS;
+  ctx.font = liTf();  const tc = capH(ctx, LI.TS), k = LI.TK * LI.TS;
   G.TL.forEach((l, n) => { const y = G.yT + n * LI.BP, b = y + Math.round((LI.BH + tc) / 2) - 2; let a = ''; ctx.fillStyle = '#fff'; rBand(ctx, LI.X, y, Math.ceil(G.tw[n]) + 2 * LI.PX, LI.BH); ctx.fillStyle = '#141414';
     [...l].forEach((c, i) => { ctx.fillText(c, LI.X + LI.PX + ctx.measureText(a + c).width - ctx.measureText(c).width + k * i, b); a += c; }); });
-  ctx.globalAlpha = ex && !liTxt('r') ? A * 0.6 : A; ctx.fillStyle = '#fff';
+  ctx.globalAlpha = A; ctx.fillStyle = '#fff';
   ctx.font = liRf(); const rc = capH(ctx, LI.RS); G.RL.forEach((l, n) => ctx.fillText(l, LI.X, G.yR + n * LI.RLH + Math.round((LI.RLH + rc) / 2)));
   ctx.restore();
 }
