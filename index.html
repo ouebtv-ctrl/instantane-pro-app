@@ -53,7 +53,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@700&display=swap"> <!-- version 293 : « Instantané » de la signature V31 -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,700;0,800;0,900;1,700&family=Newsreader:ital,wght@0,600;1,500&family=Inter+Tight:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,700;0,800;0,900;1,700&family=Inter+Tight:wght@600;700&display=swap">
 <style>
 /* Atelier clair et doux : gris bleuté très léger, panneaux blancs ; la couleur de rubrique (--accent) pilote l'interface comme les visuels */
 :root{
@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 333</p>
+      <p class="ver">Atelier Instantané · version 334</p>
     </div>
   </div>
 </div>
@@ -14027,34 +14027,45 @@ function liTxt(k){ const p = pages[0]; return String((p && p.li && p.li[k]) || '
 function liKind(x){ return String(x || '').replace(/\s+/g, ' ').trim().replace(/^l\s*['’]?\s*instant(?=\s|[.…]|$)/i, '').replace(/^[\s.…:]+|[\s.…]+$/g, ''); }
 function liLbl(){ const k = liKind(liTxt('n')); return k ? 'L’Instant ' + k : LI.LBL; }
 /* ---------- mesure : largeur réellement rendue, mot par mot ---------- */
-/* version 333 : deuxième style, « L’Instant magazine » (étiquette verticale, filet de couleur, titre blanc à empattements), d’après le visuel choisi par Eric le 27 décembre 2026 */
-var LM = { X:210, BX:174, BW:4, CX:127, LS:76, TS:60, TK:-0.01, TLH:69, RS:40, RLH:54, GAP:16, PAD:6, TMAX:3, RMAX:5, HMIN:345, YB:1500, GH:135, GP:3, GA:.86 };
-var LM_FAM = '"Newsreader", Georgia, "Times New Roman", serif';
-try { Promise.all([`600 ${LM.TS}px ${LM_FAM}`, `italic 500 ${LM.LS}px ${LM_FAM}`].map(x => document.fonts.load(x, 'éÉœ’'))).then(() => { layersDirty = true; redraw(); }).catch(() => {}); } catch(e){}
+/* version 334 : deuxième style, « Carte » (onglet de couleur, bord de couleur à gauche, texte dans une carte), modèle choisi par Eric le 27 décembre 2026.
+   Fond au choix : blanc, noir à 60 %, couleur active. Mêmes polices que le premier modèle. */
+var LM = { X0:60, X1:942, BW:12, PL:30, PR:38, PT:34, PB:36, TABH:80, TABP:32, LS:48, R:24, TS:64, TK:-0.012, TLH:69, RS:39, RLH:51, GAP:14, YB:1500, TMAX:3, RMAX:4 };
+var LM_FAM = LI_FAM;
+try { Promise.all([`700 ${LM.TS}px ${LM_FAM}`, `italic 700 ${LM.LS}px ${LM_FAM}`].map(x => document.fonts.load(x, 'éÉœ’'))).then(() => { layersDirty = true; redraw(); }).catch(() => {}); } catch(e){}
+function lmBg(){ const p = pages[0], b = p && p.li && p.li.bg; return b === 'noir' || b === 'couleur' ? b : 'blanc'; }
 function liMag(){ const p = pages[0]; return !!(p && p.li && p.li.st === 'mag'); }
 function liTM(){ return liMag() ? LM.TMAX : LI.TMAX; }
 function liRM(){ return liMag() ? LM.RMAX : LI.RMAX; }
 function lmTw(ctx, t){ return ctx.measureText(t).width + LM.TK * LM.TS * Math.max(0, [...t].length - 1); }
 function lmLayout(ctx, t, r){
-  ctx.save(); const max = LI.R - LM.X; ctx.font = `600 ${LM.TS}px ${LM_FAM}`; const w = s => lmTw(ctx, s); let TL = liWrap(t, w, max);
+  ctx.save(); const tx = LM.X0 + LM.BW + LM.PL, max = LM.X1 - LM.PR - tx; ctx.font = `700 ${LM.TS}px ${LM_FAM}`; const w = s => lmTw(ctx, s); let TL = liWrap(t, w, max);
   if (TL.length > 1){ let a = max * .4, b = max; for (let i = 0; i < 12; i++){ const m = (a + b) / 2, L = liWrap(t, w, m); if (L.length <= TL.length && Math.max(...L.map(w)) <= m) b = m; else a = m; } const L = liWrap(t, w, b); if (L.length === TL.length) TL = L; } /* lignes équilibrées */
-  const tw = TL.map(w); ctx.font = f(400, LM.RS); let RL = liWrap(r, s => ctx.measureText(s).width, max); if (RL.length > 1 && !/ /.test(RL[RL.length - 1])) for (let q = max - 20; q > max * .8; q -= 20){ const L = liWrap(r, s => ctx.measureText(s).width, q); if (L.length > RL.length) break; if (/ /.test(L[L.length - 1])){ RL = L; break; } } /* pas de mot seul sur la dernière ligne */
-  const rw = RL.map(s => ctx.measureText(s).width);
-  const hB = TL.length * LM.TLH + (RL.length ? (TL.length ? LM.GAP : 0) + RL.length * LM.RLH : 0), h = Math.max(LM.HMIN, hB + 2 * LM.PAD);
-  ctx.font = `italic 500 ${LM.LS}px ${LM_FAM}`; const lw0 = ctx.measureText(liLbl()).width, ls = Math.min(LM.LS, Math.floor(LM.LS * (h - 14) / lw0)); ctx.restore();
-  const y1 = Math.min(SAFE_B - 12, LM.YB), Y = y1 - h, yT = Y + Math.round((h - hB) / 2), yR = yT + TL.length * LM.TLH + (TL.length ? LM.GAP : 0); /* le bas ne bouge pas : une ligne de plus fait remonter le bloc */
-  return { mag:true, Y, h, ls, TL, RL, tw, rw, max, lw:LM.X - LM.BX, yT, yR, y1, wide:Math.max(0, ...tw) > max + 0.5 || Math.max(0, ...rw) > max + 0.5, empty:!TL.length && !RL.length };
+  const tw = TL.map(w); ctx.font = f(400, LM.RS); const mw = s => ctx.measureText(s).width; let RL = liWrap(r, mw, max); if (RL.length > 1 && !/ /.test(RL[RL.length - 1])) for (let q = max - 20; q > max * .8; q -= 20){ const L = liWrap(r, mw, q); if (L.length > RL.length) break; if (/ /.test(L[L.length - 1])){ RL = L; break; } } /* pas de mot seul sur la dernière ligne */
+  const rw = RL.map(mw); ctx.font = `italic 700 ${LM.LS}px ${LM_FAM}`; const lw = Math.ceil(ctx.measureText(liLbl()).width) + 2 * LM.TABP + 4; ctx.restore();
+  const h = LM.PT + TL.length * LM.TLH + (RL.length ? (TL.length ? LM.GAP : 0) + RL.length * LM.RLH : 0) + LM.PB, y1 = Math.min(SAFE_B - 12, LM.YB), yC = y1 - h, yT = yC + LM.PT, yR = yT + TL.length * LM.TLH + (TL.length ? LM.GAP : 0); /* le bas ne bouge pas : une ligne de plus fait remonter la carte */
+  return { mag:true, Y:yC - LM.TABH, yC, h, tx, TL, RL, tw, rw, max, lw, yT, yR, y1, wide:lw > LM.X1 - LM.X0 || Math.max(0, ...tw) > max + 0.5 || Math.max(0, ...rw) > max + 0.5, empty:!TL.length && !RL.length };
 }
+function lmLum(c){ const m = String(c).trim().match(/^#([0-9a-f]{6})$/i); if (!m) return .2; const q = [0, 2, 4].map(i => { const x = parseInt(m[1].substr(i, 2), 16) / 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * q[0] + .7152 * q[1] + .0722 * q[2]; }
+/* couleur foncée juste ce qu’il faut pour rester lisible sur du blanc */
+function lmInk(c){ const m = String(c).trim().match(/^#([0-9a-f]{6})$/i); if (!m) return c; let v = [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)); const hx = a => '#' + a.map(x => Math.round(x).toString(16).padStart(2, '0')).join(''); for (let i = 0; i < 30 && 1.05 / (lmLum(hx(v)) + .05) < 3.6; i++) v = v.map(x => x * .95); return hx(v); }
+function lmBox(ctx, x, y, w, h, tl, tr, br, bl){ ctx.moveTo(x + tl, y); ctx.arcTo(x + w, y, x + w, y + h, tr); ctx.arcTo(x + w, y + h, x, y + h, br); ctx.arcTo(x, y + h, x, y, bl); ctx.arcTo(x, y, x + w, y, tl); ctx.closePath(); }
 function lmDraw(ctx, G, ph){
-  ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; const A = ctx.globalAlpha, sh = i => { if (!ph) return true; const a = ph.at(i); if (a >= 1) return false; ctx.translate(i ? a * (W - LI.X + 20) : -a * (LM.X + 40), 0); return true; }; /* l’étiquette repart vers la gauche : elle ne traverse pas le texte */
-  { const y = G.Y - LM.GH, g = ctx.createLinearGradient(0, y, 0, H), N = 24; for (let i = 0; i <= N; i++){ const t = i / N, e = (1 - Math.pow(1 - t, LM.GP)) * (u => u * u * (3 - 2 * u))(Math.min(1, t / .24)); g.addColorStop(t, `rgba(8,10,12,${(LM.GA * e).toFixed(4)})`); } ctx.fillStyle = g; if (ph) ctx.globalAlpha = A * ph.g; ctx.fillRect(0, y, W, H - y); ctx.globalAlpha = A; }
-  const shd = b => { ctx.shadowColor = `rgba(0,0,0,${(.6 * A).toFixed(3)})`; ctx.shadowBlur = b; ctx.shadowOffsetY = 1; };
-  /* étiquette verticale et filet : couleur du cartouche du lieu */
-  ctx.save(); if (sh(0)){ ctx.fillStyle = ACC(); ctx.fillRect(LM.BX, G.Y, LM.BW, G.h); ctx.save(); shd(12); ctx.translate(LM.CX, G.Y + G.h / 2); ctx.rotate(-Math.PI / 2); ctx.font = `italic 500 ${G.ls}px ${LM_FAM}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(liLbl(), 0, Math.round(G.ls * .3)); ctx.restore(); } ctx.restore();
-  /* titre */
-  ctx.font = `600 ${LM.TS}px ${LM_FAM}`; const tc = capH(ctx, LM.TS), k = LM.TK * LM.TS;
-  G.TL.forEach((l, n) => { ctx.save(); if (sh(1 + n)){ shd(14); ctx.fillStyle = '#fff'; const b = G.yT + n * LM.TLH + Math.round((LM.TLH + tc) / 2); let a = ''; [...l].forEach((c, i) => { ctx.fillText(c, LM.X + ctx.measureText(a + c).width - ctx.measureText(c).width + k * i, b); a += c; }); } ctx.restore(); });
-  ctx.save(); if (sh(1 + G.TL.length)){ shd(12); ctx.fillStyle = '#fff'; ctx.font = f(400, LM.RS); const rc = capH(ctx, LM.RS); G.RL.forEach((l, n) => ctx.fillText(l, LM.X, G.yR + n * LM.RLH + Math.round((LM.RLH + rc) / 2))); } ctx.restore();
+  const B = lmBg(), acc = ACC(), dk = lmLum(acc) > .32, C = B === 'noir' ? { card:'rgba(0,0,0,.6)', edge:acc, lab:dk ? '#14181a' : '#fff', t:'#fff', r:'#fff' } : B === 'couleur' ? { card:acc, edge:'#fff', lab:lmInk(acc), t:dk ? '#14181a' : '#fff', r:dk ? '#14181a' : '#fff' } : { card:'#fff', edge:acc, lab:dk ? '#14181a' : '#fff', t:'#14181a', r:'#363d41' };
+  const cx = LM.X0 + LM.BW, cw = LM.X1 - cx, r = LM.R, off = i => ph ? ph.at(i) * (W - LM.X0 + 40) : 0, last = 1 + G.TL.length;
+  ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  /* l’onglet part en premier, les lignes du titre glissent dans la carte, puis la carte part avec le résumé */
+  const dC = off(last), dT = off(0), card = () => lmBox(ctx, cx + dC, G.yC, cw, G.h, r, r, r, r);
+  if (B !== 'noir'){ ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16; ctx.fillStyle = C.card; ctx.beginPath(); card(); ctx.fill(); ctx.restore(); }
+  /* couleur : seulement hors de la carte, pour qu’elle ne se voie pas à travers le fond transparent */
+  ctx.save(); if (B === 'noir'){ ctx.beginPath(); ctx.rect(-W, 0, 4 * W, H); card(); ctx.clip('evenodd'); } ctx.fillStyle = C.edge;
+  ctx.beginPath(); lmBox(ctx, LM.X0 + dC, G.yC - (dT || dC ? 0 : 1), r * 3, G.h + (dT || dC ? 0 : 1), dT || dC ? r : 0, 0, 0, r); ctx.fill();
+  ctx.beginPath(); lmBox(ctx, LM.X0 + dT, G.Y, G.lw, LM.TABH + (dT || dC ? 0 : r + 4), r, r, dT ? 8 : 0, dT ? 8 : 0); ctx.fill(); ctx.restore();
+  ctx.fillStyle = C.card; ctx.beginPath(); card(); ctx.fill();
+  ctx.font = `italic 700 ${LM.LS}px ${LM_FAM}`; ctx.fillStyle = C.lab; ctx.fillText(liLbl(), LM.X0 + LM.TABP + dT, G.Y + Math.round((LM.TABH + capH(ctx, LM.LS)) / 2));
+  ctx.beginPath(); card(); ctx.clip();
+  ctx.font = `700 ${LM.TS}px ${LM_FAM}`; ctx.fillStyle = C.t; const tc = capH(ctx, LM.TS), k = LM.TK * LM.TS;
+  G.TL.forEach((l, n) => { const x = G.tx + Math.max(off(1 + n), dC), b = G.yT + n * LM.TLH + Math.round((LM.TLH + tc) / 2); let a = ''; [...l].forEach((c, i) => { ctx.fillText(c, x + ctx.measureText(a + c).width - ctx.measureText(c).width + k * i, b); a += c; }); });
+  ctx.font = f(400, LM.RS); ctx.fillStyle = C.r; const rc = capH(ctx, LM.RS); G.RL.forEach((l, n) => ctx.fillText(l, G.tx + dC, G.yR + n * LM.RLH + Math.round((LM.RLH + rc) / 2)));
   ctx.restore();
 }
 function liTf(){ return `700 ${LI.TS}px ${LI_FAM}`; }
@@ -14181,7 +14192,7 @@ $('sDate').addEventListener('change', () => { settings.liDateU = settings.date; 
 /* ---------- durée d’une vidéo : 1 min au plus pour cet habillage seulement ---------- */
 function vMaxOf(p){ return liOn() && p && p === pages[0] ? LI.VMAX : MAXV; }
 /* ---------- choix de l’habillage ---------- */
-function liStyle(st){ const p = pages[0]; if (!p || !story()) return; if (!liOn()){ liSet(true); if (!liOn()) return; } if ((p.li.st || '') === st) return; stopPlay(); try { filmStop(); } catch(e){} if (st) p.li.st = st; else delete p.li.st; layersDirty = true; redraw(); scheduleChecks(); scheduleSave(); }
+function liStyle(st){ const p = pages[0]; if (!p || !story()) return; if (!liOn()){ liSet(true); if (!liOn()) return; } if ((p.li.st || '') === st) return; stopPlay(); try { filmStop(); } catch(e){} if (st){ p.li.st = st; if (!p.li.bg && settings.liBg) p.li.bg = settings.liBg; } else delete p.li.st; layersDirty = true; redraw(); scheduleChecks(); scheduleSave(); }
 function liSet(on){
   const p = pages[0]; if (!p || !story() || !!(p.li && p.li.on) === on) return; stopPlay(); try { filmStop(); } catch(e){}
   if (on && (p.split || p.nv)){ toast(p.split ? '« L’Instant... » demande une photo ou une vidéo plein cadre : désactivez d’abord l’écran partagé.' : '« L’Instant... » ne se combine pas avec la Narration visuelle : désactivez-la d’abord.'); return; }
@@ -14221,7 +14232,7 @@ function liPlan(raw, T, clean){
   R.ok = !R.errs.length; if (R.ok && !R.ch.length) R.info.push('Rien ne change : les champs contiennent déjà ces textes.'); return R;
 }
 /* ---------- interface ---------- */
-function liThumb(k){ if (k === 2) return liThumb(1).replace(/<rect x="5" y="53"[\s\S]*$/, '<path d="M12.500 53v32" stroke="var(--liA)" stroke-width="1.600"/><path d="M8 57v24" stroke="#fff" stroke-width="3"/><path d="M16 56.500h30M16 62.500h24" stroke="#fff" stroke-width="3.400"/><path d="M16 70h31M16 74.500h29M16 79h18" stroke="#fff" stroke-width="1.500"/></svg>'); return '<svg viewBox="0 0 54 96" aria-hidden="true"><rect width="54" height="96" rx="6" fill="#7FA9B0"/><path d="M0 60 18 40l12 12 10-9 14 14v33a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#5B8A93"/><rect x="5" y="12" width="19" height="3.6" rx="1" fill="var(--liA)"/><rect x="5" y="15.6" width="14" height="3.2" rx="1" fill="#fff"/><circle cx="45" cy="15" r="3.4" fill="#fff"/>' + (k ? '<path d="M0 50h54v40a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#10181B" fill-opacity=".72"/><rect x="5" y="53" width="20" height="6" rx="1.4" fill="var(--liA)"/><rect x="5" y="60.4" width="37" height="5.4" rx="1.2" fill="#fff"/><rect x="5" y="67" width="29" height="5.4" rx="1.2" fill="#fff"/><path d="M7.500 63.100h31M7.500 69.700h23" stroke="#141414" stroke-width="1.700"/><path d="M5 76.500h41M5 79.700h38M5 82.900h22" stroke="#fff" stroke-width="1.200"/>' : '<rect x="14" y="54" width="24" height="5.400" rx="1.200" fill="var(--liA)"/><rect x="8" y="59.400" width="36" height="5.400" rx="1.200" fill="#fff"/><rect x="11" y="64.800" width="30" height="5.400" rx="1.200" fill="#fff"/><path d="M12 62h28M15 67.500h22" stroke="var(--liA)" stroke-width="1.800"/><path d="M19 80h16" stroke="#fff" stroke-width="1.400"/>') + '</svg>'; }
+function liThumb(k){ if (k === 2) return liThumb(1).replace(/<path d="M0 50h54v40[\s\S]*$/, '<path d="M4 55a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v6H4z" fill="var(--liA)"/><rect x="4" y="58" width="20" height="25" rx="3" fill="var(--liA)"/><rect x="5.600" y="58" width="44" height="25" rx="3" fill="#fff"/><path d="M9 64h32M9 69h24" stroke="#14181a" stroke-width="2.600"/><path d="M9 74.500h36M9 78h22" stroke="#6B777C" stroke-width="1.300"/></svg>'); return '<svg viewBox="0 0 54 96" aria-hidden="true"><rect width="54" height="96" rx="6" fill="#7FA9B0"/><path d="M0 60 18 40l12 12 10-9 14 14v33a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#5B8A93"/><rect x="5" y="12" width="19" height="3.6" rx="1" fill="var(--liA)"/><rect x="5" y="15.6" width="14" height="3.2" rx="1" fill="#fff"/><circle cx="45" cy="15" r="3.4" fill="#fff"/>' + (k ? '<path d="M0 50h54v40a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#10181B" fill-opacity=".72"/><rect x="5" y="53" width="20" height="6" rx="1.4" fill="var(--liA)"/><rect x="5" y="60.4" width="37" height="5.4" rx="1.2" fill="#fff"/><rect x="5" y="67" width="29" height="5.4" rx="1.2" fill="#fff"/><path d="M7.500 63.100h31M7.500 69.700h23" stroke="#141414" stroke-width="1.700"/><path d="M5 76.500h41M5 79.700h38M5 82.900h22" stroke="#fff" stroke-width="1.200"/>' : '<rect x="14" y="54" width="24" height="5.400" rx="1.200" fill="var(--liA)"/><rect x="8" y="59.400" width="36" height="5.400" rx="1.200" fill="#fff"/><rect x="11" y="64.800" width="30" height="5.400" rx="1.200" fill="#fff"/><path d="M12 62h28M15 67.500h22" stroke="var(--liA)" stroke-width="1.800"/><path d="M19 80h16" stroke="#fff" stroke-width="1.400"/>') + '</svg>'; }
 function liBuild(){
   const P = document.getElementById('shP-texte'); if (!P || !$('blSec') || $('liPick')) return !!$('liPick');
   const st = document.createElement('style'); st.textContent = `
@@ -14242,7 +14253,7 @@ function liBuild(){
 #liBox .h{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #liBox .st{font-size:14px;font-weight:700;padding:5px 11px;border-radius:99px;background:#DDF3E8;color:#0B5F42;white-space:nowrap}
 #liBox .st.w{background:#FFE9E5;color:#9C1C10}#liBox .st.n{background:#E9F0F2;color:var(--liM)}
-#liBox .fd{display:grid;gap:7px}
+#liBox .fd{display:grid;gap:7px}#liBox .fd[hidden]{display:none!important}
 #liBox .fd .t{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 #liBox .fd label{font-size:17px;font-weight:700;color:var(--liI)}
 #liBox .fd output{font-size:14px;color:var(--liM);font-variant-numeric:tabular-nums;text-align:right}#liBox .fd output.w{color:#9C1C10;font-weight:700}
@@ -14250,26 +14261,28 @@ function liBuild(){
 #liBox #liT{font-family:"Roboto Condensed", Arial, sans-serif;font-weight:600;font-size:21px;line-height:1.3}
 #liBox textarea:focus,#liBox input:focus{outline:3px solid #FFC83D;outline-offset:0;border-color:var(--liT)}
 #liBox textarea::placeholder,#liBox input::placeholder{color:#75683A!important;-webkit-text-fill-color:#75683A;opacity:1!important;font:italic 400 17px/1.35 "Roboto Condensed",Arial,sans-serif!important;letter-spacing:0}
-#liBox .c{display:flex;flex-wrap:wrap;gap:8px}#liBox .c button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1.500px #A9C1C7;font-size:16px;color:var(--liI)!important;-webkit-tap-highlight-color:transparent}#liBox .c button[aria-pressed=true]{background:var(--liT);box-shadow:none;color:#fff!important;font-weight:700}#liBox .c button:focus-visible{outline:3px solid #FFC83D;outline-offset:2px}
+#liBox .c{display:flex;flex-wrap:wrap;gap:8px}#liBox .c button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1.500px #A9C1C7;font-size:16px;color:var(--liI)!important;-webkit-tap-highlight-color:transparent}#liBox .c button[aria-pressed=true]{background:var(--liT);box-shadow:none;color:#fff!important;font-weight:700}#liBox .c button:focus-visible{outline:3px solid #FFC83D;outline-offset:2px}#liPick .c{display:flex;flex-wrap:wrap;gap:8px}#liPick .c button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1.500px #A9C1C7;font-size:16px;color:var(--liI)!important;-webkit-tap-highlight-color:transparent}#liPick .c button[aria-pressed=true]{background:var(--liT);box-shadow:none;color:#fff!important;font-weight:700}#liPick .c button:focus-visible{outline:3px solid #FFC83D;outline-offset:2px}#liBgF{margin-top:14px;display:grid;gap:8px}#liBgF[hidden]{display:none!important}#liBgF label{font-size:17px;font-weight:700;color:var(--liI)}
+
 #liBox .g{height:6px;border-radius:9px;background:#E3ECEE;overflow:hidden}#liBox .g i{display:block;height:100%;width:0;border-radius:9px;background:var(--liT)}#liBox .g i.w{background:#C2321F}
 #liBox .m{margin:0;font-size:15px;line-height:1.35;color:var(--liM)}#liBox .m.w{color:#9C1C10;font-weight:700}#liBox .m:empty{display:none}
 #liBox .d{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;padding-top:14px;border-top:1.500px solid var(--liL);font-size:16px;line-height:1.35}#liBox .d dt{color:var(--liM)}#liBox .d dd{margin:0;font-weight:700;color:var(--liI)}
 body.liOn #shP-texte>*:not(.liK){display:none!important}
 body.liOn:not(.liFree) #qtChip{display:none!important}`; document.head.append(st);
-  const pk = document.createElement('div'); pk.id = 'liPick'; pk.className = 'liK'; pk.innerHTML = `<h3 id="liPH">Habillage de la Story</h3><div class="o" role="radiogroup" aria-labelledby="liPH"><button type="button" role="radio" id="liP1">${liThumb(1)}<span><strong>L’Instant...</strong><small>Bandes blanches</small></span></button><button type="button" role="radio" id="liP2">${liThumb(2)}<span><strong>Magazine</strong><small>L’Instant... à la verticale</small></span></button><button type="button" role="radio" id="liP0">${liThumb(0)}<span><strong>Classique</strong><small>Story habituelle</small></span></button></div><label class="f" for="liF"><span>Ouvrir mes nouvelles Stories avec « L’Instant... »</span><input type="checkbox" id="liF"><i aria-hidden="true"></i></label>`;
+  const pk = document.createElement('div'); pk.id = 'liPick'; pk.className = 'liK'; pk.innerHTML = `<h3 id="liPH">Habillage de la Story</h3><div class="o" role="radiogroup" aria-labelledby="liPH"><button type="button" role="radio" id="liP1">${liThumb(1)}<span><strong>L’Instant...</strong><small>Bandes blanches</small></span></button><button type="button" role="radio" id="liP2">${liThumb(2)}<span><strong>Carte</strong><small>Onglet de couleur</small></span></button><button type="button" role="radio" id="liP0">${liThumb(0)}<span><strong>Classique</strong><small>Story habituelle</small></span></button></div><label class="f" for="liF"><span>Ouvrir mes nouvelles Stories avec « L’Instant... »</span><input type="checkbox" id="liF"><i aria-hidden="true"></i></label>`;
   const bx = document.createElement('div'); bx.id = 'liBox'; bx.className = 'liK'; bx.hidden = true; bx.innerHTML = `<div class="h"><h3>Textes à l’écran</h3><span class="st" id="liSt" aria-live="polite"></span></div>
 <div class="fd"><div class="t"><label for="liN">L’Instant</label><output id="liNo"></output></div><input id="liN" type="text" maxlength="40" placeholder="Facultatif : émotion, sport, vérité" autocapitalize="none" autocomplete="off" enterkeyhint="done"><div class="c" id="liNc" role="group" aria-label="Précisions rapides">${['', 'émotion', 'vérité', 'charme', 'sport', 'fait divers'].map(x => `<button type="button" data-k="${x}">${x || 'L’Instant...'}</button>`).join('')}</div></div>
+<div class="fd" id="liBgF" hidden><div class="t"><label>Fond de la carte</label></div><div class="c" id="liBgC" role="group" aria-label="Fond de la carte">${[['blanc', 'Blanc'], ['noir', 'Noir 60 %'], ['couleur', 'Couleur']].map(x => `<button type="button" data-k="${x[0]}">${x[1]}</button>`).join('')}</div></div>
 <div class="fd"><div class="t"><label for="liT">Titre</label><output id="liTo"></output></div><textarea id="liT" rows="2" placeholder="Un moment précis, en deux lignes au plus" autocapitalize="sentences"></textarea><p class="m" id="liTm"></p></div>
 <div class="fd"><div class="t"><label for="liR">Résumé</label><output id="liRo"></output></div><textarea id="liR" rows="4" placeholder="Deux lignes et demie à trois lignes" autocapitalize="sentences"></textarea><div class="g"><i id="liRg"></i></div><p class="m" id="liRm"></p></div>
 <div class="fd"><div class="t"><label for="liE">Événement rapide</label><output id="liEo"></output></div><input id="liE" type="text" maxlength="40" placeholder="Facultatif" autocomplete="off" enterkeyhint="done"><p class="m" id="liEm"></p></div>
 <div class="fd"><div class="t"><label>Temps d’affichage</label><output id="liHo"></output></div><div class="c" id="liHc" role="group" aria-label="Temps d’affichage">${[['6', '6 s'], ['8', '8 s'], ['10', '10 s'], ['12', '12 s'], ['fin', 'Jusqu’à la fin']].map(x => `<button type="button" data-k="${x[0]}">${x[1]}</button>`).join('')}</div></div>
 <dl class="d"><dt>Lieu</dt><dd id="liL"></dd><dt>Date</dt><dd id="liD"></dd><dt>Durée</dt><dd id="liV"></dd></dl>`;
-  const anchor = $('stBar277') && $('stBar277').parentNode === P ? $('stBar277') : null; if (anchor) anchor.after(pk); else P.prepend(pk); pk.after(bx);
+  const anchor = $('stBar277') && $('stBar277').parentNode === P ? $('stBar277') : null; if (anchor) anchor.after(pk); else P.prepend(pk); pk.after(bx); pk.querySelector('.o').after(bx.querySelector('#liBgF'));
   [$('stBar277'), P.querySelector(':scope>.shHead'), $('shLiveBox'), $('blSec'), $('sRub').closest('.ax'), $('evOn').closest('.ax')].forEach(e => { if (e) e.classList.add('liK'); });
   $('liP0').onclick = () => liSet(false); $('liP1').onclick = () => liStyle(''); $('liP2').onclick = () => liStyle('mag'); $('liF').onchange = e => { settings.liFirst = e.target.checked; store.set('atelier.settings', settings); if (e.target.checked && !pages[0].img) liSet(true); };
   const ed = (id, k) => $(id).addEventListener('input', e => { const p = pages[0]; if (!p || !p.li) return; stopPlay(); p.li[k] = e.target.value; layersDirty = true; redraw(); scheduleChecks(); scheduleSave(); }); ed('liT', 't'); ed('liR', 'r'); ed('liN', 'n');
   const pick = (id, k, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'), p = pages[0]; if (!b || !p || !p.li) return; stopPlay(); const v = f(b.dataset.k, p.li[k]); if (v) p.li[k] = v; else delete p.li[k]; layersDirty = true; redraw(); scheduleChecks(); scheduleSave(); });
-  pick('liNc', 'n', (v, o) => liKind(o) === v ? '' : v); pick('liHc', 'd', v => v);
+  pick('liNc', 'n', (v, o) => liKind(o) === v ? '' : v); pick('liHc', 'd', v => v); pick('liBgC', 'bg', v => { settings.liBg = v; store.set('atelier.settings', settings); return v; });
   $('liE').addEventListener('input', e => { const v = settings.ev; v.lines[0] = e.target.value; if (v.lines.length < 2) v.lines.push(''); v.on = v.lines.some(x => String(x || '').trim()); delete v.until; evRows(); evRefresh(); evPv = v.on; redraw(); });
   $('liE').addEventListener('focus', () => { if (evCfg().on){ evPv = true; redraw(); } }); $('liE').addEventListener('blur', () => { evPv = false; redraw(); });
   setInterval(() => { try { liUI(); } catch(e){} }, 500); return true;
@@ -14277,10 +14290,10 @@ body.liOn:not(.liFree) #qtChip{display:none!important}`; document.head.append(st
 function liUI(){
   if (!$('liPick') && !liBuild()) return; const on = liOn(), S = story(), B = document.body; if (B.classList.contains('liOn') !== on) B.classList.toggle('liOn', on); { const fr = on && liAuto(); if (B.classList.contains('liFree') !== fr) B.classList.toggle('liFree', fr); }
   $('liPick').hidden = !S; $('liBox').hidden = !on; if (!S) return; $('liPick').style.setProperty('--liA', ACC());
-  if ($('liF').checked !== !!settings.liFirst) $('liF').checked = !!settings.liFirst; $('liP0').setAttribute('aria-checked', String(!on)); $('liP1').setAttribute('aria-checked', String(on && !liMag())); $('liP2').setAttribute('aria-checked', String(on && liMag())); if (!on) return;
+  if ($('liF').checked !== !!settings.liFirst) $('liF').checked = !!settings.liFirst; $('liP0').setAttribute('aria-checked', String(!on)); $('liP1').setAttribute('aria-checked', String(on && !liMag())); $('liP2').setAttribute('aria-checked', String(on && liMag())); $('liBgF').hidden = !(on && liMag()); if (!on) return;
   if ($('blSec').previousElementSibling === $('liPick') && $('blSec').nextElementSibling !== $('liBox')) $('blSec').after($('liBox'));
   const p = pages[0], put = (id, v) => { const e = $(id); if (document.activeElement !== e && e.value !== v) e.value = v; }, tx = (id, v, w) => { const e = $(id); if (e.textContent !== v) e.textContent = v; if (w !== undefined) e.classList.toggle('w', !!w); };
-  put('liN', p.li.n || ''); { const k = liKind(p.li.n), nk = k.length; tx('liNo', k ? `${nk} / ${LI.NMAX}` : 'L’Instant...', nk > LI.NMAX); const mark = (id, v) => $(id).querySelectorAll('button').forEach(b => { const q = String(b.dataset.k === v); if (b.getAttribute('aria-pressed') !== q) b.setAttribute('aria-pressed', q); }); mark('liNc', k); mark('liHc', String(p.li.d || '10'));
+  put('liN', p.li.n || ''); { const k = liKind(p.li.n), nk = k.length; tx('liNo', k ? `${nk} / ${LI.NMAX}` : 'L’Instant...', nk > LI.NMAX); const mark = (id, v) => $(id).querySelectorAll('button').forEach(b => { const q = String(b.dataset.k === v); if (b.getAttribute('aria-pressed') !== q) b.setAttribute('aria-pressed', q); }); mark('liNc', k); mark('liHc', String(p.li.d || '10')); mark('liBgC', lmBg());
     const D0 = storyD(); if (D0 > 0){ const w = liWin(liEndOf(D0, false)); tx('liHo', `Repart à ${fmtS(Math.round(w.x * 10) / 10)}`); } else tx('liHo', p.img ? 'Photo fixe' : ''); }
   put('liT', p.li.t || ''); put('liR', p.li.r || ''); put('liE', String((settings.ev.lines || [])[0] || ''));
   const G = liLayout(mx), nT = G.TL.length, nR = G.RL.length, c = liTxt('r').length, pl = n => `${n} ligne${n > 1 ? 's' : ''}`;
