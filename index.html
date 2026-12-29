@@ -1360,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.31</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.32</p>
     </div>
   </div>
 </div>
@@ -7193,6 +7193,16 @@ async function vbFilmAudio(vids, total, opt){
   if (fail || !meta || !out.length) return null;
   return { chunks:out, meta, sr:SR, ch:CH };
 }
+/* version 11.32 : le film exporté est écrit au fur et à mesure, par morceaux de 8 Mo, au lieu d’être gardé entier en mémoire puis recopié à la fin (l’iPhone rechargeait la page).
+   Le début du fichier (index) est réservé d’avance et rempli à la fin ; image et son identiques. */
+function mp4Sink(){
+  const early = [], parts = []; let head = null, H = 0, tail = [], tn = 0, pos = 0, bad = false;
+  const put = (d, at) => { if (at < H){ const n = Math.min(d.length, H - at); head.set(d.subarray(0, n), at); if (n < d.length) put(d.subarray(n), H); return; }
+    if (at !== pos){ bad = true; return; } tail.push(d); tn += d.length; pos += d.length; if (tn >= 8388608){ parts.push(new Blob(tail)); tail = []; tn = 0; } };
+  return { onData:(d, at) => { if (head) put(d, at); else { early.push([d, at]); H = Math.max(H, at + d.length); } },
+    start(){ head = new Uint8Array(H); pos = H; early.forEach(([d, at]) => head.set(d, at)); },
+    blob(){ if (bad) throw { code:'wc_failed', detail:'écriture du fichier' }; return new Blob([head].concat(parts, tail), { type:'video/mp4' }); } };
+}
 async function exportFilm(sheet){
   if (!(window.VideoEncoder && window.VideoFrame && window.Mp4Muxer)) throw { code:'wc_unsupported' };
   try { await document.fonts.ready; } catch(e){}
@@ -7209,8 +7219,8 @@ async function exportFilm(sheet){
   if (slides.mont){ settings.montFps = fps; saveSettings(); }
   if (!slides.mont) for (const sl of vids){ sheet.set('Préparation des vidéos…', 0); if (!sl.reader) sl.reader = await frameReader(sl.p.blob); } /* montage : chaque vidéo est ouverte au moment où elle arrive, puis refermée (9.27) */
   let aud = null; if (avids.length || (slides.mont && vxOn())){ sheet.set('Préparation du son…', 0); try { aud = await vbFilmAudio(avids, slides.total, slides.mont ? { fd:montAF(), eq:true, tail:montTail(slides) } : null); } catch(e){ aud = null; } }
-  const target = new Mp4Muxer.ArrayBufferTarget();
-  const muxer = new Mp4Muxer.Muxer({ target, video:{ codec:'avc', width:W, height:H, frameRate:fps }, audio:aud ? { codec:'aac', numberOfChannels:aud.ch, sampleRate:aud.sr } : undefined, fastStart:'in-memory' });
+  const sink = mp4Sink(), target = new Mp4Muxer.StreamTarget({ onData:sink.onData });
+  const muxer = new Mp4Muxer.Muxer({ target, video:{ codec:'avc', width:W, height:H, frameRate:fps }, audio:aud ? { codec:'aac', numberOfChannels:aud.ch, sampleRate:aud.sr } : undefined, fastStart:aud ? { expectedVideoChunks:N + 2, expectedAudioChunks:aud.chunks.length + 2 } : { expectedVideoChunks:N + 2 } }); sink.start();
   let failure = null;
   const enc = new VideoEncoder({ output:(chunk, meta) => muxer.addVideoChunk(chunk, meta), error:e => { failure = failure || e; } });
   enc.configure(cfg); seqReset();
@@ -7235,7 +7245,7 @@ async function exportFilm(sheet){
   if (failure) throw { code:'wc_failed', detail:failure };
   if (aud) addAacChunks(muxer, aud.chunks, aud.meta, aud.sr, aud.ch);
   muxer.finalize();
-  return new Blob([target.buffer], { type:'video/mp4' });
+  return sink.blob();
 }
 $('filmSave').onclick = async () => {
   if (filmVideoPage() || (filmCount() < 2 && !soloOn())) return;
