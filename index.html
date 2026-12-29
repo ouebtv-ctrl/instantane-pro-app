@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 335</p>
+      <p class="ver">Atelier Instantané · version 336</p>
     </div>
   </div>
 </div>
@@ -18043,7 +18043,7 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
     const on = phone() && !!pane && !pane.hidden && pane.offsetParent !== null && L.length >= 2 && document.body.classList.contains('mcOn');
     document.body.classList.toggle('vs301', on); strip.classList.toggle('on', on);
     if (!on){ if (pane && pane.hidden) folded = false; return; }
-    if (strip.parentNode !== fc.parentNode || strip.nextSibling !== fc) fc.before(strip);
+    { const rp = $('rp318'), nx = rp && strip.nextSibling === rp ? rp.nextSibling : strip.nextSibling; if (strip.parentNode !== fc.parentNode || nx !== fc) (rp && rp.parentNode === fc.parentNode && rp.nextSibling === fc ? rp : fc).before(strip); } /* version 336 : « Réglages du plan » se range entre les vignettes et la fiche ; sans cette exception, les deux se déplaçaient sans fin (sautillement) */
     { const vx = $('vxBox'), inf = $('filmInfo'); if (vx && inf && inf.parentNode && vx.previousElementSibling !== inf) inf.after(vx); } /* la voix off passe sous la fiche de la vignette */
     buildStrip(L);
     const sel = L.find(c => c.classList.contains('sel')); if (sel) seg(sel);
