@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 336</p>
+      <p class="ver">Atelier Instantané · version 337</p>
     </div>
   </div>
 </div>
@@ -7021,6 +7021,16 @@ $('filmPlay').onclick = async (ev, at0, held0) => { at0 = Math.max(0, +at0 || 0)
   };
   requestAnimationFrame(step);
 };
+/* version 337 : le film exporté est écrit au fur et à mesure, par morceaux de 8 Mo, au lieu d’être gardé entier en mémoire puis recopié à la fin (l’iPhone rechargeait la page).
+   Le début du fichier (index) est réservé d’avance et rempli à la fin ; image et son identiques. */
+function mp4Sink(){
+  const early = [], parts = []; let head = null, H = 0, tail = [], tn = 0, pos = 0, bad = false;
+  const put = (d, at) => { if (at < H){ const n = Math.min(d.length, H - at); head.set(d.subarray(0, n), at); if (n < d.length) put(d.subarray(n), H); return; }
+    if (at !== pos){ bad = true; return; } tail.push(d); tn += d.length; pos += d.length; if (tn >= 8388608){ parts.push(new Blob(tail)); tail = []; tn = 0; } };
+  return { onData:(d, at) => { if (head) put(d, at); else { early.push([d, at]); H = Math.max(H, at + d.length); } },
+    start(){ head = new Uint8Array(H); pos = H; early.forEach(([d, at]) => head.set(d, at)); },
+    blob(){ if (bad) throw { code:'wc_failed', detail:'écriture du fichier' }; return new Blob([head].concat(parts, tail), { type:'video/mp4' }); } };
+}
 async function exportFilm(sheet){
   if (!(window.VideoEncoder && window.VideoFrame && window.Mp4Muxer)) throw { code:'wc_unsupported' };
   try { await document.fonts.ready; } catch(e){}
@@ -7036,9 +7046,10 @@ async function exportFilm(sheet){
   const N = Math.round(slides.total * fps);
   if (slides.mont){ settings.montFps = fps; saveSettings(); }
   if (!slides.mont) for (const sl of vids){ sheet.set('Préparation des vidéos…', 0); if (!sl.reader) sl.reader = await frameReader(sl.p.blob); } /* montage : chaque vidéo est ouverte au moment où elle arrive, puis refermée (72) */
+  if (slides.mont && (avids.length || vxOn())) await sndPrep(slides, ox); /* version 337 */
   let aud = null; if (avids.length || (slides.mont && vxOn())){ sheet.set('Préparation du son…', 0); try { aud = await vbFilmAudio(avids, slides.total, slides.mont ? { fd:montAF(), eq:true, tail:montTail(slides) } : null); } catch(e){ aud = null; } }
-  const target = new Mp4Muxer.ArrayBufferTarget();
-  const muxer = new Mp4Muxer.Muxer({ target, video:{ codec:'avc', width:W, height:H, frameRate:fps }, audio:aud ? { codec:'aac', numberOfChannels:aud.ch, sampleRate:aud.sr } : undefined, fastStart:'in-memory' });
+  const sink = mp4Sink(), target = new Mp4Muxer.StreamTarget({ onData:sink.onData });
+  const muxer = new Mp4Muxer.Muxer({ target, video:{ codec:'avc', width:W, height:H, frameRate:fps }, audio:aud ? { codec:'aac', numberOfChannels:aud.ch, sampleRate:aud.sr } : undefined, fastStart:aud ? { expectedVideoChunks:N + 2, expectedAudioChunks:aud.chunks.length + 2 } : { expectedVideoChunks:N + 2 } }); sink.start();
   let failure = null;
   const enc = new VideoEncoder({ output:(chunk, meta) => muxer.addVideoChunk(chunk, meta), error:e => { failure = failure || e; } });
   enc.configure(cfg); seqReset();
@@ -7063,7 +7074,7 @@ async function exportFilm(sheet){
   if (failure) throw { code:'wc_failed', detail:failure };
   if (aud) addAacChunks(muxer, aud.chunks, aud.meta, aud.sr, aud.ch);
   muxer.finalize();
-  return new Blob([target.buffer], { type:'video/mp4' });
+  return sink.blob();
 }
 $('filmSave').onclick = async () => {
   if (filmVideoPage() || (filmCount() < 2 && !soloOn())) return;
@@ -10913,6 +10924,7 @@ async function vbFilmAudio(vids, total, opt){
   }
   try { if (vxMixIn(L, R, SR, opt)) any = true; } catch(e){} /* version 295 : voix off mélangée au son du montage */
   if (!any) return null;
+  try { sndHook(L, R, SR, opt); } catch(e){} /* version 337 */
   try { fbtPcmHook(L, R, SR, opt); } catch(e){} /* bandes libres : bruitages mélangés avant l’encodage */
   if (opt && opt.raw) return { L, R, sr:SR }; /* version 80 : son mélangé pour l’aperçu du montage */
   const ecfg = await pickAudioEnc(SR, CH); if (!ecfg) return null;
@@ -13684,7 +13696,7 @@ async function v31Mix(blob, sheet){
     return new Blob([target.buffer], { type:'video/mp4' });
   } catch(e){ try { logErr('signature V31 : bruitage non ajouté (' + (e && e.message || e) + ')', true); } catch(_){} toast('Signature V31 : le bruitage n’a pas pu être ajouté, la vidéo garde son son d’origine.'); return blob; }
 }
-{ const ef = exportFilm; exportFilm = async function(sheet){ if (v31Use()) await v31Load(); const b = await ef.apply(this, arguments); return v31Use() ? await v31Mix(b, sheet) : b; }; }
+{ const ef = exportFilm; exportFilm = async function(sheet){ if (v31Use()) await v31Load(); const b = await ef.apply(this, arguments); return v31Use() && !(SND_DONE && SND_DONE.q) ? await v31Mix(b, sheet) : b; }; }
 { const ev = exportVideo; exportVideo = async function(i, sheet){ if (v31Use()) await v31Load(); const r = await ev.apply(this, arguments); if (v31Use() && r && r.blob && /mp4|mov/i.test(r.ext || 'mp4')){ const b = await v31Mix(r.blob, sheet); return Object.assign({}, r, { blob:b, ext:'mp4' }); } return r; }; }
 { const fd = filmDraw; filmDraw = function(ctx, slides, t){ fd.apply(this, arguments); if (v31Use() && slides && !slides.endPg) v31Over(ctx, t, slides.total); }; }
 { const dv = drawVideoFrame; drawVideoFrame = function(ctx, idx, p, L, t){ dv.apply(this, arguments); if (!v31Use() || !p) return; const tt = t !== undefined ? t : (isVid(p.img) && (playing || recording) ? p.img.currentTime - (p.vStart || 0) : -1); v31Over(ctx, tt, p.vDur || 0); }; }
@@ -13702,6 +13714,20 @@ function sigPlayTing(){ try { const ac = fbtAc(); if (!ac) return; if (!sigTingB
 function sigTing(ctx, u, tL){
   if (ctx.canvas === stage){ if (u < sigPrevU - 0.3) sigPrevU = -9; if (sigPrevU < tL && u >= tL && u - tL < 0.3 && previewSound !== false) sigPlayTing(); sigPrevU = u; return; }
   if (SIG_T != null && SIG_LAND == null && u >= tL && u - tL < 0.25) SIG_LAND = Math.max(0, SIG_T - (u - tL));
+}
+/* version 337 : montage, le ting (ou le bruitage V31) est ajouté au son avant son encodage : le film fini n’est plus relu ni recopié en mémoire */
+let SND_EXP = null, SND_DONE = null;
+async function sndPrep(slides, ox){
+  const E = { ev:[], ting:false, q:false }; SND_EXP = null; SND_DONE = null;
+  try { if (sigOn()){ SIG_LAND = null; for (let t = Math.max(0, slides.total - 8); t < slides.total && SIG_LAND == null; t += 0.2) filmDraw(ox, slides, t);
+    if (SIG_LAND != null){ E.ev.push({ at:Math.max(0, Math.min(slides.total - 0.1, SIG_LAND)), q:tingPcm(48000), g:SIG_TING }); E.ting = true; } } } catch(e){} SIG_LAND = null;
+  try { if (v31Use()){ await v31Load(); if (V31.qBuf){ const oc = new OfflineAudioContext(1, 48000, 48000), b = await oc.decodeAudioData(V31.qBuf.slice(0)); E.ev.push({ at:Math.max(0, slides.total - V31.D), q:b.getChannelData(0), g:V31_GAIN }); E.q = true; } } } catch(e){}
+  if (E.ev.length) SND_EXP = E;
+}
+function sndHook(L, R, SR, opt){
+  if (!SND_EXP || (opt && opt.raw)) return; const len = L.length;
+  for (const e of SND_EXP.ev){ const o = Math.round(e.at * SR); for (let i = 0; i < e.q.length && o + i < len; i++){ const v = e.q[i] * e.g, j = o + i; L[j] = Math.max(-1, Math.min(1, L[j] + v)); R[j] = Math.max(-1, Math.min(1, R[j] + v)); } }
+  SND_DONE = { ting:SND_EXP.ting, q:SND_EXP.q }; SND_EXP = null;
 }
 async function sigTingMix(blob, sheet, at){
   try {
@@ -13733,7 +13759,7 @@ async function sigTingMix(blob, sheet, at){
 }
 { const fd3 = filmDraw; filmDraw = function(ctx, slides, t){ const o = SIG_T; SIG_T = ctx && ctx.canvas === stage ? null : t; try { return fd3.apply(this, arguments); } finally { SIG_T = o; } }; }
 { const dv3 = drawVideoFrame; drawVideoFrame = function(ctx, idx, p, L, t){ const o = SIG_T; SIG_T = (!ctx || ctx.canvas === stage || t === undefined) ? null : t; try { return dv3.apply(this, arguments); } finally { SIG_T = o; } }; }
-{ const ef3 = exportFilm; exportFilm = async function(sheet){ SIG_LAND = null; const b = await ef3.apply(this, arguments); const at = SIG_LAND; SIG_LAND = null; return (b && at != null && sigOn()) ? await sigTingMix(b, sheet, at) : b; }; }
+{ const ef3 = exportFilm; exportFilm = async function(sheet){ SIG_LAND = null; SND_EXP = SND_DONE = null; const b = await ef3.apply(this, arguments); const at = SIG_LAND, mixed = !!(SND_DONE && SND_DONE.ting); SIG_LAND = null; SND_EXP = SND_DONE = null; return (b && at != null && !mixed && sigOn()) ? await sigTingMix(b, sheet, at) : b; }; }
 { const ev3 = exportVideo; exportVideo = async function(i, sheet){ SIG_LAND = null; const r = await ev3.apply(this, arguments); const at = SIG_LAND; SIG_LAND = null;
   if (r && r.blob && at != null && sigOn() && /mp4|mov/i.test(r.ext || 'mp4')){ const b = await sigTingMix(r.blob, sheet, at); return Object.assign({}, r, { blob:b, ext:'mp4' }); } return r; }; }
 /* ---------- réglages : fin de la vidéo (Générique actuel par défaut, ou V31) et les huit cases ---------- */
