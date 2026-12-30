@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 344</p>
+      <p class="ver">Atelier Instantané · version 345</p>
     </div>
   </div>
 </div>
@@ -15823,13 +15823,31 @@ function warns(){
   const G = layout(c), C = fbtCtx(null); if (!G.fit) o.push('Le texte est trop long pour ce carton : raccourcissez-le ou choisissez un modèle plein écran.'); else if (G.q < .62) o.push('Texte long : il a été nettement réduit pour tenir. Plus court, il se lira mieux.');
   if (typeOf(c).photo && !c.im) o.push('Aucune photo choisie : la fenêtre montre l’image de la vidéo.');
   if (!C) o.push('Les cartons s’affichent dans une vidéo ou un film. Ajoutez une vidéo, ou plusieurs photos.');
-  else { const w = win(c, C); if (!w || w.st === 'replacer') o.push('Le passage choisi n’est plus dans la vidéo : ouvrez « Moment » et touchez « Placer ici ».'); else if (w.st === 'tard') o.push('Trop près de la fin : le carton n’a pas le temps d’entrer et de sortir. Placez-le plus tôt.');
+  else { const w = win(c, C); if (!w || w.st === 'replacer') o.push(c.ps === -1 ? 'Ce carton n’est pas encore placé : il n’apparaîtra pas dans la vidéo. Mettez la vidéo en pause au bon moment, puis touchez « Placer ici » dans « Moment ».' : 'Le passage choisi n’est plus dans la vidéo : ouvrez « Moment » et touchez « Placer ici ».'); else if (w.st === 'tard') o.push('Trop près de la fin : le carton n’a pas le temps d’entrer et de sortir. Placez-le plus tôt.');
     else { if (w.rd < w.rd0 - .05) o.push(`Temps de lecture ramené à ${num(w.rd)} s pour finir avant la fin de la vidéo ou la signature.`);
       list().forEach((q, i) => { if (q === c || !has(q)) return; const v = win(q, C); if (v && v.st === 'ok' && v.a < w.a + w.d && v.a + v.d > w.a) o.push(`Ce carton et le carton ${i + 1} se chevauchent : écartez-les.`); });
       const h = hits(c, w, C); if (h.length) o.push(`Pendant ce carton, ${h.join(' et ')} s’efface pour ne pas se voir à travers. Décalez-le si ce texte doit rester lisible.`); } }
   return o;
 }
 function warnSoon(){ clearTimeout(wT); wT = setTimeout(() => safe(() => { const b = $a('taWarn'); if (!b) return; const l = open() ? warns() : []; b.textContent = ''; l.forEach(t => { const p = document.createElement('p'); p.className = 'w'; p.textContent = t; b.append(p); }); b.hidden = !l.length; }), 350); }
+/* ---------- bloc IA : un ou plusieurs « TYPE: CARTON », tout ou rien (version 345) ---------- */
+const IA = { question:[['QUESTION'], { QUESTION:'q' }], titre:[['TITRE SEUL', 'TITRE'], { TITRE:'t' }], resume:[['TITRE ET RESUME', 'RESUME'], { TITRE:'t', RESUME:'r' }], chiffre:[['CHIFFRE CLE', 'CHIFFRE'], { CHIFFRE:'n', UNITE:'un', PRECISION:'r' }], essentiel:[['L ESSENTIEL', 'ESSENTIEL'], { TITRE:'t', POINT1:'l1', POINT2:'l2', POINT3:'l3' }], citation:[['CITATION'], { CITATION:'ci', AUTEUR:'au' }], interview:[['INTERVIEW'], { NOM:'no', FONCTION:'fo', ETIQUETTE:'tg' }], photo:[['PHOTO'], { LEGENDE:'t', CREDIT:'cr' }], rdv:[['RENDEZ VOUS'], { DATE:'da', HEURE:'he', LIEU:'li' }] };
+const IAN = { question:['QUESTION'], titre:['TITRE'], resume:['TITRE', 'RESUME'], chiffre:['CHIFFRE'], essentiel:['POINT1'], citation:['CITATION'], interview:['NOM'], photo:['LEGENDE'], rdv:['DATE'] }, UP = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+function iaRead(txt){
+  const B = []; let b = null; const no = m => ({ err:m }), L = String(txt || '').replace(/\r/g, '').split('\n');
+  for (let i = 0; i < L.length; i++){ const l = L[i].trim(); if (!l || /^`{3}/.test(l)) continue; const m = /^([^:]{1,24}?)\s*:\s*(.*)$/.exec(l), k = m ? UP(m[1]).replace(/ /g, '') : '', w = B.length ? `Carton ${B.length}, ligne ${i + 1}` : `Ligne ${i + 1}`;
+    if (k === 'TYPE'){ if (UP(m[2]) !== 'CARTON') return no(`Ligne ${i + 1} : « ${m[2]} » n’est pas un carton. Collez ce bloc dans sa rubrique habituelle.`); if (b && !b.ty) return no(`Carton ${B.length} : la ligne CONTENU manque.`); b = { v:{}, ln:i + 1 }; B.push(b); continue; }
+    if (!b) return no(`${w} : le bloc doit commencer par « TYPE: CARTON ».`);
+    if (!b.ty){ if (k !== 'CONTENU') return no(`${w} : après TYPE, il faut la ligne CONTENU.`); const u = UP(m[2]); b.ty = Object.keys(IA).find(t => IA[t][0].includes(u)); if (!b.ty) return no(`${w} : contenu « ${m[2]} » inconnu.`); continue; }
+    const f = m && IA[b.ty][1][k]; if (!f) return no(`${w} : « ${l.slice(0, 40)} » n’est pas prévu pour ${TA_TYPES[b.ty].n}.`); if (f in b.v) return no(`${w} : ${m[1].trim()} est écrit deux fois.`);
+    let x = m[2].replace(/\s*[—–]\s*/g, ', ').replace(/ {2,}/g, ' ').replace(/'/g, '’').trim(); if (f === 'ci') x = x.replace(/^[«“"]\s*/, '').replace(/\s*[»”"]$/, ''); if (!x) return no(`${w} : ${m[1].trim()} est vide. Supprimez la ligne.`);
+    const F = TA_TYPES[b.ty].F.find(q => q[0] === f); if (x.length > F[2]) return no(`${w} : ${F[1]}, ${x.length} caractères pour ${F[2]} au plus.`); b.v[f] = x; }
+  if (!B.length) return no('Aucun carton trouvé.'); if (!b.ty) return no(`Carton ${B.length} : la ligne CONTENU manque.`); if (B.length > 12) return no(`${B.length} cartons dans le bloc : 12 au plus.`);
+  for (let i = 0; i < B.length; i++){ const q = IAN[B[i].ty].find(k => !(IA[B[i].ty][1][k] in B[i].v)); if (q) return no(`Carton ${i + 1}, ${TA_TYPES[B[i].ty].n} : la ligne ${q} manque.`); }
+  return { B };
+}
+function iaCheck(){ const x = $a('taIaT').value.trim(), m = $a('taIaM'), g = $a('taIaG'), R = x ? iaRead(x) : null, ok = !!R && !R.err; m.hidden = !R; g.disabled = !ok; g.style.opacity = ok ? '' : '.5'; if (!R) return R; m.className = ok ? '' : 'w'; const nl = ok ? R.B.reduce((a, q) => a + Object.keys(q.v).filter(k => (TA_REC[q.ty] || {})[k] < q.v[k].length).length, 0) : 0; m.textContent = ok ? `Bloc reconnu : ${R.B.map(q => TA_TYPES[q.ty].n).join(', ')}.${nl ? ` ${nl} texte${nl > 1 ? 's' : ''} au-delà de la longueur conseillée.` : ''}` : `Rien n’est changé. ${R.err}`; g.textContent = ok && R.B.length > 1 ? `Créer les ${R.B.length} cartons` : 'Créer le carton'; return R; }
+function iaApply(){ const R = iaCheck(), p = pages[0]; if (!R || R.err || !p) return; const l0 = list().filter(has); p.ta = { l:l0 }; const df = JSON.parse(JSON.stringify(settings.taDef || {})), at = l0.length; R.B.forEach((q, i) => l0.push(Object.assign({ rd:3 }, df, { ty:q.ty, m:TA_TYPES[q.ty].m, v:q.v, id:'ta' + Date.now().toString(36) + i, pk:'-', pv:0, ps:-1 }))); sel0 = at; tab = 'mo'; ex = null; $a('taIaT').value = ''; $a('taIa').hidden = true; $a('taIaB').setAttribute('aria-expanded', 'false'); iaCheck(); stopDemo(); ui(); redraw(); scheduleSave(); toast(R.B.length > 1 ? `${R.B.length} cartons créés. Placez-les un par un dans « Moment ».` : 'Carton créé. Placez-le dans « Moment ».'); }
 /* ---------- interface ---------- */
 const TC = t => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 9.95 ? '0' : ''}${s.toFixed(1).replace('.', ',')}`; };
 function change(fn){ const c = cur(); if (!c) return; stopDemo(); fn(c); ui(); redraw(); scheduleSave(); }
@@ -15843,6 +15861,7 @@ function build(){
   const grid = (id, O) => `<div class="gr" id="${id}">${Object.entries(O).map(([k, M]) => `<button type="button" class="it" data-v="${k}"><canvas width="216" height="384"></canvas>${M.n}${M.d ? `<u>${M.d}</u>` : ''}</button>`).join('')}</div>`;
   el.innerHTML = `<button type="button" class="hd" aria-expanded="false"><svg viewBox="0 0 18 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 2l7 7 7-7"/></svg><span><b>Titrages animés</b><i id="taSm"></i></span><span class="new">Nouveau</span></button>
   <div class="bd" hidden><div class="cs" id="taList" role="group" aria-label="Cartons de cette vidéo"></div>
+   <div class="bt"><button type="button" id="taIaB" aria-expanded="false">Coller le bloc IA</button></div><div class="bx" id="taIa" hidden><label class="fl">Bloc « TYPE: CARTON »<textarea id="taIaT" rows="6" placeholder="TYPE: CARTON&#10;CONTENU: QUESTION&#10;QUESTION: …"></textarea></label><p id="taIaM" aria-live="polite" hidden></p><div class="bt"><button type="button" id="taIaP">Coller</button><button type="button" class="p" id="taIaG">Créer le carton</button></div></div>
    <div id="taEd" class="pn"><div class="tb" role="tablist">${Object.entries(TABS).map(([k, n]) => `<button type="button" role="tab" data-v="${k}">${n}</button>`).join('')}</div>
     <div class="pn" data-p="co">${grid('taTy', TA_TYPES)}</div>
     <div class="pn" data-p="md">${grid('taMod', TA_MODELS)}<div class="bx" id="taFyW">${rng('taFy', 'Cadrage de l’image, de haut en bas', 0, 100, 1)}</div><p id="taOnly">Le contenu « Photo » utilise toujours la Fenêtre.</p></div>
@@ -15861,6 +15880,8 @@ function build(){
   $a('taCh').onclick = () => change(c => { c.ch = c.ch ? 0 : 1; }); $a('taCap').onclick = () => change(c => { c.cap = c.cap === 0 ? 1 : 0; });
   [['taS2', 's2'], ['taOb', 'ob'], ['taOp', 'op'], ['taLw', 'lw'], ['taRd', 'rd'], ['taFy', 'fy']].forEach(([id, k]) => $a(id).addEventListener('input', e => change(c => { c[k] = +e.target.value; })));
   $a('taS').addEventListener('input', e => change(c => { if (c.s2 == null) c.s2 = +c.s || 100; c.s = +e.target.value; }));
+  $a('taIaB').onclick = () => { const z = $a('taIa'); z.hidden = !z.hidden; $a('taIaB').setAttribute('aria-expanded', String(!z.hidden)); iaCheck(); }; $a('taIaT').addEventListener('input', iaCheck); $a('taIaG').onclick = iaApply;
+  $a('taIaP').onclick = async () => { try { const x = await navigator.clipboard.readText(); if (!x) throw 0; $a('taIaT').value = x; iaCheck(); } catch(_){ $a('taIaT').focus(); toast('Appuyez longuement dans la case, puis touchez « Coller ».'); } };
   $a('taDef').onclick = () => { const c = cur(); if (!c) return; settings.taDef = JSON.parse(JSON.stringify({ c:c.c, ch:c.ch || 0, ob:c.ob, op:c.op, lw:c.lw })); saveSettings(); toast('Ces couleurs serviront pour vos prochains cartons.'); };
   $a('taHere').onclick = () => { change(c => { fbtPlace(c); }); toast('Carton placé à ' + $a('taT0').textContent + '.'); }; const mv = d => change(c => { c.ps = Math.max(0, Math.round(((+c.ps || 0) + d) * 10) / 10); }); $a('taMi').onclick = () => mv(-.1); $a('taPl').onclick = () => mv(.1);
   $a('taDup').onclick = () => { add(cur()); toast('Carton dupliqué. Placez-le au bon moment.'); }; $a('taSee').onclick = runDemo;
@@ -15893,7 +15914,7 @@ function ui(){
 { let n = 0; const go = () => { let ok = false; safe(() => { ok = build(); }); if (!ok && ++n < 300) setTimeout(go, 100); }; setTimeout(go, 0); }
 { const f0 = fillEditor; fillEditor = function(){ const r = f0.apply(this, arguments); safe(ui); return r; }; }
 if (document.fonts && document.fonts.load) Promise.all([700, 500].map(w => document.fonts.load(FT(w, 60)))).then(() => { LAY.clear(); safe(ui); }).catch(() => {});
-window.TA = { MODELS:TA_MODELS, TYPES:TA_TYPES, ANIM:TA_ANIM, COLS:TA_COLS, paint, layout, win, list, fill, IN, ui }; /* point d’entrée pour les prochains modèles */
+window.TA = { iaRead, MODELS:TA_MODELS, TYPES:TA_TYPES, ANIM:TA_ANIM, COLS:TA_COLS, paint, layout, win, list, fill, IN, ui }; /* point d’entrée pour les prochains modèles */
 })();
 
 })();
