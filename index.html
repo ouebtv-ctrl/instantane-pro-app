@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 342</p>
+      <p class="ver">Atelier Instantané · version 343</p>
     </div>
   </div>
 </div>
@@ -4858,6 +4858,7 @@ function drawPhoto1(ctx, p){
 let logo = null;
 /* version 60 : en vidéo, le logo du coin est dessiné à part ; il s’efface en fondu pendant la seconde
    qui précède le logo animé de fin (signature ou page de fin), pour ne jamais avoir deux logos à l’écran */
+let TA_CUT = 1; /* version 343 : titres et sous-titres s’effacent derrière un carton transparent */
 let NOLOGO = false, LOGO_AT = null;
 const LOGO_OUT = 1;
 function cornerLogo(ctx, right, top, h){ if (NOLOGO){ LOGO_AT = { right, top, h }; return; } drawLogoAt(ctx, right, top, h); }
@@ -5387,7 +5388,7 @@ function fbDraw(ctx, p, t, k){
     } finally { ctx.restore(); }
   });
 }
-function fbFilm(ctx, slides, t){ if (window.ttFilm) ttFilm(ctx, slides, t); /* version 311 : modèles de titrage */
+function fbFilm(ctx, slides, t){ if (TA_CUT < .5) return; if (window.ttFilm) ttFilm(ctx, slides, t); /* version 311 : modèles de titrage */
   if (!story() || !slides || !slides.length) return; const p = pages[0]; if (!fbList(p).length) return;
   const { f } = filmCfg(), last = slides[slides.length - 1], e = a => a * a * (3 - 2 * a);
   const cut = last.credits ? (t < last.start ? 1 : t >= last.start + f ? 0 : 1 - e((t - last.start) / f)) : 1 - sigK(t, slides.total);
@@ -5767,8 +5768,9 @@ function drawVideoFrame(ctx, idx, p, L, t){
   const tt = SPLIT_T;
   try { drawPhoto(ctx, p); } finally { SPLIT_T = -1; }
   ctx.drawImage(L.base, 0, 0);
-  const sD = p.vDur || 0, sOn = !car() && !vb() && !tailOn(p) && tt >= 0, sk = sOn ? 1 - sigK(tt, sD) : 1; /* version 21 : l’habillage s’efface quand la signature arrive */
+  const sD = p.vDur || 0, sOn = !car() && !vb() && !tailOn(p) && tt >= 0; let sk = sOn ? 1 - sigK(tt, sD) : 1; /* version 21 : l’habillage s’efface quand la signature arrive */
   if (L.logo) logoAt(ctx, L.logo, logoFade(tt, tailOn(p) ? sD : (sOn && sigOn() && sigFits(sD)) ? sD - sigCfg().dur : (v31Use() && tt >= 0) ? Math.max(0, sD - 1.6) : 0)); /* version 293 */ /* version 60 */
+  sk *= TA_CUT;
   if (L.title && idx === 0 && liOn()) liPlay(ctx, L.title, tt, liEndOf(sD, tailOn(p)), sk);
   else if (L.title){ const a = titleAlpha(p, t) * sk; if (a > 0){ ctx.save(); ctx.globalAlpha = a; ctx.drawImage(L.title, 0, 0); ctx.restore(); } }
   if (L.more) moreDraw(ctx, L.more, morePhP(p, t), sk); /* version 147 : entrée et sortie en poussière, petite main qui tapote */
@@ -6844,12 +6846,12 @@ function filmDraw0(ctx, slides, t){
   } else one(k, 1);
   ctx.globalAlpha = 1;
   const L = slides.over; if (!L) return;
-  const last = slides[n - 1], cut = (last.credits ? (t < last.start ? 1 : t >= last.start + f ? 0 : 1 - ease((t - last.start) / f)) : 1 - sigK(t, slides.total)); /* l’habillage s’efface sur la page de fin, ou quand la signature arrive */
+  const last = slides[n - 1]; let cut = (last.credits ? (t < last.start ? 1 : t >= last.start + f ? 0 : 1 - ease((t - last.start) / f)) : 1 - sigK(t, slides.total)); /* l’habillage s’efface sur la page de fin, ou quand la signature arrive */
   if (cut <= 0) return;
   ctx.globalAlpha = cut; ctx.drawImage(L.base, 0, 0);
   if (L.logo){ logoAt(ctx, L.logo, logoFade(t, lgEnd)); ctx.globalAlpha = cut; }
   if (L.stamp){ stampAt(ctx, L.stamp, t, undefined, lgEnd || slides.total); ctx.globalAlpha = cut; } /* story : film et photo animée (48) */
-  const ta = (slides.mont ? montTitleA(slides, t) : titleAlpha(pages[0], t)) * cut, mph = !tall() ? ['on', -1] : slides.mont ? montMorePh(slides, t) : morePh(slides.len, t);
+  cut *= TA_CUT; const ta = (slides.mont ? montTitleA(slides, t) : titleAlpha(pages[0], t)) * cut, mph = !tall() ? ['on', -1] : slides.mont ? montMorePh(slides, t) : morePh(slides.len, t);
   if (L.title && liOn()){ liPlay(ctx, L.title, t, lgEnd || slides.total, cut); ctx.globalAlpha = 1; }
   else if (L.title && ta > 0){ ctx.globalAlpha = ta; ctx.drawImage(L.title, 0, 0); }
   if (L.more){ moreDraw(ctx, L.more, mph, cut); ctx.globalAlpha = 1; } /* version 147 */
@@ -15634,15 +15636,17 @@ ${articleText() || tit}`;
    Le carton est peint en dernier, par-dessus l’image ; la vidéo et le son continuent dessous, rien n’est coupé ni répété. */
 (() => {
 const $a = id => document.getElementById(id), CL = v => Math.max(0, Math.min(1, v)), S3 = u => u * u * (3 - 2 * u), O3 = u => 1 - Math.pow(1 - u, 3), O4 = u => 1 - Math.pow(1 - u, 4), IO = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+const bare = () => { const p = montOn() ? pages[filmK()] : pages[sel]; if (p && p.img) safe(() => drawPhoto(sctx, p)); }; /* image seule, sans titre, sous le carton posé */
 const num = v => String(Math.round(v * 10) / 10).replace('.', ','), MIX = (a, b, t) => { const A = hexRgb(a), B = hexRgb(b); return A.map((v, i) => Math.round(v * (1 - t) + B[i] * t)); }, HEX = a => '#' + a.map(v => v.toString(16).padStart(2, '0')).join(''), LUM = h => { const [r, g, b] = hexRgb(h); return (.3 * r + .59 * g + .11 * b) / 255; };
 FIELDS.push('ta');
 const FC = '"IH Cond","Roboto Condensed","Arial Narrow",sans-serif', STEP = .13, RISE = .5;
 const TA_COLS = { modele:{ n:'Turquoise et rose', bg:'#08788F', fil:'#E8408F' }, bordeaux:{ n:'Bordeaux et or', bg:'#8E2437', fil:'#F4D568' }, vert:{ n:'Vert et jaune', bg:'#2F6B45', fil:'#F2B705' }, nuit:{ n:'Bleu nuit et corail', bg:'#24324F', fil:'#FF7A59' }, bleu:{ n:'Bleu et jaune', bg:'#3384A3', fil:'#FFC83D' } };
 const TA_COLN = { bg:'Fond', pan:'Partie foncée', fil:'Filets', tx:'Texte' };
-function colOf(c){ const K = c.ch ? { bg:ACC(), fil:'#FFC83D' } : Object.assign({}, TA_COLS.modele, c.c || {}); const pan = K.pan || HEX(MIX(K.bg, '#0a1410', .8)); return { bg:K.bg, fil:K.fil, pan, tx:K.tx || '#FFFFFF', pa:`rgba(${hexRgb(pan)},${(c.op == null ? 60 : c.op) / 100})`, lw:c.lw == null ? 13 : c.lw, soft:HEX(MIX(K.fil, '#ffffff', .72)) }; }
+const obOf = c => c.ob != null ? c.ob : c.m === 'rubans' && !typeOf(c).only ? 80 : 70; /* version 343, choix d’Eric : couleur à 70 %, partie de côté à 40 %, Rubans à 80 % */
+function colOf(c){ const K = c.ch ? { bg:ACC(), fil:'#FFC83D' } : Object.assign({}, TA_COLS.modele, c.c || {}); const pan = K.pan || HEX(MIX(K.bg, '#0a1410', .8)); const ob = obOf(c) / 100; return { bg:K.bg, bga:`rgba(${hexRgb(K.bg)},${ob})`, ob, fil:K.fil, pan, tx:K.tx || '#FFFFFF', pa:`rgba(${hexRgb(pan)},${(c.op == null ? 40 : c.op) / 100})`, lw:c.lw == null ? 13 : c.lw, soft:HEX(MIX(K.fil, '#ffffff', .72)) }; }
 /* fond en deux parties : couleur pleine à gauche, partie foncée transparente à droite, liseré blanc entre les deux */
 function bi(x, C, y0, h, a, b){
-  x.fillStyle = C.bg; x.beginPath(); x.moveTo(-10, y0); x.lineTo(a, y0); x.lineTo(b, y0 + h); x.lineTo(-10, y0 + h); x.fill();
+  x.fillStyle = C.bga; x.beginPath(); x.moveTo(-10, y0); x.lineTo(a, y0); x.lineTo(b, y0 + h); x.lineTo(-10, y0 + h); x.fill();
   x.fillStyle = C.pa; x.beginPath(); x.moveTo(a, y0); x.lineTo(W + 20, y0); x.lineTo(W + 20, y0 + h); x.lineTo(b, y0 + h); x.fill(); lis(x, C, a, y0, b, y0 + h); }
 function lis(x, C, x0, y0, x1, y1){ if (!(C.lw > 0)) return; x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = C.lw; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); }
 /* image du moment, copiée une seule fois par dessin (Fenêtre) ; le flou passe par une réduction : l’iPhone ne connaît pas les filtres du canevas */
@@ -15673,7 +15677,7 @@ const TA_ANIM = {
   diagonale:{ st:.48, OUT:.76, draw(x, c, C, G, M, u, o){
     const f = d => o < 0 ? O4(CL((u - d) / .75)) : 1 - Math.pow(CL((o - (.16 - d)) / .6), 2.6), D = k => (H + 60 - 760) * (1 - k), d0 = D(f(0)), d1 = D(f(.12));
     const q = (y, dy, col, e) => { x.fillStyle = col; x.beginPath(); x.moveTo(-5, 950 + y + dy); x.lineTo(W + 5, 760 + y + dy); if (e == null){ x.lineTo(W + 5, H + 20 + dy); x.lineTo(-5, H + 20 + dy); } else { x.lineTo(W + 5, 760 + e); x.lineTo(-5, 950 + e); } x.fill(); };
-    q(0, d0, C.fil, d0 + 12); q(12, d0, C.pa, d1 + 132); q(132, d1, C.bg); lis(x, C, -5, 1082 + d1, W + 5, 892 + d1);
+    q(0, d0, C.fil, d0 + 12); q(12, d0, C.pa, d1 + 132); q(132, d1, C.bga); lis(x, C, -5, 1082 + d1, W + 5, 892 + d1);
     x.save(); x.beginPath(); x.moveTo(0, 1082 + d1); x.lineTo(W, 892 + d1); x.lineTo(W, H); x.lineTo(0, H); x.clip(); x.translate(0, d1); text(x, c, C, G, M, o < 0 ? u - this.st : 99, 0); x.restore(); } }
 ,
   /* bandeau : un quart de l’image, tenu à gauche ; un filet oblique l’ouvre et le referme */
@@ -15683,13 +15687,13 @@ const TA_ANIM = {
   /* colonne : un tiers à gauche, sur toute la hauteur ; elle descend, puis repart vers le bas */
   colonne:{ st:.45, OUT:.7, draw(x, c, C, G, M, u, o){ const e = o < 0 ? O4(CL(u / .8)) : IO(CL(o / .7)), sk = 90, b = 74, a = o < 0 ? -40 : (H + sk + 40) * e - 20, z = o < 0 ? (H + sk + 40) * e : H + 40, E = y => M.edge(y);
     x.save(); x.beginPath(); x.moveTo(-20, a); x.lineTo(W, a - (o < 0 ? 0 : sk)); x.lineTo(W, z - (o < 0 ? sk : 0)); x.lineTo(-20, z); x.closePath(); x.clip();
-    x.fillStyle = C.bg; x.beginPath(); x.moveTo(-10, 0); x.lineTo(E(0), 0); x.lineTo(E(H), H); x.lineTo(-10, H); x.fill(); x.fillStyle = C.pa; x.beginPath(); x.moveTo(E(0), 0); x.lineTo(E(0) + b, 0); x.lineTo(E(H) + b, H); x.lineTo(E(H), H); x.fill(); lis(x, C, E(0), 0, E(H), H);
+    x.fillStyle = C.bga; x.beginPath(); x.moveTo(-10, 0); x.lineTo(E(0), 0); x.lineTo(E(H), H); x.lineTo(-10, H); x.fill(); x.fillStyle = C.pa; x.beginPath(); x.moveTo(E(0), 0); x.lineTo(E(0) + b, 0); x.lineTo(E(H) + b, H); x.lineTo(E(H), H); x.fill(); lis(x, C, E(0), 0, E(H), H);
     text(x, c, C, G, M, o < 0 ? u - this.st : 99, 0); x.restore(); const y = o < 0 ? z : a; if (y > 0 && y < H + sk){ x.save(); x.beginPath(); x.moveTo(0, 0); x.lineTo(E(0) + b, 0); x.lineTo(E(H) + b, H); x.lineTo(0, H); x.clip(); x.strokeStyle = C.fil; x.lineWidth = 12; x.beginPath(); x.moveTo(-20, y); x.lineTo(W, y - sk); x.stroke(); x.restore(); } } },
   /* rubans : une lame par ligne de texte ; elles entrent en alternance */
   rubans:{ st:0, OUT:.7, draw(x, c, C, G, M, u, o){ const L = G.R.filter(r => !r.bar), P = 15, gap = 9; let tot = 0; L.forEach(r => { tot += r.h + 2 * P + gap; }); let y = Math.max(M.Z.t, Math.min(M.Z.m - tot / 2, M.Z.b - tot));
     L.forEach((r, i) => { const h = r.h + 2 * P, sk = h * .22, w = M.Z.x + r.w + 46, e = o < 0 ? O4(CL((u - i * .11) / .6)) : 1 - IO(CL((o - (L.length - 1 - i) * .05) / .5)), dx = i % 2 ? (W + 60) * (1 - e) : -(w + 80) * (1 - e), big = r.wt === 700 && !r.soft || r.n;
-      if (e > 0){ x.save(); x.translate(dx, 0); x.fillStyle = r.tag ? C.fil : big ? C.bg : HEX(hexRgb(C.pan)); x.globalAlpha = big || r.tag ? 1 : .86; x.beginPath(); x.moveTo(-20, y); x.lineTo(w + sk, y); x.lineTo(w, y + h); x.lineTo(-20, y + h); x.fill(); x.globalAlpha = 1; if (!r.tag && C.lw > 0){ x.strokeStyle = big ? C.fil : 'rgba(255,255,255,.7)'; x.lineWidth = C.lw; x.beginPath(); x.moveTo(w + sk, y); x.lineTo(w, y + h); x.stroke(); }
-        x.fillStyle = r.tag ? (LUM(C.fil) > .6 ? '#1b1b1b' : '#fff') : r.soft ? C.soft : C.tx; x.textAlign = 'left'; x.font = FT(r.tag || r.quo ? 700 : r.wt, r.s); if (r.quo) x.fillStyle = C.fil; x.fillText(r.n ? count(r.t, CL((u - .3) / 1.1)) : r.quo ? '“' : r.t, M.Z.x + (r.ind || 0), r.quo ? y + P + r.s * .73 : y + h / 2 + r.s * .355); if (r.li){ x.fillStyle = C.fil; x.font = FT(700, r.s); x.fillText(r.li, M.Z.x + 20, y + h / 2 + r.s * .355); } x.restore(); }
+      if (e > 0){ x.save(); x.translate(dx, 0); x.fillStyle = r.tag ? C.fil : big ? C.bg : HEX(hexRgb(C.pan)); x.globalAlpha = r.tag ? 1 : C.ob; x.beginPath(); x.moveTo(-20, y); x.lineTo(w + sk, y); x.lineTo(w, y + h); x.lineTo(-20, y + h); x.fill(); x.globalAlpha = 1; if (!r.tag && C.lw > 0){ x.strokeStyle = big ? C.fil : 'rgba(255,255,255,.7)'; x.lineWidth = C.lw; x.beginPath(); x.moveTo(w + sk, y); x.lineTo(w, y + h); x.stroke(); }
+        x.fillStyle = r.tag ? (LUM(C.fil) > .6 ? '#1b1b1b' : '#fff') : r.soft ? C.soft : big || LUM(C.tx) > .5 ? C.tx : '#fff'; x.textAlign = 'left'; x.font = FT(r.tag || r.quo ? 700 : r.wt, r.s); if (r.quo) x.fillStyle = C.fil; x.fillText(r.n ? count(r.t, CL((u - .3) / 1.1)) : r.quo ? '“' : r.t, M.Z.x + (r.ind || 0), r.quo ? y + P + r.s * .73 : y + h / 2 + r.s * .355); if (r.li){ x.fillStyle = C.fil; x.font = FT(700, r.s); x.fillText(r.li, M.Z.x + 20, y + h / 2 + r.s * .355); } x.restore(); }
       y += h + gap; }); } }
 };
 /* le logo garde toujours sa place : le bord oblique passe à sa droite, l’image de la Fenêtre commence sous lui, et il est peint au-dessus du carton */
@@ -15781,24 +15785,24 @@ function findAt(C, t){ if (!(t >= 0) || !story()) return null; let on = null; fo
 function drawAt(ctx, C, t){ const on = findAt(C, t); if (on) paint(ctx, on.c, t - on.w.a, on.w.x); }
 const safe = fn => { try { fn(); } catch(e){ try { logErr('titrages animés : ' + ((e && e.message) || e), true); } catch(_){} } };
 /* logo et lieu : pendant un carton, le logo du coin est mis de côté puis repeint par-dessus, à la même place ; dans la Fenêtre, lieu et date s’effacent au lieu de rétrécir avec l’image */
-let HOLD = null; const holdS = (c, u, x) => TA_ANIM[modelOf(c).anim].plate ? (u < 0 ? 0 : u < x ? 1 - CL(u / .25) : CL((u - x - .55) / .25)) : 1;
+let HOLD = null; const holdS = (c, u, x) => /plein|lames|fenetre|colonne/.test(typeOf(c).only || c.m) ? (u < 0 ? 0 : u < x ? 1 - CL(u / .25) : CL((u - x - .55) / .25)) : 1;
 { const l0 = drawLogoAt; drawLogoAt = function(ctx, a, b, h){ if (HOLD && ctx === HOLD.ctx){ HOLD.L.push([ctx.globalAlpha, a, b, h]); return; } return l0.apply(this, arguments); }; }
 { const s0 = stampAt; stampAt = function(ctx, S, t, k, E){ if (HOLD && ctx === HOLD.ctx && HOLD.s < 1) return HOLD.s > 0 ? s0.call(this, ctx, S, t, (k === undefined ? 1 : k) * HOLD.s, E) : undefined; return s0.apply(this, arguments); }; }
 function logos(ctx, L){ if (!L.length) return; const q = L[L.length - 1], a = Math.min(1, L.reduce((s, v) => s + v[0], 0)); if (!(a > 0)) return; ctx.save(); ctx.globalAlpha = a; ctx.globalCompositeOperation = 'source-over'; drawLogoAt(ctx, q[1], q[2], q[3]); ctx.restore(); }
-function under(ctx, c, u, x, fn){ if (!c) return fn(); const h = HOLD = { ctx, L:[], s:holdS(c, u, x) }; let r; try { r = fn(); } finally { HOLD = null; } safe(() => paint(ctx, c, u, x)); safe(() => logos(ctx, h.L)); under.L = h.L; return r; }
+function under(ctx, c, u, x, fn){ if (!c) return fn(); const h = HOLD = { ctx, L:[], s:holdS(c, u, x) }, O = TA_ANIM[modelOf(c).anim].OUT; TA_CUT = u < 0 ? 0 : u < x ? 1 - CL(u / .3) : CL((u - x - O + .3) / .3); let r; try { r = fn(); } finally { HOLD = null; TA_CUT = 1; } safe(() => paint(ctx, c, u, x)); safe(() => logos(ctx, h.L)); under.L = h.L; return r; }
 /* peint en dernier, dans la lecture comme dans l’export : même fonction, même image */
 const at = (C, t) => { let on = null; if (list().length) safe(() => { on = findAt(C, t); }); return on; };
 { const f0 = filmDraw; filmDraw = function(ctx, slides, t){ const on = at({ slides }, t), go = () => f0.apply(this, arguments); return on ? under(ctx, on.c, t - on.w.a, on.w.x, go) : go(); }; }
 { const d0 = drawVideoFrame; drawVideoFrame = function(ctx, idx, p, L, t){ const T = t !== undefined ? t : isVid(p.img) && (playing || recording) ? p.img.currentTime - (p.vStart || 0) : -1, on = idx === 0 && story() && !(montOn() && pages.length >= 2) ? at({ single:pages[0] }, T) : null, go = () => d0.apply(this, arguments); return on ? under(ctx, on.c, T - on.w.a, on.w.x, go) : go(); }; }
 /* réglage : le carton choisi est posé sur l’aperçu tant que sa rubrique est ouverte */
 const open = () => built && !EL.b.hidden && EL.b.offsetParent !== null, editing = () => open() && !demo && story() && !playing && !recording && !filmRun && !!cur(), show = c => has(c) ? c : fill(c);
-{ const r0 = redraw; redraw = function(){ posed = editing(); const go = () => r0.apply(this, arguments); return posed ? under(sctx, show(cur()), -1, 0, go) : go(); }; }
+{ const r0 = redraw; redraw = function(){ posed = editing(); const go = () => r0.apply(this, arguments); return posed ? under(sctx, show(cur()), -1, 0, () => { const q = go(); bare(); return q; }) : go(); }; }
 setInterval(() => { if (!built) return; try { if (editing() !== posed && !playing && !recording && !filmRun && !demo) redraw(); if (open() && tab === 'mo') times(); } catch(e){} }, 400);
 /* ---------- aperçu animé, sur l’image du moment ---------- */
 function stopDemo(){ if (!demo) return; demo = 0; const b = $a('taSee'); if (b) b.textContent = '▶ Voir l’animation'; }
 function runDemo(){
   if (demo){ stopDemo(); redraw(); return; } const c0 = cur(); if (!c0) return; try { stopPlay(); } catch(e){} try { filmStop(); } catch(e){}
-  const id = demo = Date.now(), hk = HOLD = { ctx:sctx, L:[], s:TA_ANIM[modelOf(c0).anim].plate ? 0 : 1 }; try { redraw(); } finally { HOLD = null; } const bg = document.createElement('canvas'); bg.width = W; bg.height = H; bg.getContext('2d').drawImage(stage, 0, 0, W, H); const c = show(c0), O = TA_ANIM[modelOf(c).anim].OUT, x = IN(c) + (+c.rd || 3), t0 = performance.now(); $a('taSee').textContent = '■ Arrêter'; try { stage.scrollIntoView({ block:'center', behavior:'smooth' }); } catch(e){}
+  const id = demo = Date.now(), hk = HOLD = { ctx:sctx, L:[], s:holdS(c0, -1, 0) }; TA_CUT = 0; try { redraw(); bare(); } finally { HOLD = null; TA_CUT = 1; } const bg = document.createElement('canvas'); bg.width = W; bg.height = H; bg.getContext('2d').drawImage(stage, 0, 0, W, H); const c = show(c0), O = TA_ANIM[modelOf(c).anim].OUT, x = IN(c) + (+c.rd || 3), t0 = performance.now(); $a('taSee').textContent = '■ Arrêter'; try { stage.scrollIntoView({ block:'center', behavior:'smooth' }); } catch(e){}
   const step = () => { if (demo !== id) return; const u = (performance.now() - t0) / 1000 - .5; if (u > x + O + .5 || !cur()){ stopDemo(); redraw(); return; } sctx.save(); sctx.globalAlpha = 1; sctx.globalCompositeOperation = 'source-over'; sctx.drawImage(bg, 0, 0, W, H); sctx.restore(); if (u >= 0 && u < x + O) safe(() => paint(sctx, c, u, x)); safe(() => logos(sctx, hk.L)); requestAnimationFrame(step); }; requestAnimationFrame(step);
 }
 /* ---------- contrôles : signalés, jamais corrigés à la place d’Eric ---------- */
@@ -15818,7 +15822,7 @@ function warns(){
   else { const w = win(c, C); if (!w || w.st === 'replacer') o.push('Le passage choisi n’est plus dans la vidéo : ouvrez « Moment » et touchez « Placer ici ».'); else if (w.st === 'tard') o.push('Trop près de la fin : le carton n’a pas le temps d’entrer et de sortir. Placez-le plus tôt.');
     else { if (w.rd < w.rd0 - .05) o.push(`Temps de lecture ramené à ${num(w.rd)} s pour finir avant la fin de la vidéo ou la signature.`);
       list().forEach((q, i) => { if (q === c || !has(q)) return; const v = win(q, C); if (v && v.st === 'ok' && v.a < w.a + w.d && v.a + v.d > w.a) o.push(`Ce carton et le carton ${i + 1} se chevauchent : écartez-les.`); });
-      const h = hits(c, w, C); if (h.length) o.push(`Le carton cachera ${h.join(' et ')} à ce moment-là. Décalez-le si ce texte doit rester lisible.`); } }
+      const h = hits(c, w, C); if (h.length) o.push(`Pendant ce carton, ${h.join(' et ')} s’efface pour ne pas se voir à travers. Décalez-le si ce texte doit rester lisible.`); } }
   return o;
 }
 function warnSoon(){ clearTimeout(wT); wT = setTimeout(() => safe(() => { const b = $a('taWarn'); if (!b) return; const l = open() ? warns() : []; b.textContent = ''; l.forEach(t => { const p = document.createElement('p'); p.className = 'w'; p.textContent = t; b.append(p); }); b.hidden = !l.length; }), 350); }
@@ -15839,7 +15843,7 @@ function build(){
     <div class="pn" data-p="co">${grid('taTy', TA_TYPES)}</div>
     <div class="pn" data-p="md">${grid('taMod', TA_MODELS)}<div class="bx" id="taFyW">${rng('taFy', 'Cadrage de l’image, de haut en bas', 0, 100, 1)}</div><p id="taOnly">Le contenu « Photo » utilise toujours la Fenêtre.</p></div>
     <div class="pn" data-p="tx"><div class="bt" id="taPhW"><button type="button" class="p" id="taPhB">Choisir la photo</button></div><input type="file" id="taPhI" accept="image/*" hidden><div class="pn" id="taF"></div><div class="bx">${rng('taS', 'Taille', 60, 130, 1)}${seg('taAl', { g:'Gauche', c:'Centre', d:'Droite' })}${sw('taCap', 'Titres en majuscules')}</div></div>
-    <div class="pn" data-p="cl"><div class="bx">${sw('taCh', 'Couleurs de la charte', 'Suit la couleur de l’application')}</div><div class="rw">Mes couleurs</div><div class="pa" id="taPa">${Object.entries(TA_COLS).map(([k, C]) => `<button type="button" data-v="${k}" role="radio" aria-label="${C.n}" style="background:linear-gradient(135deg,${C.bg} 65%,${C.fil} 65%)!important"></button>`).join('')}</div><div class="co" id="taCo">${Object.keys(TA_COLN).map(k => `<label><input type="color" data-k="${k}">${TA_COLN[k]}</label>`).join('')}</div><div class="bx">${rng('taOp', 'Opacité de la partie foncée', 20, 100, 5)}${rng('taLw', 'Épaisseur du liseré', 0, 20, 1)}</div><div class="bt"><button type="button" id="taDef">Garder ces couleurs par défaut</button></div></div>
+    <div class="pn" data-p="cl"><div class="bx">${sw('taCh', 'Couleurs de la charte', 'Suit la couleur de l’application')}</div><div class="rw">Mes couleurs</div><div class="pa" id="taPa">${Object.entries(TA_COLS).map(([k, C]) => `<button type="button" data-v="${k}" role="radio" aria-label="${C.n}" style="background:linear-gradient(135deg,${C.bg} 65%,${C.fil} 65%)!important"></button>`).join('')}</div><div class="co" id="taCo">${Object.keys(TA_COLN).map(k => `<label><input type="color" data-k="${k}">${TA_COLN[k]}</label>`).join('')}</div><div class="bx">${rng('taOb', 'Opacité de la couleur', 60, 100, 5)}${rng('taOp', 'Opacité de la partie de côté', 0, 100, 5)}${rng('taLw', 'Épaisseur du liseré', 0, 20, 1)}</div><div class="bt"><button type="button" id="taDef">Garder ces couleurs par défaut</button></div></div>
     <div class="pn" data-p="mo"><div class="bx"><div class="big" aria-live="polite">Apparition : <span id="taT0"></span></div><div class="bt" style="grid-auto-flow:row;grid-template-columns:1fr 1.5fr 1fr"><button type="button" id="taMi" aria-label="Apparition 0,1 seconde plus tôt">− 0,1 s</button><button type="button" id="taHere" class="y">⏱ Placer ici</button><button type="button" id="taPl" aria-label="Apparition 0,1 seconde plus tard">+ 0,1 s</button></div><p>Mettez la vidéo en pause au bon moment, puis touchez « Placer ici ».</p></div><div class="bx">${rng('taRd', 'Temps de lecture', 1, 12, .5)}<p id="taDu"></p></div><div class="bt"><button type="button" id="taDup">Dupliquer</button><button type="button" id="taDel">Supprimer</button></div></div>
     <div class="pn" id="taWarn" aria-live="polite"></div><div class="bt"><button type="button" class="p" id="taSee">▶ Voir l’animation</button></div></div></div>`;
   pk.append(el); const h = el.querySelector('.hd'), b = el.querySelector('.bd'); EL = { el, h, b };
@@ -15851,8 +15855,8 @@ function build(){
   tap('taPa', v => change(c => { c.ch = 0; const K = TA_COLS[v]; c.c = { bg:K.bg, fil:K.fil, k:v }; }));
   $a('taCo').addEventListener('input', e => { const k = e.target.dataset.k; if (k) change(c => { const K = colOf(c); c.ch = 0; c.c = Object.assign({ bg:K.bg, fil:K.fil }, c.c && !c.ch ? c.c : {}, { [k]:e.target.value }); delete c.c.k; }); });
   $a('taCh').onclick = () => change(c => { c.ch = c.ch ? 0 : 1; }); $a('taCap').onclick = () => change(c => { c.cap = c.cap === 0 ? 1 : 0; });
-  [['taS', 's'], ['taOp', 'op'], ['taLw', 'lw'], ['taRd', 'rd'], ['taFy', 'fy']].forEach(([id, k]) => $a(id).addEventListener('input', e => change(c => { c[k] = +e.target.value; })));
-  $a('taDef').onclick = () => { const c = cur(); if (!c) return; settings.taDef = JSON.parse(JSON.stringify({ c:c.c, ch:c.ch || 0, op:c.op, lw:c.lw })); saveSettings(); toast('Ces couleurs serviront pour vos prochains cartons.'); };
+  [['taS', 's'], ['taOb', 'ob'], ['taOp', 'op'], ['taLw', 'lw'], ['taRd', 'rd'], ['taFy', 'fy']].forEach(([id, k]) => $a(id).addEventListener('input', e => change(c => { c[k] = +e.target.value; })));
+  $a('taDef').onclick = () => { const c = cur(); if (!c) return; settings.taDef = JSON.parse(JSON.stringify({ c:c.c, ch:c.ch || 0, ob:c.ob, op:c.op, lw:c.lw })); saveSettings(); toast('Ces couleurs serviront pour vos prochains cartons.'); };
   $a('taHere').onclick = () => { change(c => { fbtPlace(c); }); toast('Carton placé à ' + $a('taT0').textContent + '.'); }; const mv = d => change(c => { c.ps = Math.max(0, Math.round(((+c.ps || 0) + d) * 10) / 10); }); $a('taMi').onclick = () => mv(-.1); $a('taPl').onclick = () => mv(.1);
   $a('taDup').onclick = () => { add(cur()); toast('Carton dupliqué. Placez-le au bon moment.'); }; $a('taSee').onclick = runDemo;
   $a('taDel').onclick = () => { const l = list(); if (!l[sel0]) return; stopDemo(); ex = { c:l.splice(sel0, 1)[0], at:sel0 }; sel0 = Math.max(0, Math.min(sel0, l.length - 1)); ui(); redraw(); scheduleSave(); toast('Carton supprimé. « Rétablir » le remet en place.'); };
@@ -15877,7 +15881,7 @@ function ui(){
   if (tab === 'md'){ const m = T.only || c.m; press('taMod', m); $a('taMod').querySelectorAll('button').forEach(b => { b.disabled = !!T.only && b.dataset.v !== T.only; }); $a('taOnly').hidden = !T.only; $a('taFyW').hidden = m !== 'fenetre'; const fy = c.fy == null ? (c.im ? 30 : 0) : c.fy; v('taFy', fy, fy + ' %'); thumbs('taMod', k => show(Object.assign({}, c, { m:k }))); }
   if (tab === 'tx'){ const F = $a('taF'), k = c.id + c.ty; if (F.dataset.of !== k){ F.dataset.of = k; F.innerHTML = T.F.map(f => `<label class="fl">${f[1]} <span></span>${f[3] > 1 ? `<textarea rows="${f[3]}" data-k="${f[0]}" maxlength="${f[2]}" placeholder="${f[4]}"></textarea>` : `<input type="text" data-k="${f[0]}" maxlength="${f[2]}" placeholder="${f[4]}" autocomplete="off">`}</label>`).join(''); }
     F.querySelectorAll('[data-k]').forEach(e => { const x = (c.v || {})[e.dataset.k] || ''; if (e.value !== x) e.value = x; e.parentElement.querySelector('span').textContent = `${x.length} / ${e.maxLength}`; }); $a('taPhW').hidden = !T.photo; $a('taPhB').textContent = c.im ? 'Changer la photo' : 'Choisir la photo'; v('taS', c.s || 100, (c.s || 100) + ' %'); press('taAl', c.al || 'g'); $a('taCap').setAttribute('aria-checked', String(c.cap !== 0)); }
-  if (tab === 'cl'){ const K = colOf(c); $a('taCh').setAttribute('aria-checked', String(!!c.ch)); { const k = c.ch ? '' : !c.c ? 'modele' : c.c.k || ''; $a('taPa').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === k))); } $a('taCo').querySelectorAll('input').forEach(e => { const x = K[e.dataset.k].toLowerCase(); if (document.activeElement !== e && e.value !== x) e.value = x; }); const op = c.op == null ? 60 : c.op, lw = c.lw == null ? 13 : c.lw; v('taOp', op, op + ' %'); v('taLw', lw, lw ? lw + ' px' : 'aucun'); }
+  if (tab === 'cl'){ const K = colOf(c); $a('taCh').setAttribute('aria-checked', String(!!c.ch)); { const k = c.ch ? '' : !c.c ? 'modele' : c.c.k || ''; $a('taPa').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === k))); } $a('taCo').querySelectorAll('input').forEach(e => { const x = K[e.dataset.k].toLowerCase(); if (document.activeElement !== e && e.value !== x) e.value = x; }); const op = c.op == null ? 40 : c.op, lw = c.lw == null ? 13 : c.lw; v('taOb', obOf(c), obOf(c) + ' %'); v('taOp', op, op + ' %'); v('taLw', lw, lw ? lw + ' px' : 'aucun'); }
   if (tab === 'mo'){ v('taRd', c.rd || 3, num(c.rd || 3) + ' s'); times(); }
   warnSoon();
 }
