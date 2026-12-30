@@ -1360,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.34</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.35</p>
     </div>
   </div>
 </div>
@@ -3421,6 +3421,7 @@ function loadVid(src){
   return new Promise((res, rej) => {
     if (!vidBox){ vidBox = document.createElement('div'); vidBox.setAttribute('aria-hidden', 'true'); vidBox.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:0.01;pointer-events:none'; document.body.append(vidBox); }
     const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+    v.style.cssText = 'position:absolute;left:0;top:0'; /* version 11.35 : toutes les vidéos restent dans la partie visible ; l’iPhone arrête une vidéo muette qu’il juge cachée */
     vidBox.append(v);
     let done = false, metaT = 0;
     const allT = setTimeout(() => { if (!done){ done = true; rej(new Error('video')); } }, 20000);
@@ -3964,6 +3965,7 @@ function seqSync(slides, t, held){
       if (!w){ if (!v.paused) try { v.pause(); } catch(e){} return; }
       if (!w.play){ if (!v.paused) try { v.pause(); } catch(e){} if (!v.seeking && Math.abs(v.currentTime - w.t) > (held ? 0.03 : 0.1)) try { v.currentTime = w.t; } catch(e){} return; }
       if (v.paused){ try { v.currentTime = w.t; v.muted = !w.snd || w.c.vSound === false || !previewSound || !!slides.mixOn; try { v.volume = sl.gain == null ? 1 : sl.gain; } catch(_){} const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); } catch(e){} }
+      else if (!w.snd) subKeep(v, w.t);
       else if (!v.seeking && Math.abs(v.currentTime - w.t) > 0.5) try { v.currentTime = w.t; } catch(e){}
     });
   });
@@ -6967,8 +6969,9 @@ function vbFilmSync(slides, t){ /* aperçu : la vidéo de la page affichée joue
   seqSync(slides, t); /* version 11.06 */ pdcSync(slides, t); /* version 11.19 */
   slides.forEach(sl => { if (!sl.vid2) return; const s = sl.p.sub, v = s.img, on = t >= sl.start && t < sl.start + sl.dur, want = (s.vStart || 0) + subLoopOf(s, t - sl.start).u; /* seconde vidéo d’un plan partagé, toujours muette ; version 10.86 : en boucle */
     if (on && v.paused){ if (want < (v.duration || 1e9) - 0.08) subGo(v, want); }
-    else if (on && !v.seeking && Math.abs(v.currentTime - want) > 0.5 && want < (v.duration || 1e9) - 0.08){ try { v.currentTime = want; } catch(e){} }
-    else if (!on && !v.paused){ try { v.pause(); } catch(e){} } });
+    else if (on && want < (v.duration || 1e9) - 0.08){ const c = subLoopOf(s, t - sl.start).c; if (v._cy !== c && c > 0 && !v.seeking){ try { v.currentTime = want; v._skT = performance.now(); } catch(e){} } else subKeep(v, want); v._cy = c; }
+    else if (!on && !v.paused){ try { v.pause(); } catch(e){} }
+    if (!on && t < sl.start && sl.start - t < 1.5 && !v.seeking && Math.abs(v.currentTime - (s.vStart || 0)) > 0.05){ try { v.currentTime = s.vStart || 0; } catch(e){} } if (!on) v._cy = 0; }); /* préparée un peu avant son arrivée */
   slides.forEach(sl => {
     if (!sl.vid) return; const v = sl.p.img, on = t >= sl.start && t < sl.start + sl.dur;
     if (on && v.paused){ try { v.currentTime = (sl.p.vStart || 0) + Math.max(0, t - sl.start); v.muted = sl.p.vSound === false || (slides.mont && (!previewSound || !!slides.mixOn)); try { v.volume = sl.gain == null ? 1 : sl.gain; } catch(_){} const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); } catch(e){} }
@@ -6994,7 +6997,12 @@ function wavBlob(L, R, sr){
 function muteUnlock(v){ if (!v || !v.paused) return; try { v._no = 0; v.muted = true; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); v.pause(); } catch(e){} }
 /* vidéo du bas : lecture ; si l’iPhone la refuse quand même, elle avance image par image au lieu de rester figée */
 function subGo(v, want){ const n = performance.now(); if (v._no && n < v._no){ if (!v.seeking && Math.abs(v.currentTime - want) > 0.08) try { v.currentTime = want; } catch(e){} return; }
-  try { v.muted = true; if (Math.abs(v.currentTime - want) > 0.03) v.currentTime = want; const pr = v.play(); if (pr && pr.then) pr.then(() => { v._no = 0; }, e => { if (!e || e.name !== 'AbortError') v._no = performance.now() + 1500; }); } catch(e){} }
+  try { v.muted = true; if (!v.seeking && Math.abs(v.currentTime - want) > 0.25){ v.currentTime = want; v._skT = n; } const pr = v.play(); if (pr && pr.then) pr.then(() => { v._no = 0; }, e => { if (!e || e.name !== 'AbortError') v._no = performance.now() + 1500; }); } catch(e){} }
+/* version 11.35 : vidéo muette du bas : un petit retard ne se voit pas ; il est rattrapé en accélérant à peine la lecture, jamais par des recalages répétés (chaque recalage fige l’image sur iPhone) */
+function subKeep(v, want, L){ if (v.seeking) return; const n = performance.now(), df = want - v.currentTime, a = Math.abs(df);
+  if (df < -1 && n - (v._skT || 0) > 800){ try { v.currentTime = want; v._skT = n; v.playbackRate = 1; } catch(e){} return; } /* retour de la boucle */
+  if (a > 2.5 && n - (v._skT || 0) > 3000){ try { v.currentTime = want; v._skT = n; v.playbackRate = 1; } catch(e){} return; }
+  const r = a > 0.15 && a <= 2.5 ? (df > 0 ? 1.12 : 0.9) : 1; if (v.playbackRate !== r) try { v.playbackRate = r; } catch(e){} }
 function montUnlock(){ /* appelé pendant le toucher, avant toute attente */
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
   try {
