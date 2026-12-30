@@ -1413,6 +1413,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
           <div id="synBox" class="vid" hidden style="display:grid;gap:10px">
             <label class="check"><input id="synOn" type="checkbox"> <strong style="font-size:16px">Synthé (nom et fonction)</strong></label>
+            <div><span class="segLbl">Style du synthé</span><div class="seg seg2" id="synStSeg"><button type="button" data-v="tiroir">Tiroir</button><button type="button" data-v="classique">Classique</button></div></div>
             <div id="synFields" style="display:grid;gap:10px">
               <label class="f"><span class="row">Nom <span class="count" id="cSynN"></span></span><input id="synName" type="text" maxlength="40" placeholder="Prénom NOM"></label>
               <label class="f"><span class="row">Fonction <span class="count" id="cSynF"></span></span><input id="synFn" type="text" maxlength="70" placeholder="Fonction, organisme"></label>
@@ -1565,7 +1566,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 347</p>
+      <p class="ver">Atelier Instantané · version 348</p>
     </div>
   </div>
 </div>
@@ -3589,6 +3590,10 @@ if (!['carrousel','oneshot','story','verbatim','whatsapp'].includes(settings.mod
 /* couleur commune : une seule couleur pilote lieu, thématique, mots-clés, étiquette, liseré et page de fin */
 const ACC_UI = () => /^#[0-9a-f]{6}$/i.test(settings.accent || '') ? settings.accent : '#3384a3'; /* version 260 : sarcelle #3384A3 par défaut, choisi par Eric ; couleur de rubrique de l’atelier (interface) */
 let ACC_VB = false; /* version 43 : onglet Verbatim, tout le visuel (couverture comprise) prend la couleur du verbatim */
+/* version 348 : deuxième couleur de la charte (barres du synthé, cartons, point du I) ; choisie, ou accordée d’office à la première */
+const ACC_DUO = { '#08788f':'#E8408F', '#8e2437':'#F4D568', '#2f6b45':'#F2B705', '#24324f':'#FF7A59', '#3384a3':'#FFC83D' };
+const ACC2 = () => { if (/^#[0-9a-f]{6}$/i.test(settings.acc2 || '')) return settings.acc2; const a = String(ACC()).toLowerCase(); if (ACC_DUO[a]) return ACC_DUO[a]; const n = parseInt(a.slice(1), 16) || 0, R = n >> 16, G = (n >> 8) & 255, B = n & 255; return R > 150 && G > 110 && B < 110 ? '#E8408F' : '#FFC83D'; };
+const INK_ON = h => { const n = parseInt(String(h).slice(1), 16) || 0; return ((n >> 16) * .299 + ((n >> 8) & 255) * .587 + (n & 255) * .114) > 165 ? '#141414' : '#fff'; };
 const ACC = () => { try { if (ACC_VB || mode === 'verbatim') return vbColor(); } catch(e){} return ACC_UI(); };
 function hexRgb(h){ const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 function rgbHsl([r, g, b]){
@@ -5237,7 +5242,7 @@ function cartTop(){ return (tall() ? (rsCart() ? 40 : 12) : 66) + stampDy(); } /
 let stampLast = null, stampHit = null;
 function stampDy(){ const m = tall() ? 1100 : 760; return Math.max(0, Math.min(m, Math.round(+settings.stampDy || 0))); }
 function stampBox(){ /* zone réellement dessinée du bloc, d’après le dernier dessin */
-  if (!stampLast) return null; const key = [W, H, stampLast.k, stampLast.T, stampDy(), placeShown(), dateShown()].join('|');
+  if (!stampLast) return null; const key = [W, H, stampLast.k, stampLast.T, stampDy(), placeShown(), dateShown(), settings.ev && settings.ev.size].join('|');
   if (stampHit && stampHit.key === key) return stampHit.box;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   try { if (stampLast.k === 'vb') vbStamp(g, 0, stampLast.T); else drawCartouches(g, stampLast.T); } catch(e){ return null; }
@@ -5247,22 +5252,12 @@ function stampBox(){ /* zone réellement dessinée du bloc, d’après le dernie
 }
 function stampDyUI(){ const s = $('stampDy'), c = $('cStampDy'); if (!s) return; const v = stampDy(); s.max = tall() ? 1100 : 760; if (document.activeElement !== s) s.value = v; if (c) c.textContent = v ? `${Math.round(v / H * 100)} % plus bas` : 'en haut (par défaut)'; }
 
-function drawCartouches(ctx, top){
+function drawCartouches(ctx, top){ /* version 348 : même dessin, même taille et même place que l’événement */
   if (ctx.canvas && ctx.canvas.width === W && ctx.canvas.height === H) stampLast = { k:'dc', T:top };
-  const place = placeShown(), date = dateShown(), x = cartX(); let y = cartTop() + top;
+  const x = cartX(), k = evCfg().k, r = v => Math.round(v * k); let y = cartTop() + top + 34 - r(36);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  if (place){
-    /* version 69 : lieu agrandi de 4 px (texte de 21 à 25 px, bande de 35 à 42 px, marges de 17 px), demande d’Eric */
-    ctx.font = f(800, 25); const cap = capH(ctx, 25), w = Math.round(ctx.measureText(place).width + 34);
-    ctx.fillStyle = ACC(); rBand(ctx, x, y, w, 42);
-    ctx.fillStyle = '#fff'; ctx.fillText(place, x + 17, y + Math.round((42 + cap) / 2)); y += 42;
-  }
-  if (date){
-    /* version 69 : date agrandie de 4 px (texte de 18 à 22 px, bande de 32 à 39 px, marges de 17 px), demande d’Eric */
-    ctx.font = f(500, 22); const cap = capH(ctx, 22), w = Math.round(ctx.measureText(date).width + 34);
-    ctx.fillStyle = '#fff'; rBand(ctx, x, y, w, 39);
-    ctx.fillStyle = '#111'; ctx.fillText(date, x + 17, y + Math.round((39 + cap) / 2));
-  }
+  [placeShown(), dateShown()].filter(Boolean).forEach((l, i) => { const h = r(i ? 36 : 44), sz = r(i ? 29 : 34), pad = r(18), bw = r(36); ctx.font = i ? f(500, sz) : `700 ${sz}px ${OVF}`; const w = Math.round(ctx.measureText(l).width + pad * 2);
+    ctx.fillStyle = ACC(); ctx.fillRect(x, y, bw, h); ctx.fillStyle = '#fff'; ctx.fillRect(x + bw, y, w, h); ctx.fillStyle = '#111'; ctx.fillText(l, x + bw + pad, y + Math.round((h + sz * 0.72) / 2)); y += h + r(5); });
 }
 /* « Plus d’infos » : texte puis petite main blanche pointée vers le bas, double ombre portée
    version 30 : la main remplace la flèche (dessin Twemoji 1f447, CC-BY 4.0, Twitter Inc. et contributeurs, recoloré en blanc) */
@@ -5456,7 +5451,30 @@ function synWrap(t, maxw){
   for (const w of words){ const tryL = cur ? cur + ' ' + w : w; if (cur && mx.measureText(tryL).width > maxw){ out.push(cur); cur = w; } else cur = tryL; }
   if (cur) out.push(cur); return out;
 }
-function drawSyn(ctx, p){ return mvDo(ctx, p, 'syn', c => drawSyn0(c, p)); }
+/* version 348 : synthé « Tiroir » : nom sur bande blanche, fonction qui descend dessous sur la couleur de la charte, barres obliques ; « Classique » reste au choix et sert aux anciens brouillons */
+let SYN_ST = settings.synSt === 'classique' ? 'classique' : 'tiroir';
+const synTir = () => SYN_ST !== 'classique', SYF = (w, z) => `${w} ${z}px "TA Cond","Roboto Condensed",Arial,sans-serif`, SY_TG = 28 / 82;
+try { Promise.all([document.fonts.load(SYF(700, 54), 'É'), document.fonts.load(SYF(500, 36), 'é')]).then(() => { layersDirty = true; redraw(); }).catch(() => {}); } catch(e){}
+function synGeoT(p){ const c = synCfg(p), n = c.n.trim().toUpperCase(), fn = c.fn.trim(), L = cartX() + 14, R = zoneX().r; let z = 54, wn = 0;
+  if (n){ do { mx.font = SYF(700, z); wn = mx.measureText(n).width; z -= 2; } while (wn > R - L - 50 - 66 && z >= 28); z += 2; }
+  let ls = [], wf = 0; if (fn){ mx.font = SYF(500, 36); const mw = Math.min(R - L - 26 - 60, Math.max(wn, 640)); ls = synWrap(fn, mw); if (ls.length > 1){ for (let m = mw - 20; m > 200; m -= 20){ const q = synWrap(fn, m); if (q.length > ls.length || q.some(l => mx.measureText(l).width > m)) break; ls = q; } } wf = Math.max(...ls.map(l => mx.measureText(l).width)); }
+  const h1 = n ? 82 : 0, h2 = ls.length ? 54 + 42 * (ls.length - 1) : 0; return { n, z, wn, ls, wf, L, h1, h2, h:h1 + h2 }; }
+function drawSynT(ctx, p, u, d){ const G = synGeoT(p); if (!G.h) return; const yb = synYOf(p), y0 = yb - G.h, y1 = y0 + G.h1, L = G.L, A = ACC(), B = ACC2(), a0 = ctx.globalAlpha, st = u === undefined, cl = v => Math.max(0, Math.min(1, v)), io = k => k * k * (3 - 2 * k), o3 = k => 1 - Math.pow(1 - k, 3), IN = .7, OUT = .65;
+  const k = st ? 1 : u < IN ? o3(cl(u / IN)) : u > d - OUT ? 1 - io(cl((u - d + OUT) / OUT)) : 1, mv = st ? 0 : u < IN ? 1 - cl(u / IN) : u > d - OUT ? cl((u - d + OUT) / .12) : 0, up = st || !G.h1 ? 1 : o3(cl((u - .4) / .4)) * (1 - io(cl((u - d + OUT + .12) / .3))), al = st ? 1 : cl(u / .12) * (1 - cl((u - d + .1) / .1)), sA = y => (y1 - y) * SY_TG;
+  const left = (ya, yz, fn) => { ctx.save(); ctx.beginPath(); ctx.moveTo(L + sA(ya), ya); ctx.lineTo(W, ya); ctx.lineTo(W, yz); ctx.lineTo(L + sA(yz), yz); ctx.closePath(); ctx.clip(); fn(); ctx.restore(); };
+  const para = (e, ya, yz, col, al2) => { ctx.globalAlpha = a0 * al2; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-60, ya); ctx.lineTo(e, ya); ctx.lineTo(e - (yz - ya) * SY_TG, yz); ctx.lineTo(-60, yz); ctx.closePath(); ctx.fill(); ctx.globalAlpha = a0; };
+  const bar = (e, ya, yz, w, col) => { ctx.save(); ctx.globalAlpha = a0 * al; ctx.beginPath(); ctx.rect(0, ya, W, yz - ya); ctx.clip(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(e + 12 * SY_TG, ya - 12); ctx.lineTo(e - (yz - ya + 12) * SY_TG, yz + 12); ctx.stroke(); ctx.restore(); };
+  ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineCap = 'butt'; ctx.shadowColor = 'transparent';
+  if (G.h2 && up > 0){ const E1 = L + 26 + G.wf + 34 + G.h2 * SY_TG * .8, e = G.h1 ? E1 : L + (E1 - L) * k;
+    left(y1, yb, () => { ctx.save(); ctx.beginPath(); ctx.moveTo(-60, y1); ctx.lineTo(e, y1); ctx.lineTo(e - G.h2 * SY_TG, yb); ctx.lineTo(-60, yb); ctx.closePath(); if (!G.h1) ctx.clip(); ctx.translate(0, -(G.h2 + 2) * (1 - up)); para(E1, y1, yb, A, .95); ctx.fillStyle = INK_ON(A); ctx.font = SYF(500, 36); G.ls.forEach((l, i) => ctx.fillText(l, L + 26 - 14 * i, y1 + 40 + 42 * i)); ctx.restore(); });
+    if (!G.h1) bar(e, y1, yb, 9 + 4 * mv, '#fff'); }
+  if (G.h1){ const nx = L + 50, s = G.h1 * SY_TG, E2 = nx + G.wn + 36 + s, e = L + s + (E2 - L - s) * k;
+    left(y0, y1, () => { ctx.beginPath(); ctx.moveTo(-60, y0); ctx.lineTo(e, y0); ctx.lineTo(e - s, y1); ctx.lineTo(-60, y1); ctx.closePath(); ctx.clip(); para(E2, y0, y1, '#fff', .96); ctx.fillStyle = '#14232A'; ctx.font = SYF(700, G.z); ctx.fillText(G.n, nx, Math.round(y0 + 41 + G.z * .37)); });
+    bar(e, y0, y1, 12 + 4 * mv, A); }
+  { const yz = G.h1 ? y1 + G.h2 * up : yb; ctx.save(); ctx.globalAlpha = a0 * al; ctx.beginPath(); ctx.rect(0, y0, W, yz - y0); ctx.clip(); ctx.strokeStyle = B; ctx.lineWidth = 13; ctx.beginPath(); ctx.moveTo(L + sA(y0 - 20), y0 - 20); ctx.lineTo(L + sA(yb + 20), yb + 20); ctx.stroke(); ctx.restore(); }
+  ctx.restore(); }
+function drawSyn(ctx, p, u, d){ return mvDo(ctx, p, 'syn', c => synTir() ? drawSynT(c, p, u, d) : drawSyn0(c, p)); }
+function synPut(ctx, cv, p, t){ if (!synTir()){ ctx.drawImage(cv, 0, 0); return; } drawSyn(ctx, p, t === undefined || t < 0 ? undefined : t - synAtOf(p), synCfg(p).dur); }
 function drawSyn0(ctx, p){
   const c = synCfg(p), x = cartX(), pad = 20, maxw = zoneX().r - x - 2 * pad, rows = []; /* version 62 : aligné sur le lieu et la date, jusqu’à la marge de droite */
   [[c.n.trim(), 44, 800, [ACC(), '#fff']], [c.fn.trim(), 32, 500, ['#fff', '#111']]].forEach(([t, size, weight, col]) => {
@@ -5479,6 +5497,7 @@ function synAlpha(p, t){
   if (t === undefined){ if (!isVid(p.img) || !(playing || recording)) return 1; t = p.img.currentTime - (p.vStart || 0); }
   const a = synAtOf(p), b = a + c.dur;
   if (t < a || t > b) return 0;
+  if (synTir()) return p.media === 'video' && moreOnNow() ? 1 - moreAlpha(p, t) : 1; /* version 348 : la barre fait l’arrivée et le départ */
   const fi = Math.min(SYN_IN, c.dur * 0.45), fo = Math.min(SYN_OUT, c.dur * 0.25), e = x => x * x * (3 - 2 * x);
   let k = e(Math.max(0, Math.min(1, (t - a) / fi))) * e(Math.max(0, Math.min(1, (b - t) / fo)));
   if (p.media === 'video' && moreOnNow()) k = Math.min(k, 1 - moreAlpha(p, t));
@@ -5776,7 +5795,7 @@ function drawVideoFrame(ctx, idx, p, L, t){
   else if (L.title){ const a = titleAlpha(p, t) * sk; if (a > 0){ ctx.save(); ctx.globalAlpha = a; ctx.drawImage(L.title, 0, 0); ctx.restore(); } }
   if (L.more) moreDraw(ctx, L.more, morePhP(p, t), sk); /* version 147 : entrée et sortie en poussière, petite main qui tapote */
   if (L.narr && tt >= 0) L.narr.forEach((c, i) => { if (!c) return; const a = narrAlpha(p, i, tt, p.vDur || 0) * sk; if (a > 0){ const v = st2Cv(c, i, tt, p.vDur || 0); ctx.save(); ctx.globalAlpha = a * v.o; ctx.drawImage(v.c, 0, 0); ctx.restore(); } });
-  if (L.syn){ const a = synAlpha(p, t) * sk; if (a > 0){ ctx.save(); ctx.globalAlpha = a; ctx.drawImage(L.syn, 0, 0); ctx.restore(); } }
+  if (L.syn){ const a = synAlpha(p, t) * sk; if (a > 0){ ctx.save(); ctx.globalAlpha = a; synPut(ctx, L.syn, p, tt); ctx.restore(); } }
   if (idx === 0 && tt >= 0) itvSoloDraw(ctx, p, tt, sk); /* version 299 : sous-titres d’une interview seule (story d’une seule vidéo réglée sur Interview) */
   if (L.stamp) stampAt(ctx, L.stamp, tt >= 0 ? tt : -1, sk, tailOn(p) ? sD : (sOn && sigOn() && sigFits(sD)) ? sD - sigCfg().dur : sD);
   if (idx === 0 && story() && p && pages[0] && p.fb && p.fb === pages[0].fb) fbDraw(ctx, p, tt, sk); if (idx === 0 && story() && window.ttDrawAt) ttDrawAt(ctx, tt, sk); /* version 311 : modèles de titrage */ /* version 174 : aussi à l’export, où la page est une copie */ /* version 170 : bandes libres */ /* lieu et date en tiroir (44 et 48) */
@@ -6356,6 +6375,7 @@ function montSynCanvas(p){
   if (planSp(p) && mType(p) === 'itv') yy = Math.min(itvSpTop(p) - GAP_SUB, moreLineTop(pages[0]) - GAP_MORE); /* version 268 : vignette d’interview partagée, synthé juste au-dessus des sous-titres posés sur la ligne */ /* version 84 : hauteur propre à la vignette, sinon hauteur commune ; version 267 : jamais sur la ligne de « Plus d’infos » */
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const q = { syn:{ n, fn, y:yy } }; drawSyn(c.getContext('2d'), q);
+  if (synTir()){ mx.font = f(800, 44); const nn = n ? synWrap(n, zoneX().r - cartX() - 40).length : 0; return { cv:c, q, cut:synYOf(q) - synGeoT(q).h + nn * Math.round(44 * 1.32) }; }
   mx.font = f(500, 32); const nf = fn ? synWrap(fn, zoneX().r - cartX() - 40).length : 0;
   return { cv:c, cut:yy - nf * Math.round(32 * 1.32) };
 }
@@ -6640,7 +6660,7 @@ function itvSolo(){ try { const p = pages[0]; return story() && pages.length ===
    Le synthé prend le nom et la fonction saisis sur la carte de l’interview (sinon ceux du synthé de la story). */
 { const _sc = synCfg; synCfg = function(p){ const c = _sc.apply(this, arguments); try { if (p && p.mtype === 'itv' && itvSolo()){ const n = String(p.msn || '').trim(), fn = String(p.msf || '').trim(); if (n || fn){ c.n = n; c.fn = fn; c.on = true; } } } catch(e){} return c; }; }
 { const _so = synOn; synOn = function(p){ try { if (p && p.mtype === 'itv' && itvSolo()){ const c = synCfg(p); return c.on && !!(c.n.trim() || c.fn.trim()); } } catch(e){} return _so.apply(this, arguments); }; }
-function synRowsH(p){ const c = synCfg(p), maxw = zoneX().r - cartX() - 40; let h = 0;
+function synRowsH(p){ if (synTir()) return synGeoT(p).h; const c = synCfg(p), maxw = zoneX().r - cartX() - 40; let h = 0;
   [[c.n.trim(), 44, 800], [c.fn.trim(), 32, 500]].forEach(([s, size, w]) => { if (!s) return; mx.font = f(w, size); h += synWrap(s, maxw).length * Math.round(size * 1.32); });
   return h; }
 function synTopOf(p){ return synYOf(p) - synRowsH(p); }
@@ -6681,6 +6701,7 @@ function montMoreA(slides, t){ return phA(montMorePh(slides, t)); } /* version 1
 function montSynDraw(ctx, slides, t, cut){
   slides.forEach(sl => {
     const S = sl.syn; if (!S) return; if (sl.pdc && pdcAt(sl.pdc, t - sl.start)) return; /* version 306 () : synthé seulement sur le visage */ const u = t - S.a, d = S.b - S.a; if (u < 0 || u > d) return;
+    if (synTir() && S.q){ ctx.save(); ctx.globalAlpha = cut; drawSynT(ctx, S.q, u, d); ctx.restore(); return; }
     const cl = v => Math.max(0, Math.min(1, v)), k1 = 1 - Math.pow(1 - cl(u / 0.6), 3), k2 = 1 - Math.pow(1 - cl((u - 0.12) / 0.6), 3), q = cl((u - (d - 0.5)) / 0.5), out = q * q;
     const part = (y0, y1, k) => { if (y1 <= y0) return; const dx = -(W * 0.95) * (1 - k) - (W * 0.95) * out; ctx.drawImage(S.cv, 0, y0, W, y1 - y0, dx, y0, W, y1 - y0); };
     ctx.save(); ctx.globalAlpha = cut; part(0, S.cut, k1); part(S.cut, H, k2); ctx.restore();
@@ -6859,7 +6880,7 @@ function filmDraw0(ctx, slides, t){
   if (slides.mont){ if (L.narr){ const kS = slideAt(slides, t), spq = kS && planSp(kS.p) ? kS.p : null; L.narr.forEach((c, i) => { if (!c) return; const a = Math.min(narrAlpha(pages[0], i, t, slides.total), 1 - montTitleA(slides, t)) * cut; if (a > 0){ const v = st2Cv(c, i, t, slides.total); ctx.globalAlpha = a * v.o; ctx.drawImage(spq ? narrSpCv(i, spq, v.i) || v.c : v.c, 0, spq ? 0 : narrDy297(slides, i, c)); } }); } ctx.globalAlpha = 1; montSynDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; itvSubDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; itvEvDraw(ctx, slides, t, cut); ctx.globalAlpha = 1; return; } /* montage : synthé de chaque interview, sous-titres narratifs sur les illustrations (79) */
   if (L.narr) L.narr.forEach((c, i) => { if (!c) return; const a = narrAlpha(pages[0], i, t, slides.len) * cut; if (a > 0){ const v = st2Cv(c, i, t, slides.len); ctx.globalAlpha = a * v.o; ctx.drawImage(v.c, 0, 0); } });
   const sa = L.syn ? synAlpha(pages[0], t) * cut : 0;
-  if (sa > 0){ ctx.globalAlpha = sa; ctx.drawImage(L.syn, 0, 0); }
+  if (sa > 0){ ctx.globalAlpha = sa; synPut(ctx, L.syn, pages[0], t); }
   ctx.globalAlpha = 1;
 }
 /* version 341 : vidéo muette du bas : pendant la lecture, ses images sont lues directement dans le fichier (comme à l’export), sans le lecteur vidéo de l’iPhone, qui pouvait rester figé.
@@ -7893,7 +7914,7 @@ function synUI(){
   const p = pages[0], show = story() && !!p;
   box.hidden = !show; if (!show) return;
   /* version 83 : en montage, le nom et la fonction écrits ici vont dans la vignette d’interview choisie */
-  const M = montOn(); $('synOn').closest('label').hidden = M; $('synY').closest('label').hidden = M;  $('synName').disabled = $('synFn').disabled = false;
+  synStUI(); const M = montOn(); $('synOn').closest('label').hidden = M; $('synY').closest('label').hidden = M;  $('synName').disabled = $('synFn').disabled = false;
   if (M){
     const k = synTarget(), q = k >= 0 ? pages[k] : null, sn = $('synName'), sf = $('synFn');
     if (!sn.dataset.ml){ sn.dataset.ml = sn.maxLength; sf.dataset.ml = sf.maxLength; }
@@ -7914,6 +7935,8 @@ function synUI(){
   const y = synYOf(p); $('synY').value = y; $('cSynY').textContent = y === synDef(p) ? 'position d’origine' : `${y} px`;
   $('synNote').textContent = vid ? 'Alignée à gauche, retour à la ligne automatique. À la lecture et dans la vidéo, elle n’apparaît jamais en même temps que « Plus d’infos » ; l’aperçu fixe montre les deux pour le réglage.' : 'Alignée à gauche, retour à la ligne automatique. Sur une photo, elle reste affichée.';
 }
+function synStUI(){ document.querySelectorAll('#synStSeg button').forEach(b => { const on = b.dataset.v === SYN_ST; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
+$('synStSeg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; SYN_ST = settings.synSt = b.dataset.v; saveSettings(); synStUI(); layersDirty = true; synUI(); redraw(); scheduleSave(); });
 function synSet(k, v){ const p = pages[0]; if (!p) return;
   if (montOn() && (k === 'n' || k === 'fn')){ const i = synTarget(); if (i < 0) return; pages[i][k === 'n' ? 'msn' : 'msf'] = v; work[mode].pages = pages; synUI(); filmInfo(); redraw(); scheduleSave(); return; } /* version 83 */ p.syn = Object.assign(synCfg(p), { [k]:v }); synUI(); redraw(); }
 $('synOn').addEventListener('change', e => synSet('on', e.target.checked));
@@ -8041,7 +8064,7 @@ $('btnWipe').onclick = async () => {
 $('btnNew').onclick = () => {
   const lbl = NEWN[mode];
   if (!newArm){ newArm = true; $('btnNew').textContent = 'Confirmer : tout effacer ?'; setTimeout(() => { newArm = false; $('btnNew').textContent = lbl; }, 3500); return; }
-  newArm = false; $('btnNew').textContent = lbl;
+  newArm = false; $('btnNew').textContent = lbl; if (story()){ SYN_ST = settings.synSt === 'classique' ? 'classique' : 'tiroir'; synStUI(); }
   pages = vb() ? blankVbPages() : multi() ? [0,1,2,3,4].map(blankCar) : [blankOne()]; caption = ''; imported = [];
   work[mode] = { pages, caption, article:'', imported }; setArticleAll(''); prevTitles = []; MODES.forEach(m => { refine[m] = []; });
   $('caption').value = ''; $('article').value = ''; renderMinis();
@@ -8994,7 +9017,7 @@ function drawSig(ctx, u, mode){
       if (amp > 0.05) for (let s2 = 0; s2 < 3; s2++){ if (hs(fr, 40 + s2) < 0.5) continue; const yb = base - capH + hs(fr, 50 + s2) * capH * 1.1, hb = 3 + hs(fr, 60 + s2) * 5; ctx.save(); ctx.shadowColor = 'transparent'; ctx.globalAlpha = 0.55 * amp; ctx.fillStyle = hs(fr, 70 + s2) > 0.5 ? '#19e6ff' : '#fff'; ctx.fillRect(x0 - 24 + (hs(fr, 80 + s2) - 0.5) * 70 * amp, yb, tw + 48, hb); ctx.restore(); }
       ctx.textAlign = 'center';
       if (u >= tDot){ const q = sClamp((u - tDot) / fall), kb = (u - tDot - fall) / 0.14, drop = q < 1 ? -46 * (1 - q * q) : (kb < 1 ? -5 * Math.sin(Math.PI * kb) : 0);
-        ctx.save(); ctx.globalAlpha = Math.min(1, q * 3); shadow(); ctx.fillStyle = '#E3262B'; ctx.beginPath(); ctx.arc(x0 + inkMid(ctx.font, word.charAt(0)), base - capH - gD - r1 + drop, r1, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+        ctx.save(); ctx.globalAlpha = Math.min(1, q * 3); shadow(); ctx.fillStyle = ACC2(); ctx.beginPath(); ctx.arc(x0 + inkMid(ctx.font, word.charAt(0)), base - capH - gD - r1 + drop, r1, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
       sigTing(ctx, u, tDot + fall);
     } else { /* lignes suivantes : même police, mot à mot */
       ctx.font = f(700, fs); const capH = ctx.measureText('S').actualBoundingBoxAscent || fs * 0.72, base = Math.round(next + capH); next = base + Math.round(fs * 0.45);
@@ -10205,8 +10228,9 @@ async function pruneMedia(){
   } catch(e){}
 }
 function mediaRef(o){ return o.mid ? { mid:o.mid, blob:null } : { blob:o.blob || null }; }
+function synStOf(d){ if ((d.mode || 'story') !== 'story') return; const old = (d.pages || []).some(p => p && (p.msn || p.msf || (p.syn && (p.syn.n || p.syn.fn)))); SYN_ST = d.synSt || (old ? 'classique' : settings.synSt === 'classique' ? 'classique' : 'tiroir'); synStUI(); } /* un brouillon d’avant la version 348 garde son synthé */
 function snapshot(id, name){
-  return { id, name, updated:Date.now(), mode, format:settings.format, caption, article:$('article').value,
+  return { id, name, updated:Date.now(), mode, synSt:SYN_ST, format:settings.format, caption, article:$('article').value,
     pages: pages.map(p => { const q = {}; FIELDS.forEach(k => { if (p[k] !== undefined) q[k] = p[k]; }); delete q.mid; Object.assign(q, p.img ? mediaRef(p) : { blob:null });
       if (p.sub){ const sb = p.sub, o = {}; SUBK.forEach(k => { if (sb[k] !== undefined) o[k] = sb[k]; }); delete o.mid; Object.assign(o, sb.img ? mediaRef(sb) : { blob:null }); const ex = exSnap(sb); if (ex) o.extra = ex; q.sub = o; }
       if (p.spA && p.spA.length) q.spA = p.spA.map(clipSnap); if (p.spB && p.spB.length) q.spB = p.spB.map(clipSnap); /* version 288 */ if (p.pdc && p.pdc.length) q.pdc = p.pdc.map(c => Object.assign(clipSnap(c), { a:c.a, b:c.b })); /* version 306 () */
@@ -10223,7 +10247,7 @@ async function inflateOne(o, q){ /* o : objet à remplir, q : ce qui a été enr
     if (!q.mid) adoptMedia(o);
   } catch(e){ restoreLost++; o.blob = null; o.img = null; o.media = 'image'; }
 }
-async function inflate(d){
+async function inflate(d){ synStOf(d);
   const next = [], m0 = MODES.includes(d.mode) ? d.mode : 'carrousel';
   for (const q of d.pages){
     const p = Object.assign(m0 === 'carrousel' ? blankCar(q.neutral || 0) : blankOne(), q, { img:null, url:null });
@@ -12193,8 +12217,8 @@ function flashGeo(){
   x.textBaseline = 'alphabetic'; x.fillStyle = '#fff';
   let tx0; if (coin){ x.textAlign = 'left'; tx0 = C.x + (m.actualBoundingBoxLeft || 0); x.fillText(FL_TXT, tx0, by); } else { x.textAlign = 'center'; tx0 = Z.cx; x.fillText(FL_TXT, Z.cx, by); }
   const ta = x.textAlign; x.textAlign = 'left'; const iM = x.measureText('I'); x.textAlign = ta; /* alignement rétabli : le halo s’en sert */
-  const org = coin ? tx0 : Z.cx - m.width / 2, dR = Math.max(3, s * 0.105), dX = org + ((iM.actualBoundingBoxRight || iM.width) - (iM.actualBoundingBoxLeft || 0)) / 2, dY = by - capA - s * 0.09 - dR;
-  x.beginPath(); x.arc(dX, dY, dR, 0, Math.PI * 2); x.fill(); /* le point du I */
+  const org = coin ? tx0 : Z.cx - m.width / 2, dR = coin ? Math.max(3, ((iM.actualBoundingBoxRight + iM.actualBoundingBoxLeft) || s * 0.16) * 0.95 * 1.35) : Math.max(3, s * 0.105), dX = org + ((iM.actualBoundingBoxRight || iM.width) - (iM.actualBoundingBoxLeft || 0)) / 2, dY = by - capA - s * 0.09 - dR;
+  if (!coin){ x.beginPath(); x.arc(dX, dY, dR, 0, Math.PI * 2); x.fill(); } /* le point du I ; version 348 : dans le coin, il est animé à part */
   const step = coin ? 2 : FL_STEP;
   const y0 = Math.max(0, Math.floor(Math.min(by - asc, dY - dR) - 8)), y1 = Math.min(H, Math.ceil(by + desc + 8)), d = x.getImageData(0, y0, W, y1 - y0).data;
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -12221,7 +12245,7 @@ function flashGeo(){
   g = bx.createLinearGradient(0, 0, 160, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); bx.fillStyle = g; bx.fillRect(0, 0, 160, 560);
   g = bx.createLinearGradient(70, 0, 90, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); bx.fillStyle = g; bx.fillRect(70, 0, 20, 560);
   bx.globalCompositeOperation = 'destination-in'; g = bx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); bx.fillStyle = g; bx.fillRect(0, 0, 160, 560);
-  FL_G = { key, coin, crisp:c, glow, line, beam, scratch:flMk(W, H), TX, TY, R1, R2, R3, R4, n, step, k, cx:(X0 + X1) / 2, cy:CY, x0:X0, x1:X1 };
+  FL_G = { dot:coin ? { x:dX, y:dY, r:dR, cap:by - capA, by, ix:org + iM.width } : null, key, coin, crisp:c, glow, line, beam, scratch:flMk(W, H), TX, TY, R1, R2, R3, R4, n, step, k, cx:(X0 + X1) / 2, cy:CY, x0:X0, x1:X1 };
   return FL_G;
 }
 const flEo = a => 1 - Math.pow(1 - a, 3), flEi = a => a * a * a, flEio = a => a * a * (3 - 2 * a);
@@ -12237,6 +12261,13 @@ function flashDrawAt(ctx, u, stA){
     let edge = X1, ba = 0;
     if (u < IN){ const q = flEio(sClamp(u / IN)); edge = X0 + (X1 - X0) * q; ba = sClamp(u / 0.08) * (1 - sClamp((u - IN * 0.9) / (IN * 0.1))); }
     else if (u >= IN + HO){ const v = u - IN - HO, q = flEio(sClamp(v / OUT)); edge = X1 - (X1 - X0) * q; ba = sClamp(v / 0.08) * (1 - sClamp((v - OUT * 0.9) / (OUT * 0.1))); }
+    const D0 = G.dot; if (D0){ /* le point tombe quand le mot est écrit, rebondit deux fois ; le I s’écrase un peu à chaque choc */
+      const td = u - (IN - 0.12), F = 0.3, h1 = D0.r * 5, B1 = 0.26, B2 = 0.17, par = (q, h) => -4 * h * q * (1 - q);
+      const dy = td < F ? -h1 * (1 - Math.pow(Math.max(0, td) / F, 2)) : td < F + B1 ? par((td - F) / B1, D0.r * 1.7) : td < F + B1 + B2 ? par((td - F - B1) / B2, D0.r * 0.6) : 0;
+      const hit = (t0, a) => { const q = (td - t0) / 0.16; return q > 0 && q < 1 ? a * Math.sin(Math.PI * q) : 0; }, sq = hit(F, 0.13) + hit(F + B1, 0.06);
+      if (edge > X0){ const part = (x0, x1, k) => { if (x1 <= x0) return; ctx.save(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, H); ctx.clip(); shade(); if (k){ ctx.translate(D0.x, D0.by); ctx.scale(1 + k * 0.5, 1 - k); ctx.translate(-D0.x, -D0.by); } ctx.drawImage(G.crisp, 0, 0); ctx.restore(); };
+        const ix = D0.ix; part(0, Math.min(edge, ix), sq); part(ix, edge, 0); }
+      if (td > 0 && edge > X0){ ctx.save(); if (u >= IN + HO){ ctx.beginPath(); ctx.rect(0, 0, edge, H); ctx.clip(); } ctx.globalAlpha = Math.min(1, td * 9); shade(); ctx.fillStyle = ACC2(); ctx.translate(D0.x, D0.y + dy + sq * (D0.by - D0.cap)); ctx.scale(1 + sq * 1.1, 1 - sq * 1.1); ctx.beginPath(); ctx.arc(0, 0, D0.r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } }
     if (edge > X0){ ctx.save(); ctx.globalAlpha = 1; shade(); ctx.beginPath(); ctx.rect(0, 0, edge, H); ctx.clip(); ctx.drawImage(G.crisp, 0, 0); ctx.restore(); }
     if (ba > 0.01){ ctx.save(); ctx.globalAlpha = ba; ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6; /* version 254 : simple trait blanc */ ctx.fillRect(Math.round(edge - bw / 2), Math.round(CY - bh / 2), bw, bh); ctx.restore(); }
     return;
@@ -12902,7 +12933,7 @@ function evLayer(){ /* version 249 : modèle d’Eric : bandes blanches pleines 
     x.fillStyle = acc; x.fillRect(C.x, y, bw, h);
     x.fillStyle = '#fff'; x.fillRect(C.x + bw, y, w, h);
     x.fillStyle = '#111'; x.fillText(l, C.x + bw + pad, y + Math.round((h + sz * 0.72) / 2));
-    y += h + r(10);
+    y += h + r(5);
   });
   evCache = { key, cv }; return cv;
 }
@@ -13718,7 +13749,7 @@ function v31Draw(ctx, u){
   M.L.forEach((o, i) => { const t0 = 1.30 + 0.17 * v31Rand(i + 21), p = eOut3(sClamp((u - t0) / 0.3)); const xf = x0 + o.x, mid = xf - cx, x = xf + mid * 0.9 * (1 - p); if (i === 0) xI = x; if (p <= 0) return;
     ctx.globalAlpha = p; ctx.fillText(o.ch, x, base); });
   const rp = sClamp((u - 1.56) / 0.14);
-  if (rp > 0){ const rr = 11 * (eOut3(rp) + 0.2 * Math.sin(Math.PI * rp)), capH = ctx.measureText('I').actualBoundingBoxAscent || M.fs * 0.71; ctx.globalAlpha = 1; ctx.fillStyle = '#D63238'; ctx.beginPath(); ctx.arc(xI + inkMid(ctx.font, 'I'), base - capH - 9 - 11, Math.max(0.1, rr), 0, PI2); ctx.fill(); } /* version 293 : point rouge au milieu du I, comme le point d’un i */
+  if (rp > 0){ const rr = 11 * (eOut3(rp) + 0.2 * Math.sin(Math.PI * rp)), capH = ctx.measureText('I').actualBoundingBoxAscent || M.fs * 0.71; ctx.globalAlpha = 1; ctx.fillStyle = ACC2(); ctx.beginPath(); ctx.arc(xI + inkMid(ctx.font, 'I'), base - capH - 9 - 11, Math.max(0.1, rr), 0, PI2); ctx.fill(); } /* version 293 : point rouge au milieu du I, comme le point d’un i */
   const lp = eOut3(sClamp((u - 1.60) / 0.18));
   if (lp > 0){ ctx.globalAlpha = 1; ctx.fillStyle = '#3B7E97'; ctx.fillRect(Math.round(x0), base + 14, Math.max(1, Math.round(M.w * lp)), 4); }
   ctx.restore();
@@ -15644,7 +15675,7 @@ const FC = '"IH Cond","Roboto Condensed","Arial Narrow",sans-serif', STEP = .13,
 const TA_COLS = { modele:{ n:'Turquoise et rose', bg:'#08788F', fil:'#E8408F' }, bordeaux:{ n:'Bordeaux et or', bg:'#8E2437', fil:'#F4D568' }, vert:{ n:'Vert et jaune', bg:'#2F6B45', fil:'#F2B705' }, nuit:{ n:'Bleu nuit et corail', bg:'#24324F', fil:'#FF7A59' }, bleu:{ n:'Bleu et jaune', bg:'#3384A3', fil:'#FFC83D' } };
 const TA_COLN = { bg:'Fond', pan:'Partie foncée', fil:'Filets', tx:'Texte' };
 const obOf = c => c.ob != null ? c.ob : c.m === 'rubans' && !typeOf(c).only ? 80 : 70; /* version 343, choix d’Eric : couleur à 70 %, partie de côté à 40 %, Rubans à 80 % */
-function colOf(c){ const K = c.ch ? { bg:ACC(), fil:'#FFC83D' } : Object.assign({}, TA_COLS.modele, c.c || {}); const pan = K.pan || HEX(MIX(K.bg, '#0a1410', .8)); const ob = obOf(c) / 100; return { bg:K.bg, bga:`rgba(${hexRgb(K.bg)},${ob})`, ob, fil:K.fil, pan, tx:K.tx || '#FFFFFF', pa:`rgba(${hexRgb(pan)},${(c.op == null ? 40 : c.op) / 100})`, lw:c.lw == null ? 13 : c.lw, soft:HEX(MIX(K.fil, '#ffffff', .72)) }; }
+function colOf(c){ const K = c.ch ? { bg:ACC(), fil:ACC2() } : Object.assign({}, TA_COLS.modele, c.c || {}); const pan = K.pan || HEX(MIX(K.bg, '#0a1410', .8)); const ob = obOf(c) / 100; return { bg:K.bg, bga:`rgba(${hexRgb(K.bg)},${ob})`, ob, fil:K.fil, pan, tx:K.tx || '#FFFFFF', pa:`rgba(${hexRgb(pan)},${(c.op == null ? 40 : c.op) / 100})`, lw:c.lw == null ? 13 : c.lw, soft:HEX(MIX(K.fil, '#ffffff', .72)) }; }
 /* fond en deux parties : couleur pleine à gauche, partie foncée transparente à droite, liseré blanc entre les deux */
 function bi(x, C, y0, h, a, b){
   x.fillStyle = C.bga; x.beginPath(); x.moveTo(-10, y0); x.lineTo(a, y0); x.lineTo(b, y0 + h); x.lineTo(-10, y0 + h); x.fill();
@@ -15771,8 +15802,16 @@ function text(x, c, C, G, M, k, dx){
 }
 /* ---------- dessin : u < 0 : carton posé ---------- */
 const IN = c => TA_ANIM[modelOf(c).anim].st + layout(c).time;
+const TA_WIPE = { filets:1, lames:1, fenetre:1 };
 function paint(ctx, c, u, x){
   const M = modelOf(c), A = TA_ANIM[M.anim], im = A.plate ? plate(ctx) : null; ctx.save();
+  const wM = !TA_WIPE[M.anim] || u < 0 || u < x ? null : M; /* sortie : la barre blanche glisse vers la gauche et efface tout le carton */
+  if (wM){ const o = u - x, y0 = M.y0 || 0, h = H - y0, k = CL(o / (A.OUT - .05)), d = (M.edge(y0) + 40) * k * k * (3 - 2 * k), E = y => M.edge(y) - d, z = 1 - CL(o / .22), C = colOf(c), still = () => A.draw(ctx, c, C, layout(c), M, 99, -1, im);
+    try { ctx.globalCompositeOperation = 'source-over'; ctx.shadowColor = 'transparent'; ctx.lineCap = 'butt'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; if (o >= A.OUT) return;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(-20, y0); ctx.lineTo(E(y0), y0); ctx.lineTo(E(H), H); ctx.lineTo(-20, H); ctx.closePath(); ctx.clip(); ctx.globalAlpha = 1; still(); ctx.restore();
+      if (z > 0){ ctx.save(); ctx.beginPath(); ctx.moveTo(M.edge(y0) + 11, y0); ctx.lineTo(W + 20, y0); ctx.lineTo(W + 20, H); ctx.lineTo(M.edge(H) + 11, H); ctx.closePath(); ctx.clip(); ctx.globalAlpha = z; still(); ctx.restore(); }
+      ctx.globalAlpha = 1; ctx.save(); ctx.beginPath(); ctx.rect(-40, y0, W + 80, h); ctx.clip(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 13 + 9 * CL(o / .12); const v = M.edge(H) - M.edge(y0), t = 60 / h; ctx.beginPath(); ctx.moveTo(E(y0) - v * t, y0 - 60); ctx.lineTo(E(H) + v * t, H + 60); ctx.stroke(); ctx.restore();
+    } finally { ctx.restore(); } return; }
   try { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowColor = 'transparent'; ctx.lineCap = 'butt'; if (ctx.filter) ctx.filter = 'none'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; A.draw(ctx, c, colOf(c), layout(c), M, u < 0 ? 99 : u, u < 0 || u < x ? -1 : u - x, im); } finally { ctx.restore(); }
 }
 /* ---------- moment dans le montage ---------- */
@@ -15847,12 +15886,12 @@ function iaRead(txt){
   return { B };
 }
 function iaCheck(){ const x = $a('taIaT').value.trim(), m = $a('taIaM'), g = $a('taIaG'), R = x ? iaRead(x) : null, ok = !!R && !R.err; m.hidden = !R; g.disabled = !ok; g.style.opacity = ok ? '' : '.5'; if (!R) return R; m.className = ok ? '' : 'w'; const nl = ok ? R.B.reduce((a, q) => a + Object.keys(q.v).filter(k => (TA_REC[q.ty] || {})[k] < q.v[k].length).length, 0) : 0; m.textContent = ok ? `Bloc reconnu : ${R.B.map(q => TA_TYPES[q.ty].n).join(', ')}.${nl ? ` ${nl} texte${nl > 1 ? 's' : ''} au-delà de la longueur conseillée.` : ''}` : `Rien n’est changé. ${R.err}`; g.textContent = ok && R.B.length > 1 ? `Créer les ${R.B.length} cartons` : 'Créer le carton'; return R; }
-function iaPut(B){ const p = pages[0], l0 = list().filter(has); p.ta = { l:l0 }; const df = JSON.parse(JSON.stringify(settings.taDef || {})), at = l0.length; B.forEach((q, i) => l0.push(Object.assign({ rd:3 }, df, { ty:q.ty, m:TA_TYPES[q.ty].m, v:q.v, id:'ta' + Date.now().toString(36) + i, pk:'-', pv:0, ps:-1 }))); sel0 = at; tab = 'mo'; ex = null; stopDemo(); }
+function iaPut(B){ const p = pages[0], l0 = list().filter(has); p.ta = { l:l0 }; const df = JSON.parse(JSON.stringify(settings.taDef || {})), at = l0.length; B.forEach((q, i) => l0.push(Object.assign({ rd:3, ch:1 }, df, { ty:q.ty, m:TA_TYPES[q.ty].m, v:q.v, id:'ta' + Date.now().toString(36) + i, pk:'-', pv:0, ps:-1 }))); sel0 = at; tab = 'mo'; ex = null; stopDemo(); }
 function iaApply(){ const R = iaCheck(); if (!R || R.err || !pages[0]) return; iaPut(R.B); $a('taIaT').value = ''; $a('taIa').hidden = true; $a('taIaB').setAttribute('aria-expanded', 'false'); iaCheck(); stopDemo(); ui(); redraw(); scheduleSave(); toast(R.B.length > 1 ? `${R.B.length} cartons créés. Placez-les un par un dans « Moment ».` : 'Carton créé. Placez-le dans « Moment ».'); }
 /* ---------- interface ---------- */
 const TC = t => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 9.95 ? '0' : ''}${s.toFixed(1).replace('.', ',')}`; };
 function change(fn){ const c = cur(); if (!c) return; stopDemo(); fn(c); ui(); redraw(); scheduleSave(); }
-function add(src){ const p = pages[0]; if (!p) return; list(); if (!p.ta || !Array.isArray(p.ta.l)) p.ta = { l:[] }; const c = src ? JSON.parse(JSON.stringify(src)) : Object.assign({ m:'plein', ty:'question', v:{}, rd:3 }, JSON.parse(JSON.stringify(settings.taDef || {}))); c.id = 'ta' + Date.now().toString(36); fbtPlace(c); p.ta.l.push(c); sel0 = p.ta.l.length - 1; if (!src) tab = 'co'; stopDemo(); ui(); redraw(); scheduleSave(); }
+function add(src){ const p = pages[0]; if (!p) return; list(); if (!p.ta || !Array.isArray(p.ta.l)) p.ta = { l:[] }; const c = src ? JSON.parse(JSON.stringify(src)) : Object.assign({ m:'plein', ty:'question', v:{}, rd:3, ch:1 }, JSON.parse(JSON.stringify(settings.taDef || {}))); c.id = 'ta' + Date.now().toString(36); fbtPlace(c); p.ta.l.push(c); sel0 = p.ta.l.length - 1; if (!src) tab = 'co'; stopDemo(); ui(); redraw(); scheduleSave(); }
 const seg = (id, o) => `<div class="bt" id="${id}">${Object.entries(o).map(([k, v]) => `<button type="button" data-v="${k}">${v}</button>`).join('')}</div>`;
 const rng = (id, n, a, b, st) => `<div><label class="rw" for="${id}"><span>${n}</span><span id="${id}C"></span></label><input id="${id}" type="range" min="${a}" max="${b}" step="${st}"></div>`;
 const sw = (id, n, d) => `<div class="rw"><span>${n}${d ? `<p>${d}</p>` : ''}</span><button type="button" class="sw" id="${id}" role="switch" aria-label="${n}"></button></div>`;
@@ -15971,6 +16010,15 @@ function uniApply(){
 { const g0 = showGallery; showGallery = async function(){ const r = await g0.apply(this, arguments); safe(() => { const s = [...document.querySelectorAll('.overlay > .sheet')].pop(), c = String(caption || '').trim(); if (!s || !c || s.querySelector('.legC')) return;
     const w = document.createElement('div'); w.className = 'legC'; const t = document.createElement('p'); t.textContent = c.replace(/\s+/g, ' ').slice(0, 110) + (c.length > 110 ? '…' : ''); const b = document.createElement('button'); b.type = 'button'; b.className = 'primary'; b.textContent = 'Copier la légende'; b.onclick = async e => { e.stopPropagation(); try { await navigator.clipboard.writeText(c); b.textContent = '✓ Légende copiée'; setTimeout(() => { b.textContent = 'Copier la légende'; }, 4000); } catch(_){ copy(c, 'Légende copiée.'); } }; w.append(t, b); const z = [...s.children].filter(x => x.tagName === 'BUTTON').pop(); z ? z.before(w) : s.append(w); }); return r; };
   const css = document.createElement('style'); css.textContent = '.legC{display:grid;gap:8px;margin:12px 0;padding:12px;border-radius:12px;border:2px solid var(--line);text-align:left}.legC p{margin:0;font-size:14px;line-height:1.4}.legC button{width:100%;justify-content:center;text-align:center;min-height:48px;font-size:16px}'; document.head.append(css); }
+/* version 348 : chartes prêtes et deuxième couleur, dans « Couleur, lieu et date » */
+if (!settings.ch348){ settings.ch348 = true; if (settings.taDef) settings.taDef.ch = 1; try { store.set('atelier.settings', settings); } catch(e){} } /* les nouveaux cartons suivent la charte */
+{ const g2 = $('accent').closest('.grid2'), w = document.createElement('div'); w.id = 'duo348'; w.innerHTML = '<span class="segLbl">Chartes à deux couleurs</span><div class="duoP" role="radiogroup" aria-label="Chartes à deux couleurs">' + Object.entries(TA_COLS).map(([k, C]) => `<button type="button" role="radio" data-v="${k}"><i style="background:linear-gradient(135deg,${C.bg} 62%,${C.fil} 62%)"></i><span>${C.n}</span></button>`).join('') + '</div><label class="check"><input id="accent2" type="color"> Deuxième couleur au choix</label><p class="note" style="margin:0">Le synthé, le lieu et la date, l’événement, le point d’« Instantané » et les cartons suivent ces deux couleurs.</p>'; g2.after(w);
+  const css = document.createElement('style'); css.textContent = '#duo348{display:grid;gap:10px;margin-top:12px}.duoP{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.duoP button{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:48px;padding:6px 10px;text-align:left;font-size:14px;line-height:1.2}.duoP i{flex:0 0 32px;height:32px;border-radius:9px;box-shadow:0 0 0 1px rgba(0,0,0,.18)}.duoP button[aria-checked=true]{outline:3px solid #F4D568;outline-offset:1px;font-weight:700}'; document.head.append(css);
+  const sync = () => { const a = ACC_UI().toLowerCase(), z = ACC2(), q = /^#[0-9a-f]{6}$/i.test(z) ? z.toLowerCase() : '#ffc83d'; w.querySelectorAll('[data-v]').forEach(x => { const C = TA_COLS[x.dataset.v]; x.setAttribute('aria-checked', String(C.bg.toLowerCase() === a && C.fil.toLowerCase() === q)); }); if (document.activeElement !== $('accent2')) $('accent2').value = q; };
+  const done = () => { applyAccentUI(); saveSettings(); buildStrip(); layersDirty = true; redraw(); sync(); safe(ui); };
+  w.addEventListener('click', e => { const x = e.target.closest('[data-v]'); if (!x) return; const C = TA_COLS[x.dataset.v]; settings.accent = C.bg.toLowerCase(); settings.acc2 = C.fil; settings.rub = 'Personnalisée'; $('accent').value = settings.accent; $('sRub').value = 'Personnalisée'; done(); toast('Charte « ' + C.n + ' » appliquée partout.'); });
+  $('accent2').addEventListener('input', e => { settings.acc2 = e.target.value; done(); });
+  $('sRub').addEventListener('change', () => { settings.acc2 = null; done(); }); $('accent').addEventListener('input', () => { settings.acc2 = null; done(); }); sync(); window.duo348 = sync; }
 window.TA = { iaRead, uniRead, MODELS:TA_MODELS, TYPES:TA_TYPES, ANIM:TA_ANIM, COLS:TA_COLS, paint, layout, win, list, fill, IN, ui }; /* point d’entrée pour les prochains modèles */
 })();
 
@@ -17367,8 +17415,9 @@ body.uneOn .overlay{z-index:48}
 /* en-tête */
 #home .hTop{display:flex;align-items:center;height:44.5px}
 #home .hDot{position:relative;top:-2px;width:9.5px;height:9.5px;border-radius:50%;background:var(--acc);flex:0 0 auto}
-#home .hLg{position:relative;top:-1.5px;margin-left:10.5px;font:700 26.9px/1 "IH Sans",Verdana,sans-serif;color:var(--ink);white-space:nowrap}
-#home .hPill{position:relative;top:-1px;margin-left:12px;height:21.5px;width:53.5px;padding:0 0 0 7.5px;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;font:700 10.7px/1 "IH Sans",Verdana,sans-serif;color:var(--sub);white-space:nowrap}
+#home .hLg{position:relative;top:-1.5px;margin-left:0;top:2.5px;font:700 32px/1 "TA Cond","Roboto Condensed",sans-serif;color:var(--ink);white-space:nowrap}
+#home .hI{position:relative;display:inline-block}#home .hI::before{content:"";position:absolute;left:50%;top:-11.5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--acc);animation:hDrop .75s cubic-bezier(.3,0,.7,1) .35s both}@keyframes hDrop{0%{transform:translateY(-46px);opacity:0}15%{opacity:1}42%{transform:none}60%{transform:translateY(-11px)}76%{transform:none}88%{transform:translateY(-4px)}100%{transform:none}}@media (prefers-reduced-motion:reduce){#home .hI::before{animation:none}}
+#home .hPill{position:relative;top:2.5px;margin-left:12px;height:21.5px;width:53.5px;padding:0 0 0 7.5px;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;font:700 10.7px/1 "IH Sans",Verdana,sans-serif;color:var(--sub);white-space:nowrap}
 #home .hSet{margin-left:auto;width:44.5px;height:44.5px;border:1px solid var(--line);border-radius:8px;background:transparent;display:grid;place-items:center;padding:0;cursor:pointer;-webkit-appearance:none;appearance:none}
 #home .hInfoB{margin-right:8px}#home .hInfoB+.hSet{margin-left:0}
 #home .hSet svg{width:30px;height:30px;fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linecap:round}
@@ -17499,7 +17548,7 @@ body.homeOn{overflow:hidden}
 <div id="home" hidden role="dialog" aria-label="Accueil Instantané To Go"><div class="hpg">
   <div class="hw">
   <div class="hTop">
-    <span class="hDot" aria-hidden="true"></span><span class="hLg">Instantané</span><span class="hPill">To Go</span>
+    <span class="hLg" role="img" aria-label="Instantané"><span class="hI" aria-hidden="true">I</span><span aria-hidden="true">nstantané</span></span><span class="hPill">To Go</span>
     <button class="hSet hInfoB hColT" id="hCol" type="button" aria-label="Couleurs de l’accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.7 1.6-1.5 0-.5-.2-.8-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.2-4-7.5-9-7.5z"/><circle cx="7.5" cy="11" r="1.3"/><circle cx="10" cy="7.3" r="1.3"/><circle cx="14.5" cy="7.3" r="1.3"/><circle cx="17" cy="11" r="1.3"/></svg></button><button class="hSet hInfoB" id="hInfo" type="button" aria-label="Informations"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11"/><path d="M15 13.6v7.2M15 9.4v.3" stroke-width="1.7"/></svg></button><button class="hSet" id="hSet" type="button" aria-label="Réglages et brouillons"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M1.5 9.6h27M1.5 20.4h27"/><circle cx="8.5" cy="9.6" r="2.9" fill="var(--bg)"/><circle cx="20" cy="20.4" r="2.9" fill="var(--bg)"/></svg></button>
   </div>
   <p class="hKick">Studio mobile de reportage</p>
