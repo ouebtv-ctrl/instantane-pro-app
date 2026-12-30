@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 345</p>
+      <p class="ver">Atelier Instantané · version 346</p>
     </div>
   </div>
 </div>
@@ -14387,7 +14387,7 @@ function liBuild(){
 #liBox .m{margin:0;font-size:15px;line-height:1.35;color:var(--liM)}#liBox .m.w{color:#9C1C10;font-weight:700}#liBox .m:empty{display:none}
 #liBox .d{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;padding-top:14px;border-top:1.500px solid var(--liL);font-size:16px;line-height:1.35}#liBox .d dt{color:var(--liM)}#liBox .d dd{margin:0;font-weight:700;color:var(--liI)}
 body.liOn #shP-texte>*:not(.liK){display:none!important}
-body.liOn:not(.liFree) #qtChip{display:none!important}`; document.head.append(st);
+`; document.head.append(st);
   const pk = document.createElement('div'); pk.id = 'liPick'; pk.className = 'liK'; pk.innerHTML = `<h3 id="liPH">Habillage de la Story</h3><div class="o" role="radiogroup" aria-labelledby="liPH"><button type="button" role="radio" id="liP1">${liThumb(1)}<span><strong>L’Instant...</strong><small>Bandes blanches</small></span></button><button type="button" role="radio" id="liP2">${liThumb(2)}<span><strong>Carte</strong><small>Onglet de couleur</small></span></button><button type="button" role="radio" id="liP0">${liThumb(0)}<span><strong>Classique</strong><small>Story habituelle</small></span></button></div><label class="f" for="liF"><span>Ouvrir mes nouvelles Stories avec « L’Instant... »</span><input type="checkbox" id="liF"><i aria-hidden="true"></i></label>`;
   const bx = document.createElement('div'); bx.id = 'liBox'; bx.className = 'liK'; bx.hidden = true; bx.innerHTML = `<div class="h"><h3>Textes à l’écran</h3><span class="st" id="liSt" aria-live="polite"></span></div>
 <div class="fd"><div class="t"><label for="liN">L’Instant</label><output id="liNo"></output></div><input id="liN" type="text" maxlength="40" placeholder="Facultatif : émotion, sport, vérité" autocapitalize="none" autocomplete="off" enterkeyhint="done"><div class="c" id="liNc" role="group" aria-label="Précisions rapides">${['', 'émotion', 'vérité', 'charme', 'sport', 'fait divers'].map(x => `<button type="button" data-k="${x}">${x || 'L’Instant...'}</button>`).join('')}</div></div>
@@ -15847,7 +15847,8 @@ function iaRead(txt){
   return { B };
 }
 function iaCheck(){ const x = $a('taIaT').value.trim(), m = $a('taIaM'), g = $a('taIaG'), R = x ? iaRead(x) : null, ok = !!R && !R.err; m.hidden = !R; g.disabled = !ok; g.style.opacity = ok ? '' : '.5'; if (!R) return R; m.className = ok ? '' : 'w'; const nl = ok ? R.B.reduce((a, q) => a + Object.keys(q.v).filter(k => (TA_REC[q.ty] || {})[k] < q.v[k].length).length, 0) : 0; m.textContent = ok ? `Bloc reconnu : ${R.B.map(q => TA_TYPES[q.ty].n).join(', ')}.${nl ? ` ${nl} texte${nl > 1 ? 's' : ''} au-delà de la longueur conseillée.` : ''}` : `Rien n’est changé. ${R.err}`; g.textContent = ok && R.B.length > 1 ? `Créer les ${R.B.length} cartons` : 'Créer le carton'; return R; }
-function iaApply(){ const R = iaCheck(), p = pages[0]; if (!R || R.err || !p) return; const l0 = list().filter(has); p.ta = { l:l0 }; const df = JSON.parse(JSON.stringify(settings.taDef || {})), at = l0.length; R.B.forEach((q, i) => l0.push(Object.assign({ rd:3 }, df, { ty:q.ty, m:TA_TYPES[q.ty].m, v:q.v, id:'ta' + Date.now().toString(36) + i, pk:'-', pv:0, ps:-1 }))); sel0 = at; tab = 'mo'; ex = null; $a('taIaT').value = ''; $a('taIa').hidden = true; $a('taIaB').setAttribute('aria-expanded', 'false'); iaCheck(); stopDemo(); ui(); redraw(); scheduleSave(); toast(R.B.length > 1 ? `${R.B.length} cartons créés. Placez-les un par un dans « Moment ».` : 'Carton créé. Placez-le dans « Moment ».'); }
+function iaPut(B){ const p = pages[0], l0 = list().filter(has); p.ta = { l:l0 }; const df = JSON.parse(JSON.stringify(settings.taDef || {})), at = l0.length; B.forEach((q, i) => l0.push(Object.assign({ rd:3 }, df, { ty:q.ty, m:TA_TYPES[q.ty].m, v:q.v, id:'ta' + Date.now().toString(36) + i, pk:'-', pv:0, ps:-1 }))); sel0 = at; tab = 'mo'; ex = null; stopDemo(); }
+function iaApply(){ const R = iaCheck(); if (!R || R.err || !pages[0]) return; iaPut(R.B); $a('taIaT').value = ''; $a('taIa').hidden = true; $a('taIaB').setAttribute('aria-expanded', 'false'); iaCheck(); stopDemo(); ui(); redraw(); scheduleSave(); toast(R.B.length > 1 ? `${R.B.length} cartons créés. Placez-les un par un dans « Moment ».` : 'Carton créé. Placez-le dans « Moment ».'); }
 /* ---------- interface ---------- */
 const TC = t => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 9.95 ? '0' : ''}${s.toFixed(1).replace('.', ',')}`; };
 function change(fn){ const c = cur(); if (!c) return; stopDemo(); fn(c); ui(); redraw(); scheduleSave(); }
@@ -15914,7 +15915,55 @@ function ui(){
 { let n = 0; const go = () => { let ok = false; safe(() => { ok = build(); }); if (!ok && ++n < 300) setTimeout(go, 100); }; setTimeout(go, 0); }
 { const f0 = fillEditor; fillEditor = function(){ const r = f0.apply(this, arguments); safe(ui); return r; }; }
 if (document.fonts && document.fonts.load) Promise.all([700, 500].map(w => document.fonts.load(FT(w, 60)))).then(() => { LAY.clear(); safe(ui); }).catch(() => {});
-window.TA = { iaRead, MODELS:TA_MODELS, TYPES:TA_TYPES, ANIM:TA_ANIM, COLS:TA_COLS, paint, layout, win, list, fill, IN, ui }; /* point d’entrée pour les prochains modèles */
+/* ---------- « Vidéo complète » (version 346) : un seul bloc collé dans Titre ⚡ pour le titre, les sous-titres et les cartons ----------
+   Le titre prend la forme de l’habillage en place : trois bandes (Pro), accroche et titre (To Go), titre et résumé (« L’Instant », Carte).
+   Rien n’est changé avant « Tout poser » ; une partie en erreur ne peut pas être cochée ; un bloc mal formé est refusé en entier. */
+const UPRO = typeof QT_LIM !== 'undefined', UK = { ACCROCHE:'acc', TITRE:'tit', BANDE1:'b1', BANDE2:'b2', BANDE3:'b3', INSTANT:'ins', RESUME:'res' }, ULI = () => { try { return liOn(); } catch(e){ return false; } };
+const isUni = x => /^[ \t>*]*TYPE\s*:\s*(vid[eé]o\s+compl[eè]te|carton)\b/im.test(x);
+let uniP = null, uniOff = {}, uniCk = '';
+function uniRead(raw){
+  let L = String(raw || '').replace(/\r/g, '').split('\n').filter(l => !/^\s*`{3}/.test(l)); const i0 = L.findIndex(l => /^[ \t>*]*TYPE\s*:/i.test(l)); L = L.slice(Math.max(0, i0)); /* une phrase de politesse avant le bloc est ignorée */
+  const c0 = L.findIndex(l => /^[ \t>*]*TYPE\s*:\s*carton\b/i.test(l)), H = c0 < 0 ? L : L.slice(0, c0), F = {}, S = [], R = { F, S, B:[], err:'' };
+  for (const l0 of H){ const l = l0.replace(/\*\*/g, '').trim(); if (!l) continue; const m = /^([^:]{1,24}?)\s*:\s*(.*)$/.exec(l), k = m ? UP(m[1]).replace(/ /g, '') : ''; if (k === 'TYPE') continue; const st = /^SOUSTITRE(\d{1,2})$/.exec(k);
+    if (!m || (!UK[k] && !st)){ R.err = `« ${l.slice(0, 40)} » n’est pas prévu dans un bloc « Vidéo complète ».`; return R; } const v = qtClean(m[2], !!st || k === 'RESUME'); if (!v) continue;
+    if (st){ const i = +st[1] - 1; if (i < 0 || i > 7){ R.err = 'Sous-titres : 8 au plus.'; return R; } if (S[i]){ R.err = `Sous-titre ${i + 1} : écrit deux fois.`; return R; } S[i] = v; } else { if (F[UK[k]]){ R.err = `${m[1].trim()} : écrit deux fois.`; return R; } F[UK[k]] = v; } }
+  R.S = S.filter(Boolean); if (c0 >= 0){ const q = iaRead(L.slice(c0).join('\n')); if (q.err){ R.err = q.err; return R; } R.B = q.B; }
+  return R;
+}
+function uniPlan(R){ /* ce qui sera posé, avec l’habillage en place */
+  const F = R.F, li = ULI() && !(liAuto() && !F.res), P = { tit:null, sub:null, car:null };
+  if (F.tit || F.b1 || F.acc || F.res){ const t = P.tit = { rows:[], err:'', note:'' };
+    if (li){ t.rows = [F.ins && `L’Instant ${F.ins}`, F.tit, F.res].filter(Boolean); if (!F.tit || !F.res) t.err = `Cet habillage demande un titre et un résumé : il manque ${!F.tit ? 'TITRE' : 'RESUME'}.`; else { const bad = qtBad(F.tit); if (bad) t.err = `Le lieu « ${bad} » est déjà affiché en haut : il ne doit pas être dans le titre.`; else { try { t.R = liPlan(`TYPE: L INSTANT\n${F.ins ? `INSTANT: ${F.ins}\n` : ''}TITRE: ${F.tit}\nRESUME: ${F.res}`, { m:'story', type:'L INSTANT', lbl:'L’Instant...', i:0, j:-1 }, x => qtClean(x, true)); if (!t.R.ok) t.err = t.R.errs.join(' '); } catch(e){ t.err = 'Ce titre n’a pas pu être vérifié.'; } } } }
+    else if (UPRO){ let b = [F.b1, F.b2, F.b3].map(x => x || ''); if (!b.some(Boolean) && F.tit){ b = qtSplit3(F.tit); t.note = 'Découpé automatiquement en 3 bandes : vérifiez-les.'; } t.b = b; t.rows = b.filter(Boolean); const bad = b.map(qtBad).find(Boolean), lg = b.find(x => x.length > QT_MAX); if (!t.rows.length) t.err = 'Il manque les bandes du titre.'; else if (bad) t.err = `Le lieu « ${bad} » est déjà affiché en haut : il ne doit pas être dans le titre.`; else if (lg) t.err = `Bande de ${lg.length} caractères, ${QT_MAX} au plus.`; else if (b.some(x => x.length > QT_LIM)) t.note = `Une bande dépasse ${QT_LIM} caractères : les lettres seront un peu plus petites.`; }
+    else { const o = t.o = { acc:F.acc || '', tit:F.tit || [F.b1, F.b2, F.b3].filter(Boolean).join(' ') }; t.rows = [o.acc, o.tit].filter(Boolean); t.err = o.tit ? qtKo(o) : 'Il manque la ligne TITRE.'; if (!t.err && o.tit.length > QT_TAIM) t.note = `Au-delà de ${QT_TAIM} caractères, le titre peut être réduit.`; } }
+  if (R.S.length){ const q = qtProps; qtProps = []; qtProps.subs = R.S; const ko = qtSubsKo(); qtProps = q; P.sub = { rows:R.S, err:li ? 'L’habillage en place n’affiche pas de sous-titres. Pour les poser, passez en « Classique », puis recollez le bloc.' : ko }; }
+  if (R.B.length) P.car = { rows:R.B.map(q => `${TA_TYPES[q.ty].n} : ${[q.v[TA_TYPES[q.ty].F[0][0]], q.ty === 'chiffre' ? q.v.un : ''].filter(Boolean).join(' ')}`), err:'' };
+  return P;
+}
+const uniOn = k => !!(uniP && uniP[k] && !uniP[k].err && !uniOff[k]);
+function uniRender(){
+  const L = $('qtList'), ok = $('qtOk'), M = $('qtMsg'), raw = $('qtIn').value; qtProps = []; qtSel = -1; L.textContent = ''; $('qtSubs').hidden = true; const sh = $('qtShow'), row = $('qtPaste').closest('.actions'); if (sh) sh.hidden = true; row.hidden = false; $('qtIn').hidden = false; if (raw !== uniCk){ uniCk = raw; uniOff = {}; setTimeout(() => { $('qtIn').scrollTop = 0; }, 60); }
+  uniP = null; const R = uniRead(raw); ok.textContent = 'Tout poser'; if (R.err){ M.textContent = `Rien n’est changé. ${R.err}`; ok.disabled = true; return; } uniP = uniPlan(R); uniP.B = R.B;
+  [['tit', 'Titre'], ['sub', R.S.length > 1 ? `${R.S.length} sous-titres` : '1 sous-titre'], ['car', R.B.length > 1 ? `${R.B.length} cartons` : '1 carton']].forEach(([k, n]) => { const P = uniP[k]; if (!P) return; const d = document.createElement('div'); d.className = 'uniS'; const lb = document.createElement('label'); lb.className = 'check'; const c = document.createElement('input'); c.type = 'checkbox'; c.checked = uniOn(k); c.disabled = !!P.err; c.dataset.k = k; c.onchange = () => { uniOff[k] = !c.checked; uniBtn(); }; lb.append(c, ' ' + n); d.append(lb); P.rows.forEach(t => { const x = document.createElement('div'); x.className = 'uniR'; x.textContent = t; d.append(x); }); if (P.err || P.note){ const w = document.createElement('p'); w.className = 'uniW' + (P.err ? ' e' : ''); w.textContent = P.err || P.note; d.append(w); } L.append(d); });
+  M.textContent = uniP.tit || uniP.sub || uniP.car ? 'Bloc reconnu. Décochez ce que vous ne voulez pas poser.' : 'Ce bloc est vide.'; uniBtn();
+}
+function uniBtn(){ const n = ['tit', 'sub', 'car'].filter(uniOn).length, all = ['tit', 'sub', 'car'].filter(k => uniP && uniP[k]).length; $('qtOk').disabled = !n; $('qtOk').textContent = n && n < all ? 'Poser' : 'Tout poser'; }
+function uniApply(){
+  uniRender(); const P = uniP, p = pages[0]; if (!P || !p || $('qtOk').disabled) return; stopPlay(); const done = []; let note = '';
+  if (uniOn('tit')){ const t = P.tit; if (t.R){ t.R.ch.forEach(x => x.set(p)); delete p.li.auto; } else if (UPRO){ ['b1', 'b2', 'b3'].forEach((k, i) => { p[k] = t.b[i]; }); p.noTit = false; } else { p.text = t.o.tit; p.hl = ''; p.noTit = false; if (t.o.acc){ p.ovAcc = t.o.acc; p.ovAccOff = false; } } done.push('titre'); }
+  if (uniOn('sub')){ const S = P.sub.rows; if (UPRO){ p.narr = Object.assign(narrCfg(p), { on:true, items:S.map(t => ({ t, hl:'' })) }); narrPeek = -1; } else { p.narr = S.map(t => ({ text:t, hl:'', at:null })); narrPv = -1; } done.push(`${S.length} sous-titre${S.length > 1 ? 's' : ''}`);
+    try { const D = UPRO ? storyLenD() : storyD(), fit = D ? narrTimes(p, D).filter(Boolean).length : S.length; if (fit < S.length) note = ` La durée de la vidéo ne laisse passer que ${fit} sous-titre${fit > 1 ? 's' : ''} sur ${S.length}.`; } catch(e){} }
+  const car = uniOn('car'); if (car){ iaPut(P.B); done.push(`${P.B.length} carton${P.B.length > 1 ? 's' : ''}`); }
+  if (sel !== 0) sel = 0; layersDirty = true; fillEditor(); counts(); try { UPRO ? narrUI() : narrUI(true); } catch(e){} redraw(); runChecks(); scheduleSave(); try { renderMinis(); } catch(e){}
+  qtClose(); $('qtIn').value = ''; uniP = null; uniCk = ''; const s0 = done.join(', ').replace(/, ([^,]*)$/, ' et $1'); toast(s0[0].toUpperCase() + s0.slice(1) + ' : c’est posé.' + note + (car ? ' Il reste à placer les cartons.' : ''));
+  if (car) setTimeout(() => safe(() => { const T = document.getElementById('shP-texte'), b = document.querySelector('#shTools [data-tool="texte"]'); if (b && (!T || T.offsetParent === null)) b.click(); setTimeout(() => safe(() => { EL.b.hidden = false; EL.h.setAttribute('aria-expanded', 'true'); ui(); redraw(); EL.h.scrollIntoView({ block:'start' }); }), 500); }), 150);
+}
+{ const r1 = qtRender, o1 = qtOpen, k1 = $('qtOk').onclick, nt = $('qtBox').querySelector('.qtHead + .note'), T0 = [$('qtH').textContent, nt.textContent, $('qtIn').placeholder];
+  const css = document.createElement('style'); css.textContent = '.uniS{padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--field);display:grid;gap:5px}.uniS .check{font-weight:700;font-size:16px;min-height:32px}.uniR{padding-left:32px;font-size:15px;line-height:1.35}.uniW{margin:2px 0 0;padding-left:32px;font-size:14px;line-height:1.35;color:#7A4A00}.uniW.e{color:#A32A12;font-weight:700}#qtBox .qtCard{max-height:calc(100dvh - 40px);overflow-y:auto}'; document.head.append(css);
+  qtRender = function(){ if (story() && isUni($('qtIn').value)){ uniRender(); return; } uniP = null; $('qtOk').textContent = 'Valider'; const q = r1.apply(this, arguments); if (!story() && isUni($('qtIn').value)){ $('qtMsg').textContent = 'Le bloc « Vidéo complète » sert en Story.'; $('qtOk').disabled = true; } return q; };
+  qtOpen = function(){ const S = story(); $('qtH').textContent = S ? 'Coller ma vidéo ⚡' : T0[0]; nt.textContent = S ? 'Collez le bloc « Vidéo complète » de votre assistant. Les réponses « Titre rapide » et « Story rapide » marchent aussi.' : T0[1]; $('qtIn').placeholder = S ? 'TYPE: VIDEO COMPLETE\nTITRE: …' : T0[2]; return o1.apply(this, arguments); }; window.qtOpen = qtOpen;
+  $('qtOk').onclick = function(){ if (story() && isUni($('qtIn').value)) return uniApply(); if (ULI() && !liAuto()){ toast('Avec cet habillage, collez un bloc « Vidéo complète », ou passez en « Classique ».'); return; } return k1.apply(this, arguments); }; }
+window.TA = { iaRead, uniRead, MODELS:TA_MODELS, TYPES:TA_TYPES, ANIM:TA_ANIM, COLS:TA_COLS, paint, layout, win, list, fill, IN, ui }; /* point d’entrée pour les prochains modèles */
 })();
 
 })();
