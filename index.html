@@ -1360,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.41</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.42</p>
     </div>
   </div>
 </div>
@@ -14198,8 +14198,16 @@ function text(x, c, C, G, M, k, dx){
 }
 /* ---------- dessin : u < 0 : carton posé ---------- */
 const IN = c => TA_ANIM[modelOf(c).anim].st + layout(c).time;
+const TA_WIPE = { filets:1, lames:1, fenetre:1 };
 function paint(ctx, c, u, x){
   const M = modelOf(c), A = TA_ANIM[M.anim], im = A.plate ? plate(ctx) : null; ctx.save();
+  const wM = !TA_WIPE[M.anim] || u < 0 || u < x ? null : M; /* sortie : la barre blanche glisse vers la gauche et efface tout le carton */
+  if (wM){ const o = u - x, y0 = M.y0 || 0, h = H - y0, k = CL(o / (A.OUT - .05)), d = (M.edge(y0) + 40) * k * k * (3 - 2 * k), E = y => M.edge(y) - d, z = 1 - CL(o / .22), C = colOf(c), still = () => A.draw(ctx, c, C, layout(c), M, 99, -1, im);
+    try { ctx.globalCompositeOperation = 'source-over'; ctx.shadowColor = 'transparent'; ctx.lineCap = 'butt'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; if (o >= A.OUT) return;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(-20, y0); ctx.lineTo(E(y0), y0); ctx.lineTo(E(H), H); ctx.lineTo(-20, H); ctx.closePath(); ctx.clip(); ctx.globalAlpha = 1; still(); ctx.restore();
+      if (z > 0){ ctx.save(); ctx.beginPath(); ctx.moveTo(M.edge(y0) + 11, y0); ctx.lineTo(W + 20, y0); ctx.lineTo(W + 20, H); ctx.lineTo(M.edge(H) + 11, H); ctx.closePath(); ctx.clip(); ctx.globalAlpha = z; still(); ctx.restore(); }
+      ctx.globalAlpha = 1; ctx.save(); ctx.beginPath(); ctx.rect(-40, y0, W + 80, h); ctx.clip(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 13 + 9 * CL(o / .12); const v = M.edge(H) - M.edge(y0), t = 60 / h; ctx.beginPath(); ctx.moveTo(E(y0) - v * t, y0 - 60); ctx.lineTo(E(H) + v * t, H + 60); ctx.stroke(); ctx.restore();
+    } finally { ctx.restore(); } return; }
   try { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowColor = 'transparent'; ctx.lineCap = 'butt'; if (ctx.filter) ctx.filter = 'none'; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; A.draw(ctx, c, colOf(c), layout(c), M, u < 0 ? 99 : u, u < 0 || u < x ? -1 : u - x, im); } finally { ctx.restore(); }
 }
 /* ---------- moment dans le montage ---------- */
