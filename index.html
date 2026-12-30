@@ -1360,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.33</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.34</p>
     </div>
   </div>
 </div>
@@ -6966,7 +6966,7 @@ function filmDraw0(ctx, slides, t){
 function vbFilmSync(slides, t){ /* aperçu : la vidéo de la page affichée joue, les autres sont en pause */
   seqSync(slides, t); /* version 11.06 */ pdcSync(slides, t); /* version 11.19 */
   slides.forEach(sl => { if (!sl.vid2) return; const s = sl.p.sub, v = s.img, on = t >= sl.start && t < sl.start + sl.dur, want = (s.vStart || 0) + subLoopOf(s, t - sl.start).u; /* seconde vidéo d’un plan partagé, toujours muette ; version 10.86 : en boucle */
-    if (on && v.paused){ if (want < (v.duration || 1e9) - 0.08){ try { v.muted = true; v.currentTime = want; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){} } }
+    if (on && v.paused){ if (want < (v.duration || 1e9) - 0.08) subGo(v, want); }
     else if (on && !v.seeking && Math.abs(v.currentTime - want) > 0.5 && want < (v.duration || 1e9) - 0.08){ try { v.currentTime = want; } catch(e){} }
     else if (!on && !v.paused){ try { v.pause(); } catch(e){} } });
   slides.forEach(sl => {
@@ -6991,6 +6991,10 @@ function wavBlob(L, R, sr){
   const q = new Int16Array(b, 44, n * 2); for (let i = 0, j = 0; i < n; i++){ const x = Math.max(-1, Math.min(1, L[i])), y = Math.max(-1, Math.min(1, R[i])); q[j++] = x < 0 ? x * 32768 : x * 32767; q[j++] = y < 0 ? y * 32768 : y * 32767; }
   return new Blob([b], { type:'audio/wav' });
 }
+function muteUnlock(v){ if (!v || !v.paused) return; try { v._no = 0; v.muted = true; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); v.pause(); } catch(e){} }
+/* vidéo du bas : lecture ; si l’iPhone la refuse quand même, elle avance image par image au lieu de rester figée */
+function subGo(v, want){ const n = performance.now(); if (v._no && n < v._no){ if (!v.seeking && Math.abs(v.currentTime - want) > 0.08) try { v.currentTime = want; } catch(e){} return; }
+  try { v.muted = true; if (Math.abs(v.currentTime - want) > 0.03) v.currentTime = want; const pr = v.play(); if (pr && pr.then) pr.then(() => { v._no = 0; }, e => { if (!e || e.name !== 'AbortError') v._no = performance.now() + 1500; }); } catch(e){} }
 function montUnlock(){ /* appelé pendant le toucher, avant toute attente */
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
   try {
@@ -6999,6 +7003,7 @@ function montUnlock(){ /* appelé pendant le toucher, avant toute attente */
     montAud.muted = false; const pr = montAud.play(); if (pr && pr.catch) pr.catch(() => {});
   } catch(e){}
   pages.forEach(p => { const v = p && p.img; if (!isVid(v) || p.vSound === false || !v.paused) return; try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); v.pause(); } catch(e){} }); /* repli : chaque vidéo autorisée à jouer son son */
+  pages.forEach(p => { if (!p) return; const L = []; if (p.vSound === false && isVid(p.img)) L.push(p.img); if ((planSp(p) || isSplit(p)) && p.sub && isVid(p.sub.img)) L.push(p.sub.img); (p.pdc || []).forEach(c => { if (c && isVid(c.img)) L.push(c.img); }); L.forEach(muteUnlock); }); /* version 11.34 : la vidéo du bas (muette) est autorisée au toucher, comme celle du haut ; sans cela, l’iPhone pouvait la refuser */
   pages.forEach(p => { if (seqOn(p)) clipsA(p).concat(clipsB(p)).forEach(c => { const v = c.img; if (!isVid(v) || v === p.img || !v.paused) return; try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); v.pause(); } catch(e){} }); }); /* version 11.06 */
   primeAudio();
 }
@@ -9141,7 +9146,7 @@ function subLen(sv){ const d = isFinite(sv.img.duration) ? sv.img.duration : 0; 
 function subTime(p, t){ const sv = subVid(p); if (!sv) return 0; const L = subLen(sv); return (sv.vStart || 0) + (((t % L) + L) % L); }
 function subSync(p, t, play){ /* la vidéo sans son repart du début si elle est plus courte */
   const sv = subVid(p); if (!sv) return; const v = sv.img, want = subTime(p, t);
-  if (play){ v.muted = true; if (v.paused) v.play().catch(() => {}); if (Math.abs(v.currentTime - want) > 0.3){ try { v.currentTime = want; } catch(e){} } }
+  if (play){ v.muted = true; if (v.paused) subGo(v, want); else if (Math.abs(v.currentTime - want) > 0.3){ try { v.currentTime = want; } catch(e){} } }
   else if (Math.abs(v.currentTime - want) > 0.02){ try { v.currentTime = want; } catch(e){} }
 }
 function subStop(p){ const sv = subVid(p); if (sv && !sv.img.paused) sv.img.pause(); }
@@ -9163,7 +9168,7 @@ function monitor(v, on){ const n = audioNodes.get(v); if (n && n.mon && actx){ t
 function clock(t){ t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = Math.floor(t - m * 60); return `${m}:${String(s).padStart(2, '0')}`; }
 function startPlay(){
   const p = curVid(); if (!p) return;
-  const v = p.img;
+  const v = p.img; { const sv = subVid(p); if (sv) muteUnlock(sv.img); }
   $('pvPlay').textContent = 'Chargement…'; $('vPlay').textContent = 'Chargement…'; /* version 9.46 : réponse immédiate pendant que le navigateur prépare la vidéo */
   if (v.currentTime < p.vStart || v.currentTime >= p.vStart + p.vDur - 0.05) v.currentTime = p.vStart;
   const go = () => { playing = true; pvHeld = false; if (cancelFrame) cancelFrame(); layersDirty = true; loop(); vidUI(); };
