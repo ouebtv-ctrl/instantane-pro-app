@@ -1565,7 +1565,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 340</p>
+      <p class="ver">Atelier Instantané · version 341</p>
     </div>
   </div>
 </div>
@@ -4197,6 +4197,7 @@ function seqSync(slides, t, held){
     }
     seqVids(S).forEach(v => {
       const w = want.get(v);
+      if (w && !w.snd && S.B.some(e => e.c === w.c) && lecOk(w.c)){ lecWant(w.c, w.t); return; }
       if (!w){ if (!v.paused) try { v.pause(); } catch(e){} return; }
       if (!w.play){ if (!v.paused) try { v.pause(); } catch(e){} if (!v.seeking && Math.abs(v.currentTime - w.t) > (held ? 0.03 : 0.1)) try { v.currentTime = w.t; } catch(e){} return; }
       if (v.paused){ try { v.currentTime = w.t; v.muted = !w.snd || w.c.vSound === false || !previewSound || !!slides.mixOn; try { v.volume = sl.gain == null ? 1 : sl.gain; } catch(_){} const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); } catch(e){} }
@@ -4741,7 +4742,7 @@ function primeVid(v){
 }
 
 function drawSplit(ctx, p){
-  const sb = p.sub || blankSub(), top = p.subTop ? sb : p, bot = p.subTop ? p : sb;
+  const sb = lecSub(p.sub) || blankSub(), top = p.subTop ? sb : p, bot = p.subTop ? p : sb;
   let LP = SUBLOOP; if (!LP && SPLIT_T >= 0 && p.split && story() && pages[0] && pages[0].sub && isVid(pages[0].sub.img)){ const key = pages[0].sub, L = subLen(key), c = Math.floor(SPLIT_T / L); LP = { key, c, u:SPLIT_T - c * L }; }
   SPLIT_D = p.media === 'video' ? (p.vDur || 0) : 0; SPLIT_KB = p.spKB !== false; SPLIT_TR = p.spTr || 'fondu';
   const trame = p.spJoin === 'trame', fondu = p.spJoin === 'fondu' || !p.spJoin; /* version 289 : fondu léger par défaut */
@@ -6831,9 +6832,29 @@ function filmDraw0(ctx, slides, t){
   if (sa > 0){ ctx.globalAlpha = sa; ctx.drawImage(L.syn, 0, 0); }
   ctx.globalAlpha = 1;
 }
-function vbFilmSync(slides, t){
+/* version 341 : vidéo muette du bas : pendant la lecture, ses images sont lues directement dans le fichier (comme à l’export), sans le lecteur vidéo de l’iPhone, qui pouvait rester figé.
+   Le lecteur vidéo ordinaire ne sert plus que de secours, si le fichier ne peut pas être décodé. */
+const LEC = new Map(), LECBAD = new WeakSet();
+function lecOk(c){ return !!(c && c.blob && isVid(c.img) && window.VideoDecoder && window.EncodedVideoChunk && window.MP4Box && !LECBAD.has(c.blob)); }
+function lecFail(c, x, e){ if (x.dead) return; LECBAD.add(c.blob); lecDrop(c); try { logErr('vidéo du bas, lecture directe : ' + errText(e), true); toast('Vidéo du bas : lecture de secours (' + errText(e).slice(0, 80) + ').'); } catch(_){} }
+function lecWant(c, s){
+  let x = LEC.get(c); if (!x){ x = { rd:null, f:null, busy:false, dead:false, want:0, got:-1, use:0 }; LEC.set(c, x); }
+  x.want = Math.max(0, s); x.use = performance.now(); if (!c.img.paused){ try { c.img.pause(); } catch(e){} }
+  if (x.busy){ if (performance.now() - x.t0 > (x.f ? 5000 : 9000)) lecFail(c, x, { code:'pas de réponse', detail:'décodage trop long' }); return; } if (x.want === x.got) return; x.busy = true; x.t0 = performance.now();
+  (async () => { try {
+    if (!x.rd){ const rd = await frameReader(c.blob, f => { if (!x.dead && !x.f){ x.f = f; if (filmRun) XFRAME.set(c, f); } }); if (x.dead){ rd.close(); return; } x.rd = rd; }
+    const w = x.want, f = await x.rd.at(Math.round(w * 1e6)); if (x.dead) return; x.got = w;
+    if (f){ x.f = f; if (filmRun) XFRAME.set(c, f); x.n = (x.n || 0) + 1; if (filmHeld) filmScrubU = Math.max(filmScrubU, performance.now() + 200); }
+  } catch(e){ lecFail(c, x, e); } finally { x.busy = false; } })();
+}
+function lecDrop(c){ const x = LEC.get(c); if (!x) return; x.dead = true; LEC.delete(c); XFRAME.delete(c); try { if (x.rd) x.rd.close(); } catch(e){} }
+function lecSweep(){ const n = performance.now(); LEC.forEach((x, c) => { if (n - x.use > 1500) lecDrop(c); }); } /* un plan terminé libère sa mémoire */
+function lecEnd(){ [...LEC.keys()].forEach(lecDrop); }
+function lecSub(sb){ const x = sb && LEC.get(sb); return x && x.f ? Object.assign({}, sb, { img:x.f, extra:[] }) : sb; }
+function vbFilmSync(slides, t){ lecSweep();
   seqSync(slides, t); /* version 288 */ pdcSync(slides, t); /* version 306 () */
   slides.forEach(sl => { if (!sl.vid2) return; const s = sl.p.sub, v = s.img, on = t >= sl.start && t < sl.start + sl.dur, want = (s.vStart || 0) + subLoopOf(s, t - sl.start).u; /* seconde vidéo d’un plan partagé, toujours muette ; version 269 : en boucle */
+    if (lecOk(s)){ if (t >= sl.start - 2.5 && t < sl.start + sl.dur) lecWant(s, on ? want : (s.vStart || 0)); else if (!v.paused){ try { v.pause(); } catch(e){} } return; }
     if (on && v.paused){ if (want < (v.duration || 1e9) - 0.08) subGo(v, want); }
     else if (on && want < (v.duration || 1e9) - 0.08){ const c = subLoopOf(s, t - sl.start).c; if (v._cy !== c && c > 0 && !v.seeking){ try { v.currentTime = want; v._skT = performance.now(); } catch(e){} } else subKeep(v, want); v._cy = c; }
     else if (!on && !v.paused){ try { v.pause(); } catch(e){} }
@@ -6841,7 +6862,7 @@ function vbFilmSync(slides, t){
   slides.forEach(sl => {
     if (!sl.vid) return; const v = sl.p.img, on = t >= sl.start && t < sl.start + sl.dur;
     if (on && v.paused){ try { v.currentTime = (sl.p.vStart || 0) + Math.max(0, t - sl.start); v.muted = sl.p.vSound === false || (slides.mont && (!previewSound || !!slides.mixOn)); try { v.volume = sl.gain == null ? 1 : sl.gain; } catch(_){} const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); } catch(e){} }
-    else if (on && slides.mont && !v.seeking && Math.abs(v.currentTime - ((sl.p.vStart || 0) + (t - sl.start))) > 0.5){ try { v.currentTime = (sl.p.vStart || 0) + Math.max(0, t - sl.start); } catch(e){} } /* montage : image recalée si elle prend du retard */
+    else if (on && slides.mont && !v.seeking && performance.now() - (v._skT || 0) > 2500 && Math.abs(v.currentTime - ((sl.p.vStart || 0) + (t - sl.start))) > 0.5){ try { v._skT = performance.now(); v.currentTime = (sl.p.vStart || 0) + Math.max(0, t - sl.start); } catch(e){} } /* montage : image recalée si elle prend du retard */
     else if (!on && !v.paused){ try { v.pause(); } catch(e){} }
   });
 }
@@ -6959,7 +6980,7 @@ function planBtnUI(){
   b.textContent = on ? (filmPlanDone ? `▶ Relire le plan ${k + 1}` : filmHeld ? '▶ Reprendre' : '❚❚ Pause') : `▶ Lire le plan ${k + 1}`; b.classList.toggle('primary', on && !filmHeld && !filmPlanDone);
   if (c){ const r = $('mCutRow'), v = $('mVidBox'); c.disabled = !(r && !r.hidden && v && !v.hidden); }
 }
-function filmStop(){ if (!filmRun) return; filmPlanK = -1; filmPlanDone = false; vbFilmPause(filmSlidesLive); montMixStop(filmSlidesLive); filmSlidesLive = null; filmRun = 0; filmHeld = false; $('filmPlay').textContent = '▶ Voir le film'; redraw(); montPvUI(); planBtnUI(); }
+function filmStop(){ if (!filmRun) return; lecEnd(); filmPlanK = -1; filmPlanDone = false; vbFilmPause(filmSlidesLive); montMixStop(filmSlidesLive); filmSlidesLive = null; filmRun = 0; filmHeld = false; $('filmPlay').textContent = '▶ Voir le film'; redraw(); montPvUI(); planBtnUI(); }
 /* version 84 : film, film photo et montage mis en pause, frise du temps au doigt, reprise au même endroit */
 function pvFilm(){ return montPv() || (story() && !curVid() && !filmVideoPage() && !isSplit(pages[0]) && (filmCount() >= 2 || soloOn())); }
 function filmHold(){ const sl = filmSlidesLive; if (!filmRun || filmHeld || !sl) return; filmHeld = true; if (sl.mixAud){ try { sl.mixAud.pause(); } catch(e){} } vbFilmPause(sl); filmScrubU = performance.now() + 300; montPvUI(); }
@@ -6978,6 +6999,7 @@ function filmSeek(t){
   sl.forEach(x => { if (!x.vid) return; const v = x.p.img, on = t >= x.start - 0.01 && t < x.start + x.dur; if (!v.paused){ try { v.pause(); } catch(e){} }
     if (on){ const want = (x.p.vStart || 0) + Math.max(0, t - x.start); if (!v.seeking && Math.abs(v.currentTime - want) > 0.03){ try { v.currentTime = want; } catch(e){} } } });
   sl.forEach(x => { if (!x.vid2) return; const s = x.p.sub, v = s.img, on = t >= x.start - 0.01 && t < x.start + x.dur; if (!v.paused){ try { v.pause(); } catch(e){} }
+    if (on && lecOk(s)){ lecWant(s, (s.vStart || 0) + subLoopOf(s, t - x.start).u); return; }
     if (on){ const want = Math.min((v.duration || 1e9) - 0.05, (s.vStart || 0) + subLoopOf(s, t - x.start).u); if (!v.seeking && Math.abs(v.currentTime - want) > 0.03){ try { v.currentTime = want; } catch(e){} } } });
   seqSync(sl, t, true); /* version 288 */ pdcSync(sl, t, true); /* version 306 () */
   filmScrubU = performance.now() + 900; $('pvTime').textContent = `${clock(t)} / ${clock(sl.total)}`;
@@ -7024,7 +7046,7 @@ $('filmPlay').onclick = async (ev, at0, held0) => { at0 = Math.max(0, +at0 || 0)
   try { stage.scrollIntoView({ block:'center', behavior:'smooth' }); } catch(e){}
   const step = () => {
     if (filmRun !== id || !(multi() || story())){ if (filmRun === id) filmStop(); return; }
-    if (filmHeld){ if (performance.now() < filmScrubU) filmDraw(sctx, slides, FILMT); if (!tlRaf) tlUI(); requestAnimationFrame(step); return; } /* version 84 : en pause, l’image suit la frise */
+    if (filmHeld){ if (performance.now() < filmScrubU) filmDraw(sctx, slides, FILMT); LEC.forEach((x, c) => { x.use = performance.now(); if (!x.busy && x.want !== x.got) lecWant(c, x.want); }); if (!tlRaf) tlUI(); requestAnimationFrame(step); return; } /* version 84 : en pause, l’image suit la frise */
     const t = slides.mixOn && slides.mixAud && !slides.mixAud.paused && slides.mixAud.currentTime > 0 ? slides.mixAud.currentTime : (performance.now() - filmT0) / 1000; FILMT = t; /* montage : le son donne le tempo */ if (!tlRaf) tlUI();
     if (filmPlanK >= 0 && !filmPlanDone && t >= filmPlanEnd){ filmHold(); FILMT = filmPlanEnd - 0.02; filmPlanDone = true; filmDraw(sctx, slides, FILMT); planBtnUI(); requestAnimationFrame(step); return; } /* version 223 : arrêt sur la dernière image du plan */
     if (t >= len){ vbFilmPause(slides); filmStop(); return; }
@@ -9253,6 +9275,7 @@ function subLen(sv){ const d = isFinite(sv.img.duration) ? sv.img.duration : 0; 
 function subTime(p, t){ const sv = subVid(p); if (!sv) return 0; const L = subLen(sv); return (sv.vStart || 0) + (((t % L) + L) % L); }
 function subSync(p, t, play){ /* la vidéo sans son repart du début si elle est plus courte */
   const sv = subVid(p); if (!sv) return; const v = sv.img, want = subTime(p, t);
+  if (play && playing && !recording && lecOk(sv)){ lecSweep(); lecWant(sv, want); return; }
   if (play){ v.muted = true; if (v.paused) subGo(v, want); else if (Math.abs(v.currentTime - want) > 0.3){ try { v.currentTime = want; } catch(e){} } }
   else if (Math.abs(v.currentTime - want) > 0.02){ try { v.currentTime = want; } catch(e){} }
 }
@@ -9286,7 +9309,7 @@ function startPlay(){
   });
 }
 function stopPlay(){
-  const was = playing; playing = false; cancelAnimationFrame(rafId); if (cancelFrame){ cancelFrame(); cancelFrame = null; }
+  const was = playing; playing = false; if (was) lecEnd(); cancelAnimationFrame(rafId); if (cancelFrame){ cancelFrame(); cancelFrame = null; }
   if (typeof pages !== 'undefined') pages.forEach(p => { if (p && isVid(p.img)){ if (!p.img.paused) p.img.pause(); p.img.muted = true; monitor(p.img, false); } if (p && p.sub && isVid(p.sub.img) && !p.sub.img.paused) p.sub.img.pause(); if (p) (p.spA || []).concat(p.spB || [], p.pdc || []).forEach(c => { if (isVid(c.img) && !c.img.paused) c.img.pause(); }); });
   if (was){ vidUI(); drawThumb(sel); }
 }
@@ -9751,16 +9774,18 @@ async function addAudio(muxer, d, fromUs, toUs, fade){
   }
 }
 /* écran partagé : lecteur image par image d’un fichier (décodage direct), avance seul et repart d’une image clé si on recule */
-async function frameReader(blob){
+async function frameReader(blob, light){
   const d = await demuxFile(blob), cfg = await decoderConfig(d);
   if (!cfg) throw { code:'wc_unsupported', detail:'décodage ' + d.codec + ' non pris en charge' };
   const tsOf = s => Math.round(s.cts * 1e6 / s.timescale), N = d.samples.length;
-  let dec = null, q = [], k = 0, flushed = false, failure = null, last = -Infinity, up = null, wake = null;
+  let dec = null, q = [], k = 0, flushed = false, failure = null, last = -Infinity, up = null, wake = null, hold = null, pt = 0;
+  const drop = () => { if (hold){ try { hold.close(); } catch(e){} hold = null; } }, show = () => { if (hold){ paint(hold); drop(); if (typeof light === 'function') light(up); } return up; }; /* aperçu : on ne peint que les images utiles */
   const ping = () => { if (wake){ const w = wake; wake = null; w(); } };
   const paint = fr => { if (!up) up = upright(d.rot, fr.displayWidth, fr.displayHeight); drawUpright(up, fr, d.rot); };
+  const nextKey = us => { if (k >= N || us - tsOf(d.samples[Math.max(0, k - 1)]) < 700000) return false; for (let j = k + 1; j < N && tsOf(d.samples[j]) <= us; j++) if (d.samples[j].is_sync) return true; return false; }; /* gros retard : on repart de l’image clé la plus proche */
   const reset = us => {
     try { if (dec) dec.close(); } catch(e){}
-    q.forEach(fr => fr.close()); q = []; flushed = false;
+    drop(); q.forEach(fr => fr.close()); q = []; flushed = false;
     dec = new VideoDecoder({ output:fr => { q.push(fr); ping(); }, error:e => { failure = failure || e; ping(); } });
     try { dec.addEventListener('dequeue', ping); } catch(e){}
     dec.configure(cfg);
@@ -9769,24 +9794,24 @@ async function frameReader(blob){
   return {
     d,
     async at(us){
-      if (!dec || us < last - 1000) reset(us);
+      if (!dec || us < last - 1000 || (light && nextKey(us))) reset(us);
       last = us;
       for (let guard = 0; guard < 100000; guard++){
         if (failure) throw { code:'wc_failed', detail:failure };
         if (q.length > 1) q.sort((a, b) => a.timestamp - b.timestamp);
-        while (q.length && q[0].timestamp <= us + 1000){ const fr = q.shift(); paint(fr); fr.close(); }
-        if (q.length) return up;
+        while (q.length && q[0].timestamp <= us + 1000){ const fr = q.shift(); if (light){ drop(); hold = fr; const n = performance.now(); if (n - pt > 60){ pt = n; show(); } } else { paint(fr); fr.close(); } }
+        if (q.length) return show();
         if (k < N){
-          while (k < N && dec.decodeQueueSize < 4){ const s = d.samples[k++]; dec.decode(new EncodedVideoChunk({ type:s.is_sync ? 'key' : 'delta', timestamp:tsOf(s), duration:Math.round(s.duration * 1e6 / s.timescale), data:new Uint8Array(d.buf, s.offset, s.size) })); }
+          while (k < N && dec.decodeQueueSize < (light ? 8 : 4) && q.length < 12){ const s = d.samples[k++]; dec.decode(new EncodedVideoChunk({ type:s.is_sync ? 'key' : 'delta', timestamp:tsOf(s), duration:Math.round(s.duration * 1e6 / s.timescale), data:new Uint8Array(d.buf, s.offset, s.size) })); }
           await new Promise(r => { wake = r; setTimeout(ping, 20); });
           continue;
         }
         if (!flushed){ flushed = true; try { await dec.flush(); } catch(e){} continue; }
-        return up;
+        return show();
       }
       return up;
     },
-    close(){ try { if (dec) dec.close(); } catch(e){} q.forEach(fr => fr.close()); q = []; }
+    close(){ drop(); try { if (dec) dec.close(); } catch(e){} q.forEach(fr => fr.close()); q = []; }
   };
 }
 async function exportSplit(i, onProgress, signal){
