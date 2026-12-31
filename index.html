@@ -1360,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.42</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.43</p>
     </div>
   </div>
 </div>
@@ -9652,12 +9652,12 @@ async function exportOffline(i, onProgress, signal){
   enc.configure(ecfg);
   const startUs = p.vStart * 1e6, endUs = (p.vStart + p.vDur) * 1e6;
   const S = wantAudio ? audioStartAt(d.aud, startUs) : startUs;
-  let firstTs = null, n = 0; const cf = { last:-1 };
+  let firstTs = null, n = 0; const cf = { last:-1 }, tb = tsBase(d.samples);
   const keyEvery = Math.max(1, Math.round(fps * EXPORT_KEY_MS / 1000));
   const dec = new VideoDecoder({
     output:fr => {
       try {
-        const ts = fr.timestamp;
+        const ts = fr.timestamp - tb;
         if (ts < S - 2000 || ts >= endUs || failure){ fr.close(); return; }
         if (!up) up = upright(d.rot, fr.displayWidth, fr.displayHeight);
         drawUpright(up, fr, d.rot); fr.close();
@@ -9681,7 +9681,7 @@ async function exportOffline(i, onProgress, signal){
     if (signal && signal.aborted) break;
     if (failure) break;
     while (dec.decodeQueueSize > 6 || enc.encodeQueueSize > 6) await sleep0();
-    dec.decode(new EncodedVideoChunk({ type:s.is_sync ? 'key' : 'delta', timestamp:Math.round(tsOf(s)), duration:Math.round(s.duration * 1e6 / s.timescale), data:new Uint8Array(d.buf, s.offset, s.size) }));
+    dec.decode(new EncodedVideoChunk({ type:s.is_sync ? 'key' : 'delta', timestamp:Math.round(tsOf(s)) + tb, duration:Math.round(s.duration * 1e6 / s.timescale), data:new Uint8Array(d.buf, s.offset, s.size) }));
   }
   try { await dec.flush(); } catch(e){ failure = failure || e; }
   try { await enc.flush(); } catch(e){ failure = failure || e; }
@@ -9780,10 +9780,14 @@ async function addAudio(muxer, d, fromUs, toUs, fade){
   }
 }
 /* écran partagé : lecteur image par image d’un fichier (décodage direct), avance seul et repart d’une image clé si on recule */
+/* version 11.43 : une vidéo raccourcie dans Photos garde des images cachées avant son début (heures négatives). Safari se perd en les traversant : l’image restait figée.
+   Toutes les heures données au décodeur sont donc décalées pour partir de zéro. */
+function tsBase(L){ let m = 0; for (const s of L){ const t = s.cts * 1e6 / s.timescale; if (t < m) m = t; } return Math.ceil(-m); }
 async function frameReader(blob, light){
   const d = await demuxFile(blob), cfg = await decoderConfig(d);
   if (!cfg) throw { code:'wc_unsupported', detail:'décodage ' + d.codec + ' non pris en charge' };
   const tsOf = s => Math.round(s.cts * 1e6 / s.timescale), N = d.samples.length;
+  const tb = tsBase(d.samples); /* version 11.43 : heures décalées pour le décodeur, jamais négatives */
   let dec = null, q = [], k = 0, flushed = false, failure = null, last = -Infinity, up = null, wake = null, hold = null, pt = 0;
   const drop = () => { if (hold){ try { hold.close(); } catch(e){} hold = null; } }, show = () => { if (hold){ paint(hold); drop(); if (typeof light === 'function') light(up); } return up; }; /* aperçu : on ne peint que les images utiles */
   const ping = () => { if (wake){ const w = wake; wake = null; w(); } };
@@ -9805,10 +9809,10 @@ async function frameReader(blob, light){
       for (let guard = 0; guard < 100000; guard++){
         if (failure) throw { code:'wc_failed', detail:failure };
         if (q.length > 1) q.sort((a, b) => a.timestamp - b.timestamp);
-        while (q.length && q[0].timestamp <= us + 1000){ const fr = q.shift(); if (light){ drop(); hold = fr; const n = performance.now(); if (n - pt > 60){ pt = n; show(); } } else { paint(fr); fr.close(); } }
+        while (q.length && q[0].timestamp - tb <= us + 1000){ const fr = q.shift(); if (light){ drop(); hold = fr; const n = performance.now(); if (n - pt > 60){ pt = n; show(); } } else { paint(fr); fr.close(); } }
         if (q.length) return show();
         if (k < N){
-          while (k < N && dec.decodeQueueSize < (light ? 8 : 4) && q.length < 12){ const s = d.samples[k++]; dec.decode(new EncodedVideoChunk({ type:s.is_sync ? 'key' : 'delta', timestamp:tsOf(s), duration:Math.round(s.duration * 1e6 / s.timescale), data:new Uint8Array(d.buf, s.offset, s.size) })); }
+          while (k < N && dec.decodeQueueSize < (light ? 8 : 4) && q.length < 12){ const s = d.samples[k++]; dec.decode(new EncodedVideoChunk({ type:s.is_sync ? 'key' : 'delta', timestamp:tsOf(s) + tb, duration:Math.round(s.duration * 1e6 / s.timescale), data:new Uint8Array(d.buf, s.offset, s.size) })); }
           await new Promise(r => { wake = r; setTimeout(ping, 20); });
           continue;
         }
