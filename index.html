@@ -1068,7 +1068,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           <div class="bvwrap"><canvas id="bvStage" width="1080" height="1440" aria-label="Image à flouter"></canvas></div>
           <p class="note" id="bvNote"></p>
           <div id="bvTime" hidden><div class="bvph"><span>Chemin du flou</span><span id="bvClock"></span></div><div id="bvBar" role="slider" aria-label="Tête de lecture de la vidéo" tabindex="0"><b id="bvHead"></b></div></div>
-          <div class="bvbar" id="bvActs"><button id="bvPlay" class="small" type="button">▶ Lire</button><button id="bvFollow" class="small primary" type="button">☝ Suivre au doigt</button><button id="bvSetB" class="small" type="button" aria-expanded="false">⚙ Réglages</button></div>
+          <div class="bvbar" id="bvActs"><button id="bvPlay" class="small" type="button">▶ Lire</button><button id="bvAutoB" class="small primary" type="button">Suivi auto</button><button id="bvFollow" class="small" type="button">☝ Au doigt</button><button id="bvSetB" class="small" type="button" aria-expanded="false" aria-label="Réglages du flou">⚙</button></div>
           <canvas id="bvLoupe" width="256" height="256" aria-hidden="true" hidden></canvas>
           <div id="bvSheet" hidden><div class="bvshTop"><strong>Réglages du flou</strong><button id="bvSheetX" class="small primary" type="button">Fermer</button></div>
           <label class="f"><span class="row">Taille du flou choisi <span class="count" id="cBvSize"></span></span><input id="bvSize" type="range" min="40" max="800" step="5"></label>
@@ -1566,7 +1566,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 352</p>
+      <p class="ver">Atelier Instantané · version 353</p>
     </div>
   </div>
 </div>
@@ -3522,7 +3522,7 @@ const W = 1080; let H = 1440;
 const FORMATS = { '3:4':[1080,1440], '4:5':[1080,1350], '9:16':[1080,1920] };
 const LIMIT = 0.40; /* carrousel : texte sur 40 % de la hauteur au maximum */
 /* écran partagé (story) : deux moitiés de 957 px, ligne de 6 px en couleur commune (centre à y 960) */
-const HALF = 953, LINE = 16; /* version 270 : liseré du milieu deux fois plus épais */ /* version 53 : ligne du milieu de 8 px (6 auparavant) */ let half = 'top';
+const HALF = 954, LINE = 12; /* version 353 : filet du milieu un peu plus fin (16 px depuis la version 270) */ /* version 53 : ligne du milieu de 8 px (6 auparavant) */ let half = 'top';
 /* version 167 : ligne de l’écran partagé réglable de 30 à 70 % de la hauteur (champ spR, 50 % par défaut) */
 function spROf(p){ const r = p ? +p.spR : 0; return r >= 0.3 && r <= 0.7 ? r : 0.5; }
 function hTop(p){ const r = spROf(p || spP() || pages[0]); return r === 0.5 ? HALF : Math.round(r * HALF) * 2; }
@@ -4137,7 +4137,7 @@ function drawHalfLoop(ctx, q, hh, LP){
   if (k._lc !== undefined && LP.c > k._lc){ const g = k._lsn.getContext('2d'); g.clearRect(0, 0, W, hh); g.drawImage(k._lcv, 0, 0); k._lok = true; }
   k._lc = LP.c;
   const wait = isVid(q.img) && q.img.readyState < 2 && k._lc0; /* vidéo en train de repartir : on garde la dernière image, jamais d’image vide */
-  if (!wait){ const g = k._lcv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, hh); drawHalfMedia(g, q); k._lc0 = true; }
+  if (!wait){ const g = k._lcv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, hh); const bct = BLUR_CT; BLUR_CT = Math.max(0, LP.u); try { drawHalfMedia(g, q); } finally { BLUR_CT = bct; } k._lc0 = true; }
   ctx.drawImage(k._lcv, 0, 0);
   if (LP.c > 0 && LP.u < LOOP_FADE && k._lok){ ctx.save(); ctx.globalAlpha *= 1 - LP.u / LOOP_FADE; ctx.drawImage(k._lsn, 0, 0); ctx.restore(); }
 }
@@ -4208,8 +4208,10 @@ function seqZone(ctx, P, r, hh){
   if (live && P.spFd === 'fondu' && lj > 0 && z.ok && z.key && z.key !== c && z.pc !== c){ const g = z.pv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, hh); g.drawImage(z.cv, 0, 0); z.pc = c; } /* version 290 : fondu court entre deux plans d’une même zone */
   if (ready || !z.ok || (!live && z.key !== c)){
     const g = z.cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, hh);
+    const bct = BLUR_CT; if (live) BLUR_CT = Math.max(0, lu); try { /* version 353 : l’heure du flou suivi est celle de la vidéo affichée dans la zone, pas celle du plan */
     const kI = live && !isVid(c.img) ? kbAmt() : 0, kM = kI ? kbMvZ(c, r, lj) : 'none';
     if (kI && kM !== 'none') drawKB(g, kbProxy(c), ld ? lu / ld : 0, kM, kI * kbDurK(ld)); else drawHalfMedia(g, clipSrc(c)); /* version 290 : effet Ken Burns sur chaque photo du haut et du bas, réglages du film */
+    } finally { BLUR_CT = bct; }
     z.ok = ready; z.key = c;
   }
   ctx.drawImage(z.cv, 0, 0);
@@ -5059,6 +5061,7 @@ function narrSz(){ const v = +settings.narrSz2; return v ? Math.max(0.8, Math.mi
 function ovNarrOn(){ return story() && ovOn(); }
 /* sous-titres agrandis : deux lignes au plus, environ 25 signes par ligne. Un texte un peu long est d’abord resserré, puis réduit ;
    au-delà, il passe en deux écrans successifs de deux lignes, dans le même temps d’affichage */
+const ST2_IN = 28; /* version 353 : les sous-titres restent à 28 px à l’intérieur de la zone de sécurité, loin des boutons de TikTok et du bord gauche */
 const ST2_MINW = 3.2, ST2_F = 0.15; /* fenêtre la plus courte pour deux écrans ; fondu entre les deux */
 function st2Fit(ctx, txt, o){
   const W0 = String(txt || '').trim().split(/\s+/), weak = /^(le|la|les|l’|un|une|des|du|de|d’|à|au|aux|en|et|ou|que|qui|sur|dans|par|pour|plus|moins|près|ne|se)$/i;
@@ -5071,7 +5074,7 @@ function st2Fit(ctx, txt, o){
 function st2Cut(t){ const w = String(t).trim().split(/\s+/); let b = null; for (let i = 1; i < w.length; i++){ const a = w.slice(0, i).join(' '), z = w.slice(i).join(' '), c = Math.abs(a.length - z.length) - (/[,;:.]$/.test(a) ? 14 : 0) + (/^(le|la|les|l’|un|une|des|du|de|d’|à|au|aux|en|et|ou|que|qui|sur|dans|par|pour|plus|\d[\d,.]*)$/i.test(w[i - 1]) ? 8 : 0); if (!b || c < b.c) b = { c, L:[a, z] }; } return b ? b.L : [String(t)]; }
 const ST2_C = new Map();
 function st2Lay(txt, k){ const S = Math.round(ST2_S * k / 2) * 2; mx.save(); try { mx.font = st2Font(100); const key = [txt, S, zoneX().w, Math.round(mx.measureText('Hamburgé').width)].join('|'); let L = ST2_C.get(key);
-    if (!L){ L = st2Fit(mx, txt, { font:st2Font, size:S, min:36, cx0:ST2_CX[0], cx1:ST2_CX[1], maxw:s => zoneX().w - 2 * Math.round(s * ST2_PAD) }); L.S = S; if (ST2_C.size > 300) ST2_C.clear(); ST2_C.set(key, L); } return L; } finally { mx.restore(); } }
+    if (!L){ L = st2Fit(mx, txt, { font:st2Font, size:S, min:36, cx0:ST2_CX[0], cx1:ST2_CX[1], maxw:s => zoneX().w - 2 * ST2_IN - 2 * Math.round(s * ST2_PAD) }); L.S = S; if (ST2_C.size > 300) ST2_C.clear(); ST2_C.set(key, L); } return L; } finally { mx.restore(); } }
 function st2Parts(txt, k){ const t = String(txt || '').trim(); if (!t) return [t]; const L = st2Lay(t, k); return L.size < L.S * 0.88 ? st2Cut(t) : [t]; }
 /* lignes avec leurs mots en couleur : le repérage se fait sur la phrase entière, même quand elle change de ligne ou d’écran */
 function st2Rich(txt, hl, lines, from){ const R = layoutRich(mx, String(txt || ''), hl, 1e9)[0]; let i = from || 0; return lines.map(s => { const m = R ? R.mask.slice(i, i + s.length) : []; i += s.length + 1; return { str:s, mask:m }; }); }
@@ -5101,11 +5104,11 @@ function st2Cues(t, a, b, k){ t = String(t || '').trim().replace(/\s+/g, ' '); i
 function st2Lay3(t, k){ const L2 = st2Lay(t, k), w = String(t).trim().split(/\s+/); if (w.length < 3) return L2; const key = '3|' + [t, L2.S, zoneX().w, L2.size, L2.cx].join('|'); let R = ST2_C.get(key); if (R) return R;
   const S = L2.S, bad = x => /^(le|la|les|un|une|des|du|de|à|au|aux|en|et|ou|que|qui|sur|dans|par|pour|plus|\d[\d,.]*)$/i.test(x) ? 1.08 : 1; mx.save(); try { mx.font = st2Font(100); const wd = (i, j) => mx.measureText(w.slice(i, j).join(' ')).width / 100, n = w.length; let best = null;
     for (let i = 1; i < n - 1; i++) for (let j = i + 1; j < n; j++){ const m = Math.max(wd(0, i), wd(i, j), wd(j, n)), c = m * bad(w[i - 1]) * bad(w[j - 1]); if (!best || c < best.c) best = { c, m, L:[[0, i], [i, j], [j, n]].map(p => w.slice(p[0], p[1]).join(' ')) }; }
-    for (let s = S; !R; s -= 2){ const mw = zoneX().w - 2 * Math.round(s * ST2_PAD); for (let cx = ST2_CX[0]; cx >= ST2_CX[1] - 1e-6; cx -= 0.02) if (best.m * s * cx <= mw){ R = { size:s, cx, lines:best.L, S }; break; } if (s <= 14 && !R) R = { size:s, cx:ST2_CX[1], lines:best.L, S }; } } finally { mx.restore(); }
+    for (let s = S; !R; s -= 2){ const mw = zoneX().w - 2 * ST2_IN - 2 * Math.round(s * ST2_PAD); for (let cx = ST2_CX[0]; cx >= ST2_CX[1] - 1e-6; cx -= 0.02) if (best.m * s * cx <= mw){ R = { size:s, cx, lines:best.L, S }; break; } if (s <= 14 && !R) R = { size:s, cx:ST2_CX[1], lines:best.L, S }; } } finally { mx.restore(); }
   ST2_C.set(key, R); return R; }
 function st2LayX(t, k){ const L = st2Lay(t, k); if (L.size >= L.S * 0.88) return L; const M = st2Lay3(t, k); return M.size > L.size ? M : L; }
 function st2At2(L, src, k){ const c = L.find(x => src >= x.a && src < x.b); return c ? st2Cues(c.t, c.a, c.b, k).find(x => src >= x.a && src < x.b) || null : null; }
-const ST2_VBH = 1.16, ST2_S = 78, ST2_CX = [1, 0.94], ST2_PAD = 0.24;
+const ST2_VBH = 1.16, ST2_S = 72, ST2_CX = [1, 0.94], ST2_PAD = 0.24;
 function st2Font(s){ return `700 ${s}px "Roboto Condensed","Arial Narrow",Arial,sans-serif`; }
 /* deuxième écran (ou texte entier si la fenêtre est trop courte) : dessiné à la demande, trois images gardées au plus */
 let ST2_V = [];
@@ -8527,14 +8530,14 @@ function bvLoupeDraw(){
 function bvSheet(on){ const S = $('bvSheet'); S.hidden = !on; $('bvSetB').setAttribute('aria-expanded', on); $('bvSetB').classList.toggle('on', on); }
 function bvPlayStop(){ const R = bv.play; if (!R) return; bv.play = null; cancelAnimationFrame(R.raf); const p = bvP(); if (p && p.img && isVid(p.img)){ try { p.img.pause(); } catch(e){} } bvRefresh(); }
 function bvUI(){
-  { const big = !!(bv.arm || bv.rec); $('blurView').classList.toggle('bvbig', big); /* version 139 : image en grand pendant le suivi */
-    if (big){ $('bvGoX').hidden = !!bv.rec; const t = bv.rec ? 'Gardez le doigt sur le visage. Levez-le pour arrêter.' : 'Posez le doigt sur le visage : la vidéo démarre au ralenti.'; if ($('bvGoTxt').textContent !== t) $('bvGoTxt').textContent = t; } }
+  { const big = !!(bv.arm || bv.rec || bv.auto); $('blurView').classList.toggle('bvbig', big); /* version 139 : image en grand pendant le suivi */
+    if (big){ $('bvGoX').hidden = !!bv.rec; const t = bv.auto ? `${bv.auto.tx} : ${Math.round(bv.auto.k * 100)} %` : bv.rec ? 'Gardez le doigt sur le visage. Levez-le pour arrêter.' : 'Posez le doigt sur le visage : la vidéo démarre au ralenti.'; if ($('bvGoTxt').textContent !== t) $('bvGoTxt').textContent = t; } }
   const p = bvP(), n = (p.blurs || []).length; if (bv.sel >= n) bv.sel = n - 1;
   const B = bvBoxes(p), cur = bv.sel >= 0 ? B[bv.sel] : null, sz = cur ? Math.round(cur.w) : blurSizeOf();
   $('bvSize').value = Math.max(40, Math.min(800, sz)); $('cBvSize').textContent = cur ? `flou ${bv.sel + 1} sur ${n} · ${sz} px` : `prochain flou · ${sz} px`;
   $('bvZoom').value = Math.round(bv.z * 100); $('cBvZoom').textContent = `${Math.round(bv.z * 100)} %`;
   $('bvUndo').disabled = !bv.undo.length; $('bvRedo').disabled = !bv.redo.length; $('bvDel').disabled = !cur;
-  $('bvNote').textContent = bv.rec || bv.arm ? 'Gardez le doigt sur le visage : la vidéo avance au ralenti et le flou suit. Levez le doigt pour arrêter.' : !n ? 'Touchez un visage pour poser un flou. Restez appuyé pour viser avec la loupe. Double appui : zoom.' : cur ? (cur.off ? 'Ce flou n’agit pas à ce moment de la vidéo. « Suivre au doigt » à partir d’ici pour le prolonger.' : 'Faites glisser ce flou pour le déplacer. Sa taille et sa forme : ⚙ Réglages.') : 'Touchez un flou pour le choisir, ou ailleurs pour en poser un autre.';
+  $('bvNote').textContent = bv.rec || bv.arm ? 'Gardez le doigt sur le visage : la vidéo avance au ralenti et le flou suit. Levez le doigt pour arrêter.' : !n ? 'Touchez un visage pour poser un flou. Restez appuyé pour viser avec la loupe. Double appui : zoom.' : cur ? (cur.off ? 'Ce flou n’agit pas à ce moment de la vidéo. Replacez-le, puis « Suivi auto » pour le prolonger.' : 'Faites glisser ce flou pour le déplacer. « Suivi auto » : il suit tout seul. Taille et forme : ⚙.') : 'Touchez un flou pour le choisir, ou ailleurs pour en poser un autre.';
 }
 function bvRefresh(){ bvUI(); bvKUI(); bvFUI(); bvTimeUI(); bvPaint(); }
 function openBlurView(){
@@ -8546,7 +8549,7 @@ function openBlurView(){
   bvBox.hidden = false; document.body.classList.add('big');
   bvRefresh();
 }
-function closeBlurView(){ if (!bv.open) return; bvPlayStop(); if (bv.tap){ clearTimeout(bv.tap.tm); bv.tap = null; } bv.lp = null; bvLoupeDraw(); bvFollowStop(); bv.arm = false; bv.open = false; $('blurView').hidden = true; document.body.classList.remove('big'); fillEditor(); redraw(); scheduleSave(); }
+function closeBlurView(){ if (!bv.open) return; if (bv.auto) bv.auto.stop = true; bvPlayStop(); if (bv.tap){ clearTimeout(bv.tap.tm); bv.tap = null; } bv.lp = null; bvLoupeDraw(); bvFollowStop(); bv.arm = false; bv.open = false; $('blurView').hidden = true; document.body.classList.remove('big'); fillEditor(); redraw(); scheduleSave(); }
 function bvPt(e){ const r = bvCv.getBoundingClientRect(); return { x:(e.clientX - r.left) * W / r.width, y:(e.clientY - r.top) * H / r.height }; } /* point de l’écran, sans la loupe */
 function bvVis(q){ return { x:q.x / bv.z + bv.x, y:q.y / bv.z + bv.y }; } /* point du visuel */
 function bvHit(v){ const B = bvBoxes(bvP()); for (let k = B.length - 1; k >= 0; k--){ const r = B[k]; if (r.o){ const dx = (v.x - r.x - r.w / 2) / (r.w / 2), dy = (v.y - r.y - r.h / 2) / (r.h / 2); if (dx * dx + dy * dy <= 1) return k; } else if (v.x >= r.x && v.x <= r.x + r.w && v.y >= r.y && v.y <= r.y + r.h) return k; } return -1; }
@@ -8554,6 +8557,7 @@ function bvPinchInfo(){ const [a, b] = [...bv.pts.values()]; return { d:Math.hyp
 function bvZoomAt(z, q){ const v = bvVis(q); bv.z = Math.max(1, Math.min(BV_ZMAX, z)); bv.x = v.x - q.x / bv.z; bv.y = v.y - q.y / bv.z; bvClampView(); }
 bvCv.addEventListener('pointerdown', e => {
   e.preventDefault(); bvCv.setPointerCapture(e.pointerId);
+  if (bv.auto) return;
   const q = bvPt(e); bv.pts.set(e.pointerId, q);
   if (bv.play) bvPlayStop();
   if (bv.rec){ bv.lp = { cx:e.clientX, cy:e.clientY }; return; }
@@ -8708,8 +8712,8 @@ function bvPathUI(){
   if (bar._k !== key){ bar._k = key; bar.querySelectorAll('i').forEach(e => e.remove());
     if (key){ const a = b.pth[0][0], z = b.pth[b.pth.length - 1][0], s = document.createElement('i'); s.style.left = (a / D * 100) + '%'; s.style.width = Math.max(0.6, (z - a) / D * 100) + '%'; bar.prepend(s); } }
   const has = !!(b && b.pth && b.pth.length);
-  const fo = $('bvFollow'); fo.disabled = !b && !bv.arm; fo.classList.toggle('on', !!(bv.arm || bv.rec));
-  const lb = bv.rec ? '● Suivi en cours' : bv.arm ? '☝ Posez le doigt sur le visage' : '☝ Suivre au doigt'; if (fo.textContent !== lb) fo.textContent = lb;
+  const fo = $('bvFollow'); fo.disabled = !b && !bv.arm; { const ab = $('bvAutoB'); ab.hidden = !trkCan(p); ab.disabled = !b || !!(bv.rec || bv.arm || bv.auto); } fo.classList.toggle('on', !!(bv.arm || bv.rec));
+  const lb = bv.rec ? '● Suivi en cours' : bv.arm ? '☝ Posez le doigt sur le visage' : '☝ Au doigt'; if (fo.textContent !== lb) fo.textContent = lb;
   $('bvFix').disabled = $('bvPathClr').disabled = !has || !!bv.rec;
   const pb = $('bvPlay'), pl = bv.play ? '❚❚ Pause' : '▶ Lire'; if (pb.textContent !== pl) pb.textContent = pl; pb.disabled = !!(bv.rec || bv.arm);
 }
@@ -8727,6 +8731,65 @@ function bvNudge(P, t, dx, dy){
   const R = 0.6; let Q = P.map(q => { const w = Math.max(0, 1 - Math.abs(q[0] - t) / R); return w ? [q[0], q[1] + dx * w, q[2] + dy * w] : q; });
   if (!Q.some(q => Math.abs(q[0] - t) < 0.04)){ const c = pathAt(P, t); Q.push([Math.round(t * 1000) / 1000, c[0] + dx, c[1] + dy]); Q.sort((a, b) => a[0] - b[0]); }
   return Q;
+}
+/* ---------- version 353 : suivi automatique du flou ----------
+   L’application suit elle-même la zone choisie, image par image, en lisant le fichier (images exactes, sans lecture à l’écran).
+   Elle part de l’image affichée, va jusqu’à la fin, puis remonte jusqu’à la première image. Rien ne sort du téléphone.
+   Le suivi au doigt profite du même calcul : le trajet du doigt sert de guide, puis il est recalé sur la zone. */
+function trkGet(F, x, y, n, m){ /* zone de n × m points centrée en x, y ; null si elle sort trop de l’image */
+  const w = F.w, h = F.h, x0 = Math.round(x - n / 2), y0 = Math.round(y - m / 2), o = new Float32Array(n * m * 3), d = F.d; let k = 0;
+  for (let j = 0; j < m; j++){ const yy = Math.max(0, Math.min(h - 1, y0 + j)) * w; for (let i = 0; i < n; i++){ const q = (yy + Math.max(0, Math.min(w - 1, x0 + i))) * 4; o[k++] = d[q]; o[k++] = d[q + 1]; o[k++] = d[q + 2]; } }
+  return o; }
+function trkWin(n, m){ const g = new Float32Array(n * m); let s = 0; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++){ const a = (i + 0.5) / n * 2 - 1, b = (j + 0.5) / m * 2 - 1, v = Math.max(0.05, 1 - 0.75 * (a * a + b * b)); g[j * n + i] = v; s += v; } for (let i = 0; i < g.length; i++) g[i] /= s; return g; }
+function trkNorm(o, g){ const L = g.length; let a = 0, b = 0, c = 0; for (let i = 0; i < L; i++){ a += o[i * 3] * g[i]; b += o[i * 3 + 1] * g[i]; c += o[i * 3 + 2] * g[i]; } let v = 0; for (let i = 0; i < L; i++){ const x = o[i * 3] - a, y = o[i * 3 + 1] - b, z = o[i * 3 + 2] - c; o[i * 3] = x; o[i * 3 + 1] = y; o[i * 3 + 2] = z; v += (x * x + y * y + z * z) * g[i]; } o.sd = Math.sqrt(v) || 1; return o; }
+function trkScore(T, F, x, y, n, m, g){ const o = trkNorm(trkGet(F, x, y, n, m), g); let s = 0; for (let i = 0; i < g.length; i++) s += (o[i * 3] * T[i * 3] + o[i * 3 + 1] * T[i * 3 + 1] + o[i * 3 + 2] * T[i * 3 + 2]) * g[i]; return s / (o.sd * T.sd); }
+function trkFind(T, F, cx, cy, R, n, m, g, pen){ /* recherche large (un point sur deux ou trois), puis fine, puis entre deux points */
+  const M = new Map(), at = (x, y) => { const k = x * 10000 + y; let v = M.get(k); if (v === undefined){ v = trkScore(T, F, x, y, n, m, g) - pen * Math.hypot(x - cx, y - cy) / R; M.set(k, v); } return v; };
+  const X = Math.round(cx), Y = Math.round(cy), st = R > 12 ? 3 : 2; let bx = X, by = Y, bs = at(X, Y);
+  for (let j = -R; j <= R; j += st) for (let i = -R; i <= R; i += st){ const s = at(X + i, Y + j); if (s > bs){ bs = s; bx = X + i; by = Y + j; } }
+  for (let q = st - 1; q >= 1; q--){ let ok = true; while (ok){ ok = false; for (const [i, j] of [[-q, 0], [q, 0], [0, -q], [0, q], [q, q], [-q, -q], [q, -q], [-q, q]]){ const s = at(bx + i, by + j); if (s > bs + 1e-6){ bs = s; bx += i; by += j; ok = true; break; } } } }
+  const sub = (a, b, c) => { const d = a - 2 * b + c; return d < -1e-6 ? Math.max(-0.5, Math.min(0.5, (a - c) / (2 * d))) : 0; };
+  return { x:bx + sub(at(bx - 1, by), bs, at(bx + 1, by)), y:by + sub(at(bx, by - 1), bs, at(bx, by + 1)), s:trkScore(T, F, bx, by, n, m, g) }; }
+function trkNew(F, x, y, n, m){ const g = trkWin(n, m), T0 = trkNorm(trkGet(F, x, y, n, m), g), T = T0.slice(); T.sd = T0.sd; return { n, m, g, T0, T, x, y, vx:0, vy:0, miss:0 }; }
+function trkStep(K, F, prior){ /* avance d’une image ; renvoie { x, y, s } ou null quand la zone est perdue */
+  const { n, m, g } = K, sz = Math.max(n, m), base = Math.round(sz * (0.42 + 0.16 * Math.min(11, K.miss))), sp = Math.hypot(K.vx, K.vy);
+  let px = K.x + K.vx, py = K.y + K.vy; if (prior && K.miss){ px = prior[0]; py = prior[1]; }
+  let r = trkFind(K.T, F, px, py, Math.max(6, Math.min(56, Math.round(base + sp * 0.5))), n, m, g, 0.12);
+  { const a = trkFind(K.T0, F, r.x, r.y, 3, n, m, g, 0); if (a.s > 0.72 || a.s > r.s - 0.03){ r.x = r.x * 0.4 + a.x * 0.6; r.y = r.y * 0.4 + a.y * 0.6; } r.a = trkScore(K.T0, F, Math.round(r.x), Math.round(r.y), n, m, g); r.s = Math.max(r.s, a.s); } /* rappel vers l’image de départ : évite la dérive */
+  if (prior && Math.hypot(r.x - prior[0], r.y - prior[1]) > sz * 1.1) r.s = 0;
+  const out = r.x < -n * 0.25 || r.y < -m * 0.25 || r.x > F.w + n * 0.25 || r.y > F.h + m * 0.25;
+  if (r.s < (K.miss ? 0.68 : 0.58) || out){ K.miss++; K.vx *= 0.6; K.vy *= 0.6; if (prior){ K.x = prior[0]; K.y = prior[1]; } else { K.x += K.vx; K.y += K.vy; } return null; }
+  K.vx = K.miss ? 0 : K.vx * 0.4 + (r.x - K.x) * 0.6; K.vy = K.miss ? 0 : K.vy * 0.4 + (r.y - K.y) * 0.6; K.x = r.x; K.y = r.y; K.miss = 0;
+  if (r.s > 0.66){ const o = trkNorm(trkGet(F, r.x, r.y, n, m), g), u = 0.05, T = K.T; for (let i = 0; i < T.length; i++) T[i] = T[i] / T.sd * (1 - u) + o[i] / o.sd * u; T.sd = 1; trkNorm(T, g); }
+  return r; }
+function trkCan(p){ return !!(p && p.img && isVid(p.img) && p.blob && window.VideoDecoder && window.EncodedVideoChunk && window.MP4Box); }
+async function bvAuto(O){ /* O.from : départ ; O.prior, O.to : trajet du doigt servant de guide ; O.keep : ce qui précède est gardé */
+  O = O || {}; const p = bvP(), b = bvSelB(); if (!b || bv.auto || !trkCan(p)) return false;
+  const D = p.vDur || 0, vS = p.vStart || 0, dt = 1 / 30, t0 = O.from != null ? O.from : bvT(), A = bv.auto = { stop:false, k:0, tx:O.prior ? 'Le flou se cale sur la zone' : 'Suivi en cours' }, old = (O.old || b.pth || []).slice();
+  if (!O.prior) bvSnap(); bvRefresh();
+  let R = null, lostF = -1, lostB = -1, ok = false; const pts = [];
+  try {
+    R = await frameReader(p.blob, true); const c0 = await R.at(Math.round((vS + t0) * 1e6)); if (!c0) throw { code:'image' };
+    const iw = c0.width, ih = c0.height, k = 22 / Math.max(8, Math.min(b.w * iw, b.h * ih)), fw = Math.max(40, Math.min(480, Math.round(iw * k))), fh = Math.round(fw * ih / iw), n = Math.max(8, Math.min(64, Math.round(b.w * fw))), m = Math.max(8, Math.min(64, Math.round(b.h * fh)));
+    const mid = document.createElement('canvas'), sm = document.createElement('canvas'), st = Math.min(3, Math.max(1, iw / fw)); mid.width = Math.round(fw * st); mid.height = Math.round(fh * st); sm.width = fw; sm.height = fh; const gm = mid.getContext('2d'), gs = sm.getContext('2d', { willReadFrequently:true }); gm.imageSmoothingQuality = gs.imageSmoothingQuality = 'high';
+    const small = c => { gm.drawImage(c, 0, 0, mid.width, mid.height); gs.drawImage(mid, 0, 0, fw, fh); return { w:fw, h:fh, d:gs.getImageData(0, 0, fw, fh).data }; }, grab = async t => { const c = await R.at(Math.round((vS + t) * 1e6)); if (A.stop) throw { code:'cancelled' }; return c ? small(c) : null; };
+    const pos = O.at || (q => [q.x + q.w / 2, q.y + q.h / 2])(blurPos(b, t0)), F0 = small(c0), LOST = 66, back = !O.keep && t0 > 0.02, end = O.to != null ? O.to : D, tot = Math.max(0.1, (end - t0) + (back ? t0 : 0)); let done = 0, tick = 0;
+    const prog = s => { done += s; const now = performance.now(); if (now - tick > 120){ tick = now; A.k = Math.min(1, done / tot); bvUI(); return new Promise(r => setTimeout(r, 0)); } };
+    pts.push([t0, pos[0], pos[1]]);
+    { const K = trkNew(F0, pos[0] * fw, pos[1] * fh, n, m); let lg = t0; /* vers la fin */
+      for (let t = t0 + dt; t < end - 0.005; t += dt){ const F = await grab(t); if (!F) break; const pr = O.prior ? O.prior(t) : null, r = trkStep(K, F, pr && [pr[0] * fw, pr[1] * fh]); if (r){ pts.push([t, r.x / fw, r.y / fh]); lg = t; } else if (pr){ pts.push([t, pr[0], pr[1]]); lg = t; } else if (K.miss > LOST) break; const w = prog(dt); if (w) await w; }
+      const L = pts[pts.length - 1]; if (end - lg < 0.7) pts.push([end, L[1], L[2]]); else { lostF = lg; pts.push([lg + 0.4, L[1], L[2]]); } }
+    if (back){ const K = trkNew(F0, pos[0] * fw, pos[1] * fh, n, m), Q = []; let hi = t0, lg = t0, go = true; /* puis en remontant jusqu’à la première image, par tranches de deux secondes */
+      while (go && hi > 0.004){ const T = []; for (let t = hi - dt; T.length < 60 && t > -dt + 0.001; t -= dt) T.unshift(Math.max(0, t)); if (!T.length) break; const S = []; for (const t of T){ const F = await grab(t); if (F) S.push([t, F]); const w = prog(dt); if (w) await w; }
+        for (let i = S.length - 1; i >= 0; i--){ const r = trkStep(K, S[i][1]); if (r){ Q.push([S[i][0], r.x / fw, r.y / fh]); lg = S[i][0]; } else if (K.miss > LOST){ go = false; break; } } hi = T[0]; }
+      const L = Q[Q.length - 1] || pts[0]; if (lg > 0.001){ if (lg < 0.7) Q.push([0, L[1], L[2]]); else { lostB = lg; Q.push([lg - 0.4, L[1], L[2]]); } } pts.unshift(...Q.reverse()); }
+    if (A.stop) throw { code:'cancelled' };
+    for (let i = 1; i < pts.length; i++) if (pts[i][0] - pts[i - 1][0] > 0.35 && pts[i][0] > 0.001 && !(i === pts.length - 1 && lostF >= 0) && !(i === 1 && lostB >= 0)) A.gap = (A.gap || []).concat(bvClock(pts[i - 1][0])); /* moments où la zone était cachée */
+    const t1 = pts[pts.length - 1][0]; b.pth = (O.keep ? old.filter(q => q[0] < t0 - 0.04) : []).concat(pathClean(pts), O.prior ? old.filter(q => q[0] > t1 + 0.04) : []); ok = true;
+  } catch(e){ if (!e || e.code !== 'cancelled'){ try { logErr('suivi du flou : ' + errText(e), true); } catch(_){} toast(O.prior ? 'Le trajet de votre doigt est gardé tel quel.' : 'Le suivi automatique n’a pas pu lire cette vidéo. Utilisez « Au doigt ».'); } if (!O.prior) bv.undo.pop(); }
+  finally { try { if (R) R.close(); } catch(e){} bv.auto = null; if (bv.open) bvRefresh(); scheduleSave(); }
+  if (ok && !O.quiet){ if (lostF >= 0) toast(`Zone perdue de vue à ${bvClock(lostF)}. Avancez un peu, replacez le flou, puis relancez « Suivi auto ».`); else if (lostB >= 0) toast(`Flou posé à partir de ${bvClock(lostB)} : la zone n’est pas visible avant.`); else { const g = [...new Set(A.gap || [])].slice(0, 3), a = b.pth[0][0], z = b.pth[b.pth.length - 1][0]; toast((a < 0.06 && z > D - 0.1 ? 'Flou posé du début à la fin.' : `Flou posé de ${bvClock(a)} à ${bvClock(z)}.`) + (g.length ? ` Zone mal visible vers ${g.join(' et ')} : vérifiez ce passage.` : ' Touchez « Lire » pour vérifier.')); } }
+  return ok;
 }
 function bvFollowStart(v){
   const p = bvP(), b = bvSelB(); bv.arm = false; if (!p || !b || !isVid(p.img)){ bvRefresh(); return; }
@@ -8756,8 +8819,11 @@ function bvFollowStop(){
   const t1 = R.pts[R.pts.length - 1][0];
   if (R.pts.length > 1) bvMerge(R, t1, true); else bv.undo.pop();
   bvRefresh(); scheduleSave();
+  /* version 353 : le trajet du doigt est recalé sur la zone, et le début de la vidéo n’est plus oublié */
+  if (R.pts.length > 1 && trkCan(p)){ const G = R.pts.slice(), D = p.vDur || 0, keep = R.old.some(q => q[0] < R.t0 - 0.1); bvAuto({ from:R.t0, at:[G[0][1], G[0][2]], prior:t => pathAt(G, t), to:t1 > D - 0.5 ? D : t1, keep, old:R.old }); }
 }
-$('bvGoX').onclick = () => { if (bv.rec) return; bv.arm = false; bvRefresh(); };
+$('bvAutoB').onclick = () => { if (bv.rec || bv.arm || bv.auto) return; bvPlayStop(); bvSheet(false); const b = bvSelB(); if (!b){ toast('Touchez d’abord le flou à faire suivre.'); return; } const t = bvT(); bvAuto({ keep:!!(b.pth && b.pth.length > 1 && b.pth[0][0] < t - 0.1) }); };
+$('bvGoX').onclick = () => { if (bv.auto){ bv.auto.stop = true; return; } if (bv.rec) return; bv.arm = false; bvRefresh(); };
 $('bvPlay').onclick = () => { if (bv.rec || bv.arm) return; if (bv.play){ bvPlayStop(); return; } const p = bvP(); if (!p || !isVid(p.img)) return; const D = p.vDur || 0, vid = p.img;
   bvSheet(false); bv.play = { raf:0 };
   try { if (bvT() >= D - 0.1) vid.currentTime = p.vStart || 0; vid.playbackRate = 1; const pr = vid.play(); if (pr && pr.catch) pr.catch(() => {}); } catch(e){}
@@ -15061,7 +15127,7 @@ function vxGroups(){ const vo = vxVo(); if (!vo || !Array.isArray(vo.subs) || !v
   mx.save(); mx.font = st2Font(100); const kz = vxSt().sz / 100, key = JSON.stringify(vo.subs) + '|' + zoneX().w + '|' + kz + '|' + Math.round(mx.measureText('Hamburgé').width); mx.restore(); if (VX_GRP.has(key)) return VX_GRP.get(key);
   const out = []; vo.subs.forEach(s => { const t = String(s.t || '').trim().replace(/\s+/g, ' '); if (!t) return; const gs = st2Cues(t, s.a, s.b, kz);
 
-    gs.forEach(g => { const L = st2LayX(g.t, kz), wI = (mx.save(), mx.font = vxFt(L.size), Math.max(...L.lines.map(x => mx.measureText(x).width))), cxI = (mx.restore(), Math.min(L.cx, (zoneX().w - 2 * Math.round(L.size * ST2_PAD)) / wI)); out.push({ a:g.a, b:g.b, lines:L.lines, size:L.size, cx:cxI }); }); });
+    gs.forEach(g => { const L = st2LayX(g.t, kz), wI = (mx.save(), mx.font = vxFt(L.size), Math.max(...L.lines.map(x => mx.measureText(x).width))), cxI = (mx.restore(), Math.min(L.cx, (zoneX().w - 2 * ST2_IN - 2 * Math.round(L.size * ST2_PAD)) / wI)); out.push({ a:g.a, b:g.b, lines:L.lines, size:L.size, cx:cxI }); }); });
   VX_GRP.clear(); VX_GRP.set(key, out); return out; }
 function vxBottom(ctx, slides, t){
   let bottom = moreLineTop(pages[0]) - GAP_MORE; const k = fbtSlideAt(slides, t), sl = slides[k];
@@ -15995,7 +16061,7 @@ function uniPlan(R){ /* ce qui sera posé, avec l’habillage en place */
     if (li){ t.rows = [F.ins && `L’Instant ${F.ins}`, F.tit, F.res].filter(Boolean); if (!F.tit || !F.res) t.err = `Cet habillage demande un titre et un résumé : il manque ${!F.tit ? 'TITRE' : 'RESUME'}.`; else { const bad = qtBad(F.tit); if (bad) t.err = `Le lieu « ${bad} » est déjà affiché en haut : il ne doit pas être dans le titre.`; else { try { t.R = liPlan(`TYPE: L INSTANT\n${F.ins ? `INSTANT: ${F.ins}\n` : ''}TITRE: ${F.tit}\nRESUME: ${F.res}`, { m:'story', type:'L INSTANT', lbl:'L’Instant...', i:0, j:-1 }, x => qtClean(x, true)); if (!t.R.ok) t.err = t.R.errs.join(' '); } catch(e){ t.err = 'Ce titre n’a pas pu être vérifié.'; } } } }
     else if (UPRO){ let b = [F.b1, F.b2, F.b3].map(x => x || ''); if (!b.some(Boolean) && F.tit){ b = qtSplit3(F.tit); t.note = 'Découpé automatiquement en 3 bandes : vérifiez-les.'; } t.b = b; t.rows = b.filter(Boolean); const bad = b.map(qtBad).find(Boolean), lg = b.find(x => x.length > QT_MAX); if (!t.rows.length) t.err = 'Il manque les bandes du titre.'; else if (bad) t.err = `Le lieu « ${bad} » est déjà affiché en haut : il ne doit pas être dans le titre.`; else if (lg) t.err = `Bande de ${lg.length} caractères, ${QT_MAX} au plus.`; else if (b.some(x => x.length > QT_LIM)) t.note = `Une bande dépasse ${QT_LIM} caractères : les lettres seront un peu plus petites.`; }
     else { const o = t.o = { acc:F.acc || '', tit:F.tit || [F.b1, F.b2, F.b3].filter(Boolean).join(' ') }; t.rows = [o.acc, o.tit].filter(Boolean); t.err = o.tit ? qtKo(o) : 'Il manque la ligne TITRE.'; if (!t.err && o.tit.length > QT_TAIM) t.note = `Au-delà de ${QT_TAIM} caractères, le titre peut être réduit.`; } }
-  if (R.S.length){ const q = qtProps; qtProps = []; qtProps.subs = R.S; const ko = qtSubsKo(); qtProps = q; P.sub = { rows:R.S, err:li ? 'L’habillage en place n’affiche pas de sous-titres. Pour les poser, passez en « Classique », puis recollez le bloc.' : ko }; }
+  if (R.S.length){ const q = qtProps; qtProps = []; qtProps.subs = R.S; const ko = qtSubsKo(); qtProps = q; P.sub = { rows:R.S, err:ko, note:li ? 'Gardés en réserve : ils s’affichent avec l’habillage « Classique ».' : '', res:li }; }
   if (R.B.length) P.car = { rows:R.B.map(q => `${TA_TYPES[q.ty].n} : ${[q.v[TA_TYPES[q.ty].F[0][0]], q.ty === 'chiffre' ? q.v.un : ''].filter(Boolean).join(' ')}`), err:'' };
   if (R.G){ const N = R.G.length, c = String(caption || '').trim(); P.leg = { t:R.G, rows:[R.G.replace(/\s+/g, ' ').slice(0, 130) + (N > 130 ? '…' : '')], err:N > 2200 ? `Légende de ${N} caractères, 2 200 au plus.` : '', note:[N < 800 ? `Légende courte : ${N} caractères.` : '', c && c !== R.G ? 'Elle remplacera la légende actuelle.' : ''].filter(Boolean).join(' ') }; }
   return P;
@@ -16003,16 +16069,22 @@ function uniPlan(R){ /* ce qui sera posé, avec l’habillage en place */
 const uniOn = k => !!(uniP && uniP[k] && !uniP[k].err && !uniOff[k]);
 function uniRender(){
   const L = $('qtList'), ok = $('qtOk'), M = $('qtMsg'), raw = $('qtIn').value; qtProps = []; qtSel = -1; L.textContent = ''; $('qtSubs').hidden = true; const sh = $('qtShow'), row = $('qtPaste').closest('.actions'); if (sh) sh.hidden = true; row.hidden = false; $('qtIn').hidden = false; if (raw !== uniCk){ uniCk = raw; uniOff = {}; setTimeout(() => { $('qtIn').scrollTop = 0; }, 60); }
-  uniP = null; const R = uniRead(raw); ok.textContent = 'Tout poser'; if (R.err){ M.textContent = `Rien n’est changé. ${R.err}`; ok.disabled = true; return; } uniP = uniPlan(R); uniP.B = R.B;
+  uniP = null; const R = uniRead(raw); ok.textContent = 'Tout poser'; if (R.err){ M.textContent = `Rien n’est changé. ${R.err}`; ok.disabled = true; return; } uniP = uniPlan(R); uniP.B = R.B; uniP.F = R.F;
   [['tit', 'Titre'], ['sub', R.S.length > 1 ? `${R.S.length} sous-titres` : '1 sous-titre'], ['car', R.B.length > 1 ? `${R.B.length} cartons` : '1 carton'], ['leg', `Légende de publication (${R.G.length} caractères)`]].forEach(([k, n]) => { const P = uniP[k]; if (!P) return; const d = document.createElement('div'); d.className = 'uniS'; const lb = document.createElement('label'); lb.className = 'check'; const c = document.createElement('input'); c.type = 'checkbox'; c.checked = uniOn(k); c.disabled = !!P.err; c.dataset.k = k; c.onchange = () => { uniOff[k] = !c.checked; uniBtn(); }; lb.append(c, ' ' + n); d.append(lb); P.rows.forEach(t => { const x = document.createElement('div'); x.className = 'uniR'; x.textContent = t; d.append(x); }); if (P.err || P.note){ const w = document.createElement('p'); w.className = 'uniW' + (P.err ? ' e' : ''); w.textContent = P.err || P.note; d.append(w); } L.append(d); });
-  M.textContent = uniP.tit || uniP.sub || uniP.car || uniP.leg ? 'Bloc reconnu. Décochez ce que vous ne voulez pas poser.' : 'Ce bloc est vide.'; uniBtn();
+  M.textContent = uniP.tit || uniP.sub || uniP.car || uniP.leg ? 'Bloc reconnu. Décochez ce que vous ne voulez pas poser.' + (R.F.res && R.F.tit ? ' Il convient à tous les habillages : vous pourrez en changer après.' : R.F.tit ? ' Sans RESUME, il ne remplit que l’habillage « Classique ».' : '') : 'Ce bloc est vide.'; uniBtn();
 }
 function uniBtn(){ const n = ['tit', 'sub', 'car', 'leg'].filter(uniOn).length, all = ['tit', 'sub', 'car', 'leg'].filter(k => uniP && uniP[k]).length; $('qtOk').disabled = !n; $('qtOk').textContent = n && n < all ? 'Poser' : 'Tout poser'; }
+/* version 353 : le bloc remplit d’un coup tous les habillages (Classique, Carte, L’Instant) : on peut en changer après le collage sans rien recoller */
+function uniAll(p, F, li){
+  const keep = p.li || { on:false };
+  if (li){ if (UPRO){ let b = [F.b1, F.b2, F.b3].map(x => x || ''); if (!b.some(Boolean) && F.tit) b = qtSplit3(F.tit); ['b1', 'b2', 'b3'].forEach((k, i) => { p[k] = b[i] || ''; }); } else { p.text = F.tit || [F.b1, F.b2, F.b3].filter(Boolean).join(' ') || p.text; p.hl = ''; if (F.acc){ p.ovAcc = F.acc; p.ovAccOff = false; } } p.noTit = false; }
+  else if (F.res){ keep.t = F.tit || [F.b1, F.b2, F.b3].filter(Boolean).join(' '); keep.r = F.res; if (F.ins) keep.n = F.ins; else delete keep.n; delete keep.auto; p.li = keep; }
+}
 function uniApply(){
   uniRender(); const P = uniP, p = pages[0]; if (!P || !p || $('qtOk').disabled) return; stopPlay(); const done = []; let note = '';
-  if (uniOn('tit')){ const t = P.tit; if (t.R){ t.R.ch.forEach(x => x.set(p)); delete p.li.auto; } else if (UPRO){ ['b1', 'b2', 'b3'].forEach((k, i) => { p[k] = t.b[i]; }); p.noTit = false; } else { p.text = t.o.tit; p.hl = ''; p.noTit = false; if (t.o.acc){ p.ovAcc = t.o.acc; p.ovAccOff = false; } } done.push('titre'); }
+  if (uniOn('tit')){ const t = P.tit; if (t.R){ t.R.ch.forEach(x => x.set(p)); delete p.li.auto; } else if (UPRO){ ['b1', 'b2', 'b3'].forEach((k, i) => { p[k] = t.b[i]; }); p.noTit = false; } else { p.text = t.o.tit; p.hl = ''; p.noTit = false; if (t.o.acc){ p.ovAcc = t.o.acc; p.ovAccOff = false; } } uniAll(p, P.F, !!t.R); done.push('titre'); }
   if (uniOn('sub')){ const S = P.sub.rows; if (UPRO){ p.narr = Object.assign(narrCfg(p), { on:true, items:S.map(t => ({ t, hl:'' })) }); narrPeek = -1; } else { p.narr = S.map(t => ({ text:t, hl:'', at:null })); narrPv = -1; } done.push(`${S.length} sous-titre${S.length > 1 ? 's' : ''}`);
-    try { const D = UPRO ? storyLenD() : storyD(), fit = D ? narrTimes(p, D).filter(Boolean).length : S.length; if (fit < S.length) note = ` La durée de la vidéo ne laisse passer que ${fit} sous-titre${fit > 1 ? 's' : ''} sur ${S.length}.`; } catch(e){} }
+    try { const D = UPRO ? storyLenD() : storyD(), fit = D ? narrTimes(p, D).filter(Boolean).length : S.length; if (fit < S.length && !P.sub.res) note = ` La durée de la vidéo ne laisse passer que ${fit} sous-titre${fit > 1 ? 's' : ''} sur ${S.length}.`; } catch(e){} }
   const car = uniOn('car'); if (car){ iaPut(P.B); done.push(`${P.B.length} carton${P.B.length > 1 ? 's' : ''}`); }
   if (uniOn('leg')){ caption = P.leg.t; $('caption').value = caption; done.push('légende'); }
   if (sel !== 0) sel = 0; layersDirty = true; fillEditor(); counts(); try { UPRO ? narrUI() : narrUI(true); } catch(e){} redraw(); runChecks(); scheduleSave(); try { renderMinis(); } catch(e){}
