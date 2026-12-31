@@ -1566,7 +1566,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 355</p>
+      <p class="ver">Atelier Instantané · version 356</p>
     </div>
   </div>
 </div>
@@ -16030,7 +16030,10 @@ const at = (C, t) => { let on = null; if (list().length) safe(() => { on = findA
 { const f0 = filmDraw; filmDraw = function(ctx, slides, t){ const on = at({ slides }, t), go = () => f0.apply(this, arguments); return on ? under(ctx, on.c, t - on.w.a, on.w.x, go) : go(); }; }
 { const d0 = drawVideoFrame; drawVideoFrame = function(ctx, idx, p, L, t){ const T = t !== undefined ? t : isVid(p.img) && (playing || recording) ? p.img.currentTime - (p.vStart || 0) : -1, on = idx === 0 && story() && !(montGo()) ? at({ single:pages[0] }, T) : null, go = () => d0.apply(this, arguments); return on ? under(ctx, on.c, T - on.w.a, on.w.x, go) : go(); }; }
 /* réglage : le carton choisi est posé sur l’aperçu tant que sa rubrique est ouverte */
-const open = () => built && !EL.b.hidden && EL.b.offsetParent !== null, editing = () => open() && !demo && story() && !playing && !recording && !filmRun && !!cur(), show = c => has(c) ? c : fill(c);
+/* le carton en réglage (ou son exemple) ne couvre l’aperçu que si la rubrique est vraiment à l’écran ; choisir un habillage la referme */
+const seen = () => { const q = EL.b.getBoundingClientRect(); return q.top < innerHeight - 170 && q.bottom > Math.max(0, stage.getBoundingClientRect().bottom) + 60; };
+document.addEventListener('click', e => { if (!built || EL.b.hidden || !e.target.closest || !e.target.closest('#liPick .o button')) return; stopDemo(); EL.b.hidden = true; EL.h.setAttribute('aria-expanded', 'false'); const l = list(); for (let i = l.length - 1; i >= 0; i--) if (!has(l[i])) l.splice(i, 1); ui(); redraw(); scheduleSave(); });
+const open = () => built && !EL.b.hidden && EL.b.offsetParent !== null, editing = () => open() && seen() && !demo && story() && !playing && !recording && !filmRun && !!cur(), show = c => has(c) ? c : fill(c);
 { const r0 = redraw; redraw = function(){ posed = editing(); const go = () => r0.apply(this, arguments); return posed ? under(sctx, show(cur()), -1, 0, () => { const q = go(); bare(); return q; }) : go(); }; }
 setInterval(() => { if (!built) return; try { if (editing() !== posed && !playing && !recording && !filmRun && !demo) redraw(); if (open() && tab === 'mo') times(); } catch(e){} }, 400);
 /* ---------- aperçu animé, sur l’image du moment ---------- */
