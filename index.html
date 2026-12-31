@@ -1566,7 +1566,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 348</p>
+      <p class="ver">Atelier Instantané · version 349</p>
     </div>
   </div>
 </div>
@@ -9017,7 +9017,7 @@ function drawSig(ctx, u, mode){
       if (amp > 0.05) for (let s2 = 0; s2 < 3; s2++){ if (hs(fr, 40 + s2) < 0.5) continue; const yb = base - capH + hs(fr, 50 + s2) * capH * 1.1, hb = 3 + hs(fr, 60 + s2) * 5; ctx.save(); ctx.shadowColor = 'transparent'; ctx.globalAlpha = 0.55 * amp; ctx.fillStyle = hs(fr, 70 + s2) > 0.5 ? '#19e6ff' : '#fff'; ctx.fillRect(x0 - 24 + (hs(fr, 80 + s2) - 0.5) * 70 * amp, yb, tw + 48, hb); ctx.restore(); }
       ctx.textAlign = 'center';
       if (u >= tDot){ const q = sClamp((u - tDot) / fall), kb = (u - tDot - fall) / 0.14, drop = q < 1 ? -46 * (1 - q * q) : (kb < 1 ? -5 * Math.sin(Math.PI * kb) : 0);
-        ctx.save(); ctx.globalAlpha = Math.min(1, q * 3); shadow(); ctx.fillStyle = ACC2(); ctx.beginPath(); ctx.arc(x0 + inkMid(ctx.font, word.charAt(0)), base - capH - gD - r1 + drop, r1, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+        ctx.save(); ctx.globalAlpha = Math.min(1, q * 3); shadow(); ctx.fillStyle = '#E3262B'; /* version 349 : le point du logo de fin reste toujours rouge */ ctx.beginPath(); ctx.arc(x0 + inkMid(ctx.font, word.charAt(0)), base - capH - gD - r1 + drop, r1, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
       sigTing(ctx, u, tDot + fall);
     } else { /* lignes suivantes : même police, mot à mot */
       ctx.font = f(700, fs); const capH = ctx.measureText('S').actualBoundingBoxAscent || fs * 0.72, base = Math.round(next + capH); next = base + Math.round(fs * 0.45);
@@ -13749,7 +13749,7 @@ function v31Draw(ctx, u){
   M.L.forEach((o, i) => { const t0 = 1.30 + 0.17 * v31Rand(i + 21), p = eOut3(sClamp((u - t0) / 0.3)); const xf = x0 + o.x, mid = xf - cx, x = xf + mid * 0.9 * (1 - p); if (i === 0) xI = x; if (p <= 0) return;
     ctx.globalAlpha = p; ctx.fillText(o.ch, x, base); });
   const rp = sClamp((u - 1.56) / 0.14);
-  if (rp > 0){ const rr = 11 * (eOut3(rp) + 0.2 * Math.sin(Math.PI * rp)), capH = ctx.measureText('I').actualBoundingBoxAscent || M.fs * 0.71; ctx.globalAlpha = 1; ctx.fillStyle = ACC2(); ctx.beginPath(); ctx.arc(xI + inkMid(ctx.font, 'I'), base - capH - 9 - 11, Math.max(0.1, rr), 0, PI2); ctx.fill(); } /* version 293 : point rouge au milieu du I, comme le point d’un i */
+  if (rp > 0){ const rr = 11 * (eOut3(rp) + 0.2 * Math.sin(Math.PI * rp)), capH = ctx.measureText('I').actualBoundingBoxAscent || M.fs * 0.71; ctx.globalAlpha = 1; ctx.fillStyle = '#D63238'; ctx.beginPath(); ctx.arc(xI + inkMid(ctx.font, 'I'), base - capH - 9 - 11, Math.max(0.1, rr), 0, PI2); ctx.fill(); } /* version 293 : point rouge au milieu du I, comme le point d’un i */
   const lp = eOut3(sClamp((u - 1.60) / 0.18));
   if (lp > 0){ ctx.globalAlpha = 1; ctx.fillStyle = '#3B7E97'; ctx.fillRect(Math.round(x0), base + 14, Math.max(1, Math.round(M.w * lp)), 4); }
   ctx.restore();
