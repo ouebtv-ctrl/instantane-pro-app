@@ -1360,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.49</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.50</p>
     </div>
   </div>
 </div>
@@ -3327,7 +3327,7 @@ function bandCols(){
 function tTiltOf(p){ if (!p || car()) return 0; const v = +p.tTilt || 0; return Math.max(-8, Math.min(8, v)); }
 const W = 1080; let H = 1440;
 /* écran partagé (story) : deux images, ligne jaune de 8 px ; version 10.2 : ligne réglable de 30 à 70 % de la hauteur (champ spR, 50 % par défaut : deux moitiés de 956 px) */
-const HALF = 952, LINE = 16; /* version 10.87 : liseré du milieu deux fois plus épais (8 px auparavant) */ let half = 'top';
+const HALF = 954, LINE = 12; /* version 11.50 : liseré du milieu un peu plus fin (16 px depuis la version 10.87) */ let half = 'top';
 function spROf(p){ const r = p ? +p.spR : 0; return r >= 0.3 && r <= 0.7 ? r : 0.5; }
 function hTop(p){ return Math.round(spROf(p || spP() || pages[0]) * HALF) * 2; }
 function hOf(h, p){ const t = hTop(p); return h === 'top' ? t : 2 * HALF - t; }
