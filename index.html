@@ -1618,7 +1618,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 363</p>
+      <p class="ver">Atelier Instantané · version 364</p>
     </div>
   </div>
 </div>
@@ -4152,6 +4152,19 @@ function trFx(ctx, tr, p, w, h, drawA, drawB){
     } else { ctx.drawImage(A, 0, 0); ctx.globalAlpha = p; ctx.drawImage(B, 0, 0); }
   } finally { ctx.restore(); }
 }
+/* version 364 : une vidéo que l’iPhone met un instant de côté garde sa dernière image à l’écran (jamais de visuel neutre ni de noir) ; elle est relancée aussitôt. Aperçu seulement : lecture et export ne changent pas */
+const VGOOD = new WeakMap(); let vgS = null, vgT = 0;
+function vgMax(cv, x, y, w, h){ if (!vgS){ vgS = document.createElement('canvas'); vgS.width = 12; vgS.height = 12; } const g = vgS.getContext('2d', { willReadFrequently:true }); g.clearRect(0, 0, 12, 12); g.drawImage(cv, x, y, w, h, 0, 0, 12, 12); const d = g.getImageData(0, 0, 12, 12).data; let m = 0; for (let i = 0; i < d.length; i += 4) m = Math.max(m, d[i], d[i + 1], d[i + 2]); return m; }
+function vgWake(v){ const n = performance.now(); if (n - vgT < 350) return; vgT = n; const go = () => { v.removeEventListener('seeked', go); v.removeEventListener('loadeddata', go); if (!filmRun && !playing && !recording) setTimeout(() => { if (LIZ) return; redraw(); }, 40); }; v.addEventListener('seeked', go); v.addEventListener('loadeddata', go); const t = v.currentTime || 0; try { if (v.readyState < 1) v.load(); v.currentTime = Math.max(0, t + (t > .01 ? -.002 : .002)); } catch(e){} setTimeout(go, 900); }
+function vGuard(ctx, q, hh, fn){
+  const v = q && q.img; if (!isVid(v) || filmRun || playing || recording) return fn(); let M; try { M = ctx.getTransform(); } catch(e){ return fn(); }
+  if (ctx.canvas.width !== W || Math.abs(M.a - 1) > .001 || Math.abs(M.d - 1) > .001 || Math.abs(M.b) > .001 || M.e) return fn();
+  const old = VGOOD.get(v), src = vidSrc(v), ready = src && (src !== v || v.readyState >= 2), put = () => { ctx.save(); ctx.globalAlpha = 1; ctx.drawImage(old.c, 0, 0, W, hh); ctx.restore(); vgWake(v); };
+  if (!ready && old){ put(); return; } const r = fn(); if (!ready){ vgWake(v); return r; }
+  try { const y = Math.round(M.f), m = vgMax(ctx.canvas, 0, y, W, hh); if (m < 8 && old && old.m > 24){ put(); return r; }
+    const c = old ? old.c : document.createElement('canvas'), w = W / 2, h = Math.round(hh / 2); if (c.width !== w || c.height !== h){ c.width = w; c.height = h; } c.getContext('2d').drawImage(ctx.canvas, 0, y, W, hh, 0, 0, w, h); VGOOD.set(v, { c, m }); } catch(e){}
+  return r;
+}
 function drawHalfMedia(ctx, q){
   const S = slidesOf(q);
   if (S.length < 2) return drawPhoto1(ctx, q);
@@ -4178,7 +4191,7 @@ function planSp(p){ return !!(p && p.psp && montOn()); }
 function spP(){ const p = pages[filmK() || sel]; if (!p) return null; if (montOn()) return p.psp ? p : null; return !filmK() && isSplit(p) ? p : null; }
 function splitEd(){ return !!spP(); }
 function withH(fn){ if (!splitEd()) return fn(); const h0 = H; H = hOf(half); try { return fn(); } finally { H = h0; } }
-function drawPhoto(ctx, p){ if (p && ((p.split && story()) || planSp(p))) drawSplit(ctx, p); else drawPhoto1(ctx, p); if (PDC_EDIT && pdcEd && p === pdcEd.p && !filmRun) pdcEditDraw(ctx, p); } /* version 306 () */
+function drawPhoto(ctx, p){ if (p && ((p.split && story()) || planSp(p))) drawSplit(ctx, p); else vGuard(ctx, p, H, () => drawPhoto1(ctx, p)); if (PDC_EDIT && pdcEd && p === pdcEd.p && !filmRun) pdcEditDraw(ctx, p); } /* version 306 () */
 /* version 269 : écran partagé, la vidéo d’illustration repart au début tant que la vidéo principale (l’interview) dure, avec un fondu de 0,5 s à la reprise (jamais d’image noire) */
 const LOOP_FADE = 0.5; let SUBLOOP = null;
 function loopLen(s){ const d = s && s.img && isFinite(s.img.duration) ? s.img.duration : 0; return d > 0 ? Math.max(0.5, s.vCut ? Math.min(s.vDur || 1e9, d - (s.vStart || 0)) : d - (s.vStart || 0)) : 1e9; } /* version 322 : passage choisi dans Découper (vCut) */
@@ -4842,7 +4855,7 @@ function drawSplit(ctx, p){
       ctx.fillStyle = '#1d2a32'; ctx.fillRect(0, 0, W, hh);
       ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = f(900, 70); ctx.fillText(lbl, W / 2, hh / 2);
       ctx.font = f(400, 32); ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillText('Touchez ici pour choisir', W / 2, hh / 2 + 64); ctx.textAlign = 'left';
-    } else { const h0 = H; H = hh; try { const P0 = SEQ ? SEQ.sl.p : p, rr = q === sb ? 'B' : 'A'; if (seqOn(P0) && (rr === 'B' || (P0.spA && P0.spA.length))) seqZone(ctx, P0, rr, hh); /* version 288 */ else if (q === sb && LP) drawHalfLoop(ctx, q, hh, LP); else drawHalfMedia(ctx, q); } finally { H = h0; } }
+    } else { const h0 = H; H = hh; try { const P0 = SEQ ? SEQ.sl.p : p, rr = q === sb ? 'B' : 'A'; if (seqOn(P0) && (rr === 'B' || (P0.spA && P0.spA.length))) seqZone(ctx, P0, rr, hh); /* version 288 */ else if (q === sb && LP) drawHalfLoop(ctx, q, hh, LP); else vGuard(ctx, q, hh, () => drawHalfMedia(ctx, q)); } finally { H = h0; } }
     ctx.restore();
     } finally { ctx = ctx0; }
   };
@@ -7126,10 +7139,12 @@ function filmSeek(t){
   seqSync(sl, t, true); /* version 288 */ pdcSync(sl, t, true); /* version 306 () */
   filmScrubU = performance.now() + 900; $('pvTime').textContent = `${clock(t)} / ${clock(sl.total)}`;
 }
+/* version 364 : l’exemple affiché n’est pas un vrai titre : on le dit au moment de lire */
+function liHint(){ try { if (liOn() && !liTxt('t')) toast('Le titre à l’écran est un exemple : il ne sera pas dans la vidéo. Écrivez le vôtre dans Texte.'); } catch(e){} }
 function pvFilmToggle(){
   if (montPrep || filmBoot) return;
   if (filmRun && filmPlanK >= 0){ filmStop(); } /* version 223 : « Lire » joue toujours le film complet */
-  if (!filmRun){ $('filmPlay').onclick(); return; }
+  if (!filmRun){ liHint(); $('filmPlay').onclick(); return; }
   if (filmHeld) filmResume(); else filmHold();
 }
 function vidHeldDraw(){
@@ -9735,7 +9750,7 @@ function loop(){
 let previewSound = true;
 function monitor(v, on){ const n = audioNodes.get(v); if (n && n.mon && actx){ try { n.mon.gain.value = on ? 1 : 0; } catch(e){} } }
 function clock(t){ t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = Math.floor(t - m * 60); return `${m}:${String(s).padStart(2, '0')}`; }
-function startPlay(){
+function startPlay(){ liHint();
   const p = curVid(); if (!p) return;
   const v = p.img; { const sv = subVid(p); if (sv) muteUnlock(sv.img); }
   $('pvPlay').textContent = 'Chargement…'; $('vPlay').textContent = 'Chargement…'; /* version 94 : réponse immédiate pendant que le navigateur prépare la vidéo */
@@ -14657,7 +14672,7 @@ function liDraw0(ctx, G, ph){
     else if (PV && evPv && !playing && ctx === sctx && evCfg().lines.length) ctx.drawImage(evLayer(), 0, 0);
     else drawCartouches(ctx, T);
     drawCredit(ctx, p);
-    if (LAYER !== 'base') liDraw(ctx, PV && ctx === sctx);
+    if (LAYER !== 'base' && !LI_HIDE) liDraw(ctx, PV && ctx === sctx);
     ctx.textAlign = 'left'; return null;
   }; }
 { const a = stampAt; stampAt = function(ctx, S, t, k, E){ return a.call(this, ctx, S, S && S.li && t >= 0 && t < STAMP_IN ? STAMP_IN : t, k, E); }; }
@@ -14730,7 +14745,7 @@ $('sDate').addEventListener('change', () => { settings.liDateU = settings.date; 
 /* ---------- durée d’une vidéo : 1 min au plus pour cet habillage seulement ---------- */
 function vMaxOf(p){ return liOn() && p && p === pages[0] ? LI.VMAX : MAXV; }
 /* ---------- choix de l’habillage ---------- */
-function liStyle(st){ const p = pages[0]; if (!p || !story()) return; if (!liOn()){ liSet(true); if (!liOn()) return; } if ((p.li.st || '') === st) return; stopPlay(); try { filmStop(); } catch(e){} if (st){ p.li.st = st; if (!p.li.c && !p.li.bg && settings.liC) p.li.c = Object.assign({}, settings.liC); } else delete p.li.st; settings.liSt = st; store.set('atelier.settings', settings); layersDirty = true; redraw(); scheduleChecks(); scheduleSave(); }
+function liStyle(st){ const p = pages[0]; if (!p || !story()) return; { /* version 364 : habillage choisi à la main : il s’ouvre toujours, et reprend le titre déjà écrit en Classique */ const l = p.li = p.li || { t:'', r:'' }, v = String(p.text || '').trim(); delete l.auto; if (!String(l.t || '').trim() && v && !HINT_TXT.has(v) && !p.noTit){ l.t = v; layersDirty = true; } } if (!liOn()){ liSet(true); if (!liOn()) return; } if ((p.li.st || '') === st) return; stopPlay(); try { filmStop(); } catch(e){} if (st){ p.li.st = st; if (!p.li.c && !p.li.bg && settings.liC) p.li.c = Object.assign({}, settings.liC); } else delete p.li.st; settings.liSt = st; store.set('atelier.settings', settings); layersDirty = true; redraw(); scheduleChecks(); scheduleSave(); }
 function liSet(on){
   const p = pages[0]; if (!p || !story() || !!(p.li && p.li.on) === on) return; stopPlay(); try { filmStop(); } catch(e){}
   if (on && (p.split || p.nv)){ toast(p.split ? '« L’Instant... » demande une photo ou une vidéo plein cadre : désactivez d’abord l’écran partagé.' : '« L’Instant... » ne se combine pas avec la Narration visuelle : désactivez-la d’abord.'); return; }
@@ -14937,7 +14952,13 @@ const liKy = () => lxK() || (liMag() ? 'mag' : 'ins');
 let LI_RAW = false; function liBase(ctx, ex){ LI_RAW = true; try { return liLayout(ctx, ex); } finally { LI_RAW = false; } }
 function liRngOf(G){ return [Math.min(0, lxTop() - G.Y), Math.max(0, lxBot() - (lxPm() ? LX.PI + 2 : 0) - G.y1)]; }
 function liDyOf(){ const l = pages[0] && pages[0].li, v = l && l.dy; return (v && +v[liKy()]) || 0; }
-function liMove(v){ if (lxK()){ lxMove(v); return; } const l = pages[0] && pages[0].li; if (!l) return; const K = liKy(), R = liRngOf(liBase(mx, true)), q = Math.round(Math.max(R[0], Math.min(R[1], v))); l.dy = Object.assign({}, l.dy); if (q) l.dy[K] = q; else delete l.dy[K]; layersDirty = true; redraw(); scheduleSave(); }
+function liSetDy(v){ const l = pages[0] && pages[0].li; if (!l) return; const K = liKy(), R = lxK() ? lxRng() : liRngOf(liBase(mx, true)), q = Math.round(Math.max(R[0], Math.min(R[1], v))); l.dy = Object.assign({}, l.dy); if (q) l.dy[K] = q; else delete l.dy[K]; layersDirty = true; }
+/* version 364 : pendant le glissement, le fond est figé : les vidéos ne sont plus redessinées à chaque mouvement du doigt (sur iPhone, elles pouvaient disparaître un instant) */
+let LIZ = null, LI_HIDE = false, liRaf = 0;
+function liFreeze(){ if (LIZ) return; LI_HIDE = true; try { redraw(); } finally { LI_HIDE = false; } if (!liFreeze.c){ liFreeze.c = document.createElement('canvas'); } const c = liFreeze.c; if (c.width !== W || c.height !== H){ c.width = W; c.height = H; } const g = c.getContext('2d'); g.clearRect(0, 0, W, H); g.drawImage(stage, 0, 0, W, H); LIZ = c; }
+function liPaint(){ cancelAnimationFrame(liRaf); liRaf = requestAnimationFrame(() => { if (!LIZ) return; sctx.save(); sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.globalAlpha = 1; sctx.globalCompositeOperation = 'source-over'; sctx.drawImage(LIZ, 0, 0, W, H); sctx.restore(); sctx.save(); try { liDraw(sctx, true); } finally { sctx.restore(); } }); }
+function liMove(v){ if (!pages[0] || !pages[0].li) return; liFreeze(); liSetDy(v); liPaint(); }
+function liDrop(){ if (!LIZ) return; cancelAnimationFrame(liRaf); LIZ = null; redraw(); scheduleSave(); }
 { const a = liLayout; liLayout = function(ctx, ex){ const G = a.apply(this, arguments); if (LI_RAW || !G || lxK()) return G; const v = liDyOf(); if (!v) return G; const R = liRngOf(G), d = Math.max(R[0], Math.min(R[1], v)); if (!d) return G; const o = Object.assign({}, G, { dy:d }); ['Y', 'yC', 'yT', 'yR', 'y1'].forEach(k => { if (typeof o[k] === 'number') o[k] += d; }); return o; }; }
 { const a = liDraw; liDraw = function(ctx, ex, ph){ if (!lxK()) return a.apply(this, arguments); const G = lxLayout(ctx, ex); if (!G.empty) lxDraw(ctx, G, ph); }; }
 { const a = liTM; liTM = function(){ return lxK() ? 2 : a(); }; }
@@ -14967,8 +14988,8 @@ function lxBuild(){
   $('liT').closest('.fd').after(F); { const q = document.createElement('div'); q.className = 'fd'; q.id = 'lxPiF'; q.innerHTML = '<div class="t"><label>Sous la carte</label></div><div class="c"><button type="button" id="lxPi" aria-pressed="true">« Plus d’infos en description »</button></div>'; $('liR').closest('.fd').after(q); }
   const upd = () => { stopPlay(); layersDirty = true; redraw(); scheduleChecks(); scheduleSave(); }, st = (i, j, v) => { const l = pages[0] && pages[0].li, K = lxK(); if (!l || !K) return; if (K === 'fil'){ const a = l.fe = [0, 1, 2].map(k => ((l.fe || [])[k] || ['', '']).slice()); a[i][j] = v; } else { const a = l.fp = [0, 1, 2].map(k => (l.fp || [])[k] || ''); a[i] = v; } upd(); };
   [0, 1, 2].forEach(i => { $('lxD' + i).addEventListener('input', e => st(i, 0, e.target.value)); $('lxX' + i).addEventListener('input', e => st(i, 1, e.target.value)); });
-  $('lxY').addEventListener('input', e => { stopPlay(); lxMove(-e.target.value); });
-  { const q = document.createElement('div'); q.className = 'fd'; q.id = 'liYF'; q.innerHTML = '<div class="t"><label for="liY">Hauteur du bloc</label><output id="liYo"></output></div><input id="liY" type="range" step="10" style="padding:0;border:0;background:none;min-height:36px;accent-color:var(--liT)"><p class="m">Vous pouvez aussi faire glisser le bloc au doigt sur l’image.</p>'; $('liR').closest('.fd').after(q); q.querySelector('input').addEventListener('input', e => { stopPlay(); liMove(-e.target.value); }); }
+  $('lxY').addEventListener('input', e => { stopPlay(); liMove(-e.target.value); }); $('lxY').addEventListener('change', liDrop);
+  { const q = document.createElement('div'); q.className = 'fd'; q.id = 'liYF'; q.innerHTML = '<div class="t"><label for="liY">Hauteur du bloc</label><output id="liYo"></output></div><input id="liY" type="range" step="10" style="padding:0;border:0;background:none;min-height:36px;accent-color:var(--liT)"><p class="m">Vous pouvez aussi faire glisser le bloc au doigt sur l’image.</p>'; $('liR').closest('.fd').after(q); q.querySelector('input').addEventListener('input', e => { stopPlay(); liMove(-e.target.value); }); q.querySelector('input').addEventListener('change', liDrop); }
   $('lxPi').onclick = () => { const l = pages[0] && pages[0].li; if (!l) return; if (l.pi === false) delete l.pi; else l.pi = false; upd(); }; return true;
 }
 { const a = liUI; liUI = function(){ a.apply(this, arguments); if (!lxBuild()) return; const on = liOn(), K = on ? lxK() : '', at = (e, k, v) => { if (e && e.getAttribute(k) !== v) e.setAttribute(k, v); }, txt = (e, v) => { if (e.textContent !== v) e.textContent = v; };
@@ -14982,7 +15003,7 @@ function lxBuild(){
   liProblems(mx).filter(m => !/^titre/.test(m)).forEach(m => bad.push(m[0].toUpperCase() + m.slice(1))); const none = !G.TL.length && !G.it.length; txt($('lxM'), none ? '' : bad.join('. ') + (bad.length ? '.' : ''));  { const R = lxRng(), e = $('lxY'), v = Math.max(R[0], Math.min(R[1], lxDy())); at(e, 'min', String(-R[1])); at(e, 'max', String(-R[0])); if (document.activeElement !== e && +e.value !== -v) e.value = -v; txt($('lxYo'), v ? (v < 0 ? 'Plus haut' : 'Plus bas') : 'Place d’origine'); }
 }; }
 /* glisser le bloc au doigt, de haut en bas seulement ; à deux doigts, la photo se règle comme avant */
-{ let g = null; const end = e => { if (g && e.pointerId === g.id){ const mv = g.mv; g = null; if (mv){ e.stopImmediatePropagation(); stage._stampMoved = true; setTimeout(() => { stage._stampMoved = false; }, 400); stage.dispatchEvent(new PointerEvent('pointercancel', { pointerId:e.pointerId, bubbles:true })); } } };
+{ let g = null; const end = e => { if (g && e.pointerId === g.id){ const mv = g.mv; g = null; liDrop(); if (mv){ e.stopImmediatePropagation(); stage._stampMoved = true; setTimeout(() => { stage._stampMoved = false; }, 400); stage.dispatchEvent(new PointerEvent('pointercancel', { pointerId:e.pointerId, bubbles:true })); } } };
   window.addEventListener('pointerdown', e => { if (e.target !== stage) return; if (g){ g = null; return; } if (!liOn() || playing || filmRun || recording || blurMode) return; const c = toCanvas(e), K = lxK(), G = K ? lxLayout(mx, true) : liLayout(mx, true); if (c.x < LM.X0 || c.x > LX.X1 || c.y < G.Y || c.y > G.y1) return; g = { id:e.pointerId, y:c.y, x:c.x, d:K ? G.y1 - LX.YB : G.dy || 0, mv:false }; }, true);
   window.addEventListener('pointermove', e => { if (!g || e.pointerId !== g.id) return; const c = toCanvas(e); if (!g.mv && Math.abs(c.y - g.y) < 14 && Math.abs(c.x - g.x) < 14) { e.stopImmediatePropagation(); return; } if (!g.mv && Math.abs(c.x - g.x) > Math.abs(c.y - g.y)){ g = null; return; } g.mv = true; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); liMove(g.d + c.y - g.y); }, true);
   window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true); }
