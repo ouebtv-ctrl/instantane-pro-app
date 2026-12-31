@@ -3,8 +3,8 @@
 .spq{display:grid;gap:12px}.spq[hidden]{display:none!important}
 .spqTabs{display:flex;gap:8px;align-items:stretch}.spqSw{width:48px;min-height:52px;flex:0 0 48px;display:flex;align-items:center;justify-content:center;padding:0}
 .spqTabs .seg{flex:1}.spqTabs .seg button{display:grid;gap:2px;justify-items:center;padding:6px 4px;min-height:52px}.spqTabs .seg b{font-size:15px}.spqTabs .seg small{font-size:12px;opacity:.85;font-weight:500}
-.spqStrip{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 8px;touch-action:pan-x;-webkit-overflow-scrolling:touch}.spqStrip.dragging{overflow:visible}
-.spqTh{position:relative;flex:0 0 64px;width:64px;height:84px;padding:0;border-radius:10px;overflow:hidden;border:2px solid rgba(0,0,0,.15);background:#1d2a32;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-x;transition:transform .12s}
+.spqRl{margin:2px 2px -10px!important;padding:0!important;line-height:1.3;font-size:13px;font-weight:600;opacity:.8}.spqRl.on{opacity:1;font-weight:800}.spqStrip{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 8px;touch-action:pan-x;-webkit-overflow-scrolling:touch}.spqStrip.dragging{overflow:visible}
+.spqTh{position:relative;flex:0 0 64px;width:64px;height:74px;padding:0;border-radius:10px;overflow:hidden;border:2px solid rgba(0,0,0,.15);background:#1d2a32;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-x;transition:transform .12s}
 .spqTh canvas{width:100%;height:100%;display:block;pointer-events:none}.spqTh.sel{border:3px solid #FFC301}
 .spqTh .n{position:absolute;left:4px;top:4px;min-width:20px;height:20px;border-radius:6px;background:#FFC301;color:#111;font:800 12px/20px system-ui,sans-serif;text-align:center}
 .spqTh .d{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);color:#fff;font:700 11px/1.6 system-ui,sans-serif;text-align:center}
@@ -31,7 +31,7 @@
 .pdcSrc .win{position:absolute;top:-3px;bottom:-3px;border:3px solid #FFC301;border-radius:6px;background:rgba(255,195,1,.18);pointer-events:none}
 
 .spqTh.lift{z-index:5;box-shadow:0 12px 24px rgba(0,0,0,.45);border-color:#FFC301}.spqTh.markL{box-shadow:-6px 0 0 -2px #FFC301}.spqTh.markR{box-shadow:6px 0 0 -2px #FFC301}
-.spqAdd{position:relative;flex:0 0 64px;width:64px;height:84px;border-radius:10px;border:2px dashed rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:300;cursor:pointer}
+.spqAdd{position:relative;flex:0 0 64px;width:64px;height:74px;border-radius:10px;border:2px dashed rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:300;cursor:pointer}
 .spqAdd input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
 .spqCtx{display:grid;gap:8px;background:var(--field,rgba(0,0,0,.05));border-radius:12px;padding:10px 12px}.spqSelT{margin:0;font-weight:700}
 .spqBtns{display:flex;gap:6px}.spqBtns button{min-width:44px;min-height:44px}
@@ -1618,7 +1618,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 364</p>
+      <p class="ver">Atelier Instantané · version 365</p>
     </div>
   </div>
 </div>
@@ -4275,7 +4275,7 @@ function seqZone(ctx, P, r, hh){
     const g = z.cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, hh);
     const bct = BLUR_CT; if (live) BLUR_CT = Math.max(0, lu); try { /* version 353 : l’heure du flou suivi est celle de la vidéo affichée dans la zone, pas celle du plan */
     const kI = live && !isVid(c.img) ? kbAmt() : 0, kM = kI ? kbMvZ(c, r, lj) : 'none';
-    if (kI && kM !== 'none') drawKB(g, kbProxy(c), ld ? lu / ld : 0, kM, kI * kbDurK(ld)); else drawHalfMedia(g, clipSrc(c)); /* version 290 : effet Ken Burns sur chaque photo du haut et du bas, réglages du film */
+    if (kI && kM !== 'none') drawKB(g, kbProxy(c), ld ? lu / ld : 0, kM, kI * kbDurK(ld)); else if (!live) vGuard(g, c, hh, () => drawHalfMedia(g, clipSrc(c))); /* version 365 : la zone garde sa dernière image */ else drawHalfMedia(g, clipSrc(c)); /* version 290 : effet Ken Burns sur chaque photo du haut et du bas, réglages du film */
     } finally { BLUR_CT = bct; }
     z.ok = ready; z.key = c;
   }
@@ -4658,10 +4658,15 @@ async function addClips(P, r, files){
 /* ---------- interface : onglets Haut et Bas, rangée de plans, glisser-déposer, flèches de secours ---------- */
 let spqDrag = null, spqJust = 0;
 function spqPlan(){ const k = filmCur(); const p = k >= 0 ? pages[k] : null; return p && planSp(p) && k >= 0 ? { k, p } : null; } /* version 293 : aussi la couverture */
-function clipThumb(c, w, h){
-  const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.fillStyle = '#1d2a32'; g.fillRect(0, 0, cv.width, cv.height);
-  let s = c && c.img; if (isVid(s)) s = s.readyState >= 2 && (s._shown || !s._poster) ? s : s._poster;
-  if (s){ try { const iw = s.videoWidth || s.naturalWidth || s.width, ih = s.videoHeight || s.naturalHeight || s.height, k = Math.max(cv.width / iw, cv.height / ih); g.drawImage(s, (cv.width - iw * k) / 2, (cv.height - ih * k) / 2, iw * k, ih * k); } catch(e){} }
+function clipThumb(c, w, h){ /* version 365 : une vidéo pas encore prête prend sa dernière image connue, puis la vignette se complète seule */
+  const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); let n = 0;
+  const go = () => {
+    g.fillStyle = '#1d2a32'; g.fillRect(0, 0, cv.width, cv.height); const v = c && c.img, vid = isVid(v); let s = v, ok = !vid;
+    if (vid){ const k = VGOOD.get(v); s = v.readyState >= 2 && !v.seeking && (v._shown || !v._poster) ? v : v._poster; ok = !!s; if (!s && k) s = k.c; }
+    if (s){ try { const iw = s.videoWidth || s.naturalWidth || s.width, ih = s.videoHeight || s.naturalHeight || s.height, k = Math.max(cv.width / iw, cv.height / ih); g.drawImage(s, (cv.width - iw * k) / 2, (cv.height - ih * k) / 2, iw * k, ih * k); if (vid && s === v && vgMax(cv, 0, 0, cv.width, cv.height) < 8) ok = false; } catch(e){ ok = false; } }
+    if (!ok && n++ < 8) setTimeout(() => { if (cv.isConnected && !filmRun && !playing && !recording) go(); }, 500);
+  };
+  go();
   return cv;
 }
 function spqClock(t){ t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = Math.round(t - m * 60); return m + ':' + String(s).padStart(2, '0'); }
@@ -4700,7 +4705,10 @@ function spqUI(){
     seg.append(b);
   });
   tabs.append(sw, seg); box.append(tabs);
-  /* rangée de plans */
+  /* version 365 : les deux rangées, haut et bas, toujours visibles ensemble */
+  ['top', 'bot'].forEach(h => {
+  const r = roleOf(p, h), L = clipsOf(p, r), cur = h === half ? curOf(p, r) : -1;
+  const rl = el('p', 'spqRl' + (h === half ? ' on' : ''), (h === 'top' ? 'Haut' : 'Bas') + ' · ' + (r === 'A' ? 'Son' : 'Illustration')); box.append(rl);
   const strip = el('div', 'spqStrip'); strip.setAttribute('role', 'list');
   L.forEach((c, j) => {
     const b = el('button', 'spqTh' + (j === cur ? ' sel' : '')); b.type = 'button'; b.dataset.j = j; b.setAttribute('role', 'listitem');
@@ -4717,11 +4725,12 @@ function spqUI(){
   if (L.length < SPQ_MAX){
     const a = el('label', 'spqAdd'); a.setAttribute('aria-label', r === 'A' ? 'Ajouter des photos ou des vidéos à la séquence Son' : 'Ajouter des photos ou des vidéos à l’illustration');
     a.append(el('span', '', '+')); const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'image/*,video/*';
-    inp.addEventListener('change', async e => { const files = Array.from(e.target.files || []); e.target.value = ''; if (!files.length) return; filmStop(); stopPlay(); await addClips(p, r, files); filmStripUI(); filmInfo(); fillEditor(); redraw(); scheduleSave(); });
+    inp.addEventListener('change', async e => { const files = Array.from(e.target.files || []); e.target.value = ''; if (!files.length) return; half = h; filmStop(); stopPlay(); await addClips(p, r, files); filmStripUI(); filmInfo(); fillEditor(); redraw(); scheduleSave(); });
     a.append(inp); strip.append(a);
   }
   strip.addEventListener('touchmove', e => { if (spqDrag && spqDrag.armed) e.preventDefault(); }, { passive:false });
   box.append(strip);
+  });
   /* plan sélectionné */
   const c = L[cur];
   if (c){
@@ -6457,18 +6466,20 @@ function montTimes(){
   const it0 = n > 1 && mType(pages[0]) === 'itv'; /* version 83 : montage ouvert par une interview, titre affiché comme en story vidéo (6 s puis fondu), synthé ensuite */
   let tEnd = n > 1 ? Math.min(st[1].start, TITLE_HOLD + TITLE_FADE) : Math.min(st[0].dur, TITLE_HOLD + TITLE_FADE), tFade = Math.min(TITLE_FADE, tEnd / 2) /* version 222 : titre 4,5 s comme ailleurs, plus sur toute la première photo */, last = st[n - 1];
   const nv = nvOn() && n > 1; if (nv){ tEnd = nvTEnd(); tFade = TITLE_FADE; } /* version 189 : Narration visuelle, titre 6 s puis fondu de 3 s, sans sous-titre pendant ce temps */
+  const zz = nv ? 0 : liZ(total); if (zz > 0){ tEnd = zz; tFade = Math.min(TITLE_FADE, tEnd / 2); } /* version 365 */
   const me = c.on ? crStart : (sigOn() && sigFits(total) ? total - sigCfg().dur : total);
   let mA = (n > 1 ? last.start + f0 : tEnd) + 0.3, mB = Math.max(mA + 1, me); const moreOn = moreOnNow(), syn = [];
   if (nv){ const cs = last.start + f0; mB = me; mA = Math.max(cs + 0.3, mB - MORE_SHOW); } /* version 198 : « Plus d’infos » sur la fin de la dernière photo, en même temps que les sous-titres */ /* version 191 : « Plus d’infos » après le dernier sous-titre de la dernière photo */
   st.forEach((x, k) => {
     const p = pages[k]; if (mType(p) !== 'itv' || !(String(p.msn || '').trim() || String(p.msf || '').trim())) return;
-    let a = x.start + (k > 0 ? f0 : 0) + 1; if (k === 0) a = Math.max(a, tEnd + 0.5);
+    let a = x.start + (k > 0 ? f0 : 0) + 1; if (k === 0 || zz > 0) a = Math.max(a, tEnd + 0.5);
     const a0 = a, po = pdcOpenEnd(p, a - x.start, x.dur); if (po != null) a = Math.max(a, x.start + po + 1); /* version 306 () : le synthé attend le visage après un plan de coupe d'ouverture */
     let b = a + 0.75 * x.dur;
     if (k < n - 1) b = Math.min(b, x.start + x.dur - f0 - 0.3);
     if (b - a < 1.5 && po == null){ a = x.start + (k > 0 ? f0 : 0) + 0.3; b = Math.max(b, Math.min(a + 1.5, x.start + x.dur - 0.2)); } /* version 267 : plus coupé par « Plus d’infos » (chacun sa ligne) ; sur un plan court, il arrive plus tôt */
     b = Math.min(b, a + SYN_MAX); /* version 268 : synthé 8 s au plus, de l’arrivée au départ */
     if (false && planSp(p) && evCfg().on){ /* version 282 : le synthé ne partage plus son temps avec l’événement */ const endP = x.start + x.dur - (k < n - 1 ? f0 : 0) - 0.3, av = endP - a; if (av < 2 * SYN_MAX + 0.3) b = Math.min(b, a + Math.max(2, (av - 0.3) / 2)); } /* version 270 : interview partagée courte, temps partagé à parts égales entre le synthé et l’événement */
+    if (zz > 0 && a < zz + .3){ a = zz + .3; b = Math.min(x.start + x.dur - (k < n - 1 ? f0 : 0) - 0.3, a + SYN_MAX); }
     if (b - a >= 1.2) syn.push({ k, a, b, a0 });
   });
   return { st, total, tEnd, tFade, mA, mB, syn, me };
@@ -6577,7 +6588,7 @@ function narrBilan(){
   else if (!montOn() && !vid && !p.split && pages.length >= 2 && filmVideoPage()) all = 'le film attend la case « Montage » (il contient une vidéo)';
   const T = D ? narrTimes(p, D) : [], M = montGo() ? montTimes() : null;
   I.forEach(x => { const q = T[x.i]; x.T = q || null; x.k = P ? P.k[x.i] : 0; x.at = S[x.i].at != null;
-    if (all) x.why = all; else if (!q) x.why = P ? P.why[x.i] : M && narrIl() ? 'plus de place sur les plans d’illustration' : M ? `faute de place, le montage dure ${fmtS(Math.round(M.total * 10) / 10)}` : `faute de place, la vidéo dure ${fmtS(Math.round(D * 10) / 10)}`;
+    if (all) x.why = all; else if (!q && liOn() && (p.li || {}).d === 'fin') x.why = 'l’habillage reste jusqu’à la fin : choisissez 6 à 12 s dans « Temps d’affichage »'; else if (!q) x.why = P ? P.why[x.i] : M && narrIl() ? 'plus de place sur les plans d’illustration' : M ? `faute de place, le montage dure ${fmtS(Math.round(M.total * 10) / 10)}` : `faute de place, la vidéo dure ${fmtS(Math.round(D * 10) / 10)}`;
     else if (M && q.to <= M.tEnd) x.why = 'le titre est affiché à ce moment'; x.ok = !x.why; });
   return { I, n:I.length, ok:I.filter(x => x.ok).length, pl, can:narrPlCan(), no:[] };
 }
@@ -7268,7 +7279,12 @@ function filmStripUI(){
   const cur = filmK();
   pages.forEach((p, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = i === cur ? 'sel' : ''; b.setAttribute('aria-label', 'Photo ' + (i + 1));
-    if (p.img && !isVid(p.img) && p.url){ const im = document.createElement('img'); im.alt = ''; im.src = p.url; b.append(im); }
+    if (planSp(p)){ /* version 365 : en écran partagé, la vignette montre le haut et le bas */
+      const w = document.createElement('div'); w.style.cssText = 'width:100%;height:100%;display:flex;flex-direction:column;gap:2px;background:#fff';
+      ['top', 'bot'].forEach(h => { const r = roleOf(p, h), t = clipThumb(clipsOf(p, r)[curOf(p, r)], 58, 51); t.style.cssText = 'width:100%;flex:1 1 0;min-height:0;display:block;object-fit:cover'; w.append(t); });
+      b.append(w);
+    }
+    else if (p.img && !isVid(p.img) && p.url){ const im = document.createElement('img'); im.alt = ''; im.src = p.url; b.append(im); }
     else if (p.img && isVid(p.img)){ /* version 72 : vignette vidéo du montage */
       const c = document.createElement('canvas'); c.width = 58; c.height = 103; c.style.cssText = 'width:100%;height:100%;display:block';
       const src = p.img.readyState >= 2 && !p.img.seeking && p.img.currentTime > 0 ? p.img : vidSrc(p.img); const g = c.getContext('2d'); /* version 223 : après une découpe, l’image du nouveau début */ g.fillStyle = '#222'; g.fillRect(0, 0, 58, 103);
@@ -14664,7 +14680,7 @@ function liDraw0(ctx, G, ph){
 { const r0 = renderOne0; renderOne0 = function(ctx, p){
     if (!liOn() || !p || !(p === pages[0] || (p.li && p.li === pages[0].li))) return r0.apply(this, arguments);
     const G = geo(), T = G.top;
-    if (LAYER === 'syn' || LAYER === 'more' || LAYER === 'narr') return null;
+    if (LAYER === 'syn') return r0.apply(this, arguments); if (LAYER === 'more' || LAYER === 'narr') return null;
     if (LAYER === 'title'){ liDraw(ctx, false); return null; }
     if (LAYER === 'all') drawPhoto(ctx, p);
     if (settings.logo) cornerLogo(ctx, rsLogoR(p, W - G.logoR), 56 + T, 112);
@@ -14677,17 +14693,12 @@ function liDraw0(ctx, G, ph){
   }; }
 { const a = stampAt; stampAt = function(ctx, S, t, k, E){ return a.call(this, ctx, S, S && S.li && t >= 0 && t < STAMP_IN ? STAMP_IN : t, k, E); }; }
 /* sans sous-titres, synthé, bandes ni « Plus d’infos » par-dessus */
-{ const a = titleAlpha; titleAlpha = function(){ return liOn() ? 1 : a.apply(this, arguments); }; }
-{ const a = montTitleA; montTitleA = function(){ return liOn() ? 1 : a.apply(this, arguments); }; }
-{ const a = narrAlpha; narrAlpha = function(){ return liOn() ? 0 : a.apply(this, arguments); }; }
-{ const a = synAlpha; synAlpha = function(){ return liOn() ? 0 : a.apply(this, arguments); }; }
+{ const a = titleAlpha; titleAlpha = function(p, t){ return liOn() ? (t >= 0 && liZ(storyD()) > 0 && liGone(t) ? 0 : 1) : a.apply(this, arguments); }; }
+{ const a = montTitleA; montTitleA = function(slides, t){ return liOn() ? (liGone(t, slides && slides.total) ? 0 : 1) : a.apply(this, arguments); }; }
 { const a = fbDraw; fbDraw = function(){ if (!liOn()) return a.apply(this, arguments); }; }
 { const a = fbtEvents; fbtEvents = function(){ return liOn() ? [] : a.apply(this, arguments); }; }
-{ const a = montSynDraw; montSynDraw = function(){ if (!liOn()) return a.apply(this, arguments); }; }
-{ const a = itvSubDraw; itvSubDraw = function(){ if (!liOn()) return a.apply(this, arguments); }; }
-{ const a = itvSoloDraw; itvSoloDraw = function(){ if (!liOn()) return a.apply(this, arguments); }; }
 { const a = itvEvDraw; itvEvDraw = function(){ if (!liOn()) return a.apply(this, arguments); }; }
-function liTl(T){ if (T && liOn()){ T.L = T.L.filter(l => !['titre', 'sous', 'plus', 'synth'].includes(l.k)); try { const w = liWin(liEndOf(T.D, false)); T.L.unshift({ k:'titre', n:'L’Instant', s:[[0, Math.min(T.D, w.z)]] }); } catch(e){} T.clash = false; } return T; }
+function liTl(T){ if (T && liOn()){ T.L = T.L.filter(l => !['titre', 'plus'].includes(l.k)); try { const w = liWin(liEndOf(T.D, false)); T.L.unshift({ k:'titre', n:'L’Instant', s:[[0, Math.min(T.D, w.z)]] }); } catch(e){} T.clash = false; } return T; }
 /* ---------- contrôles : signalés, jamais corrigés à la place d’Eric ---------- */
 function liDur(){ const p = pages[0]; try { return montGo() ? montLen() : p && isVid(p.img) ? (p.vDur || 0) : storyD(); } catch(e){ return 0; } }
 function liProblems(ctx){
@@ -14964,6 +14975,18 @@ function liDrop(){ if (!LIZ) return; cancelAnimationFrame(liRaf); LIZ = null; re
 { const a = liTM; liTM = function(){ return lxK() ? 2 : a(); }; }
 { const a = liHold; liHold = function(){ return lxK() && !(pages[0].li.d) ? LX.HOLD : a(); }; }
 { const a = liWin; liWin = function(end, G0){ if (!lxK()) return a.apply(this, arguments); const G = G0 || lxLayout(mx), n = G.TL.length + G.it.length + 2, out = (n - 1) * LI.STG + LI.OUT; let x = liHold(); if (end > 0) x = Math.max(.5, Math.min(x, end - out - .1)); return { n, x, out, z:x + out }; }; }
+/* version 365 : le bloc de l’habillage ouvre la vidéo, puis les sous-titres narratifs, les noms et les sous-titres d’interview prennent le relais dès qu’il est parti.
+   Avec « Jusqu’à la fin », le bloc reste seul. Un sous-titre par plan : le bloc part avec le plan de couverture. */
+{ const a = liWin; liWin = function(){ const w = a.apply(this, arguments); try { if (narrPl() && montOn() && pages.length > 1 && (pages[0].li || {}).d !== 'fin'){ const cap = mDurOf(0) + .2; if (w.z > cap){ w.x = Math.max(.5, cap - w.out); w.z = w.x + w.out; } } } catch(e){} return w; }; }
+let LIZK = '', LIZV = 0;
+function liZ(D){ if (!(D > 0) || !liOn()) return 0; const l = pages[0].li, k = [D.toFixed(2), l.st, l.d, l.t, l.r, l.n, JSON.stringify([l.fe, l.fp]), narrPl() ? mDurOf(0) : ''].join('|'); if (k === LIZK) return LIZV; let z = 0; try { if (!liLayout(mx).empty) z = Math.min(D, liWin(liEndOf(D, false)).z); } catch(e){} LIZK = k; LIZV = z; return z; }
+{ const a = narrWin; narrWin = function(D){ const w = a.apply(this, arguments), z = liZ(D); if (z > 0) w[0] = z; return w; }; }
+{ const a = synAtOf; synAtOf = function(p){ const t = a.apply(this, arguments), z = p === pages[0] ? liZ(storyD()) : 0; return z > 0 ? Math.max(t, z + .5) : t; }; }
+const liGone = (t, D) => t >= liZ(D || storyD()) - .001;
+{ const a = narrAlpha; narrAlpha = function(p, i, t, D){ return liOn() && !liGone(t, D) ? 0 : a.apply(this, arguments); }; }
+{ const a = synAlpha; synAlpha = function(p, t){ if (liOn()){ if (t === undefined){ if (!isVid(p.img) || !(playing || recording)) return 0; t = p.img.currentTime - (p.vStart || 0); } if (!liGone(t)) return 0; } return a.call(this, p, t); }; }
+{ const a = itvSubDraw; itvSubDraw = function(ctx, slides, t){ if (!liOn() || liGone(t, slides && slides.total)) return a.apply(this, arguments); }; }
+{ const a = itvSoloDraw; itvSoloDraw = function(ctx, p, tt){ if (!liOn() || liGone(tt)) return a.apply(this, arguments); }; }
 function lxPlay(ctx, layer, t, end, k){ /* dessin image par image : arrivée des étapes, point qui clignote, flèche qui bouge ; mise en page mesurée une seule fois */
   const G = layer && layer._lx || liLayout(mx); if (layer) layer._lx = G; if (G.empty) return; const w = liWin(end, G); if (t >= w.z) return; ctx.save(); ctx.globalAlpha = k; LXT = t; try { (G.lx ? lxDraw : lmDraw)(ctx, G, t >= w.x ? liPhase(t, w) : null); } finally { LXT = -1; ctx.restore(); } }
 { const a = liProblems; liProblems = function(ctx){ const K = lxK(); if (!K) return a.apply(this, arguments); const G = lxLayout(ctx), out = [], nm = K === 'fil' ? 'étape' : 'point', D = LXP ? Math.max(0, liEndNow()) : liDur(); if (!G.TL.length) out.push('titre obligatoire'); if (G.TL.length > 2) out.push(`titre trop long : ${G.TL.length} lignes, 2 au maximum. Raccourcissez-le.`); if (G.it.length < 2) out.push(K === 'fil' ? 'il faut au moins deux étapes' : 'il faut au moins deux points');
