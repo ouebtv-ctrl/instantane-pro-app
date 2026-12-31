@@ -1360,7 +1360,7 @@ button.primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 
           </div>
         </details>
       </section>
-      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.43</p>
+      <style>/* version 10.81 : l’indication grisée d’un champ disparaît dès qu’on le touche */input:focus::placeholder,textarea:focus::placeholder{color:transparent!important;opacity:0!important}input:focus::-webkit-input-placeholder,textarea:focus::-webkit-input-placeholder{color:transparent!important}</style><p class="ver">Atelier Instantané Pro · version 11.44</p>
     </div>
   </div>
 </div>
@@ -3988,7 +3988,7 @@ function seqSync(slides, t, held){
     }
     seqVids(S).forEach(v => {
       const w = want.get(v);
-      if (w && !w.snd && S.B.some(e => e.c === w.c) && lecOk(w.c)){ lecWant(w.c, w.t); return; }
+      if (w && (!w.snd || slides.mixOn || w.c.vSound === false) && lecOk(w.c)){ lecWant(w.c, w.t); return; }
       if (!w){ if (!v.paused) try { v.pause(); } catch(e){} return; }
       if (!w.play){ if (!v.paused) try { v.pause(); } catch(e){} if (!v.seeking && Math.abs(v.currentTime - w.t) > (held ? 0.03 : 0.1)) try { v.currentTime = w.t; } catch(e){} return; }
       if (v.paused){ try { v.currentTime = w.t; v.muted = !w.snd || w.c.vSound === false || !previewSound || !!slides.mixOn; try { v.volume = sl.gain == null ? 1 : sl.gain; } catch(_){} const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); } catch(e){} }
@@ -4532,7 +4532,7 @@ function primeVid(v){
 }
 
 function drawSplit(ctx, p){
-  const sb = lecSub(p.sub) || blankSub(), top = p.subTop ? sb : p, bot = p.subTop ? p : sb;
+  const sb = lecSub(p.sub) || blankSub(), pm = lecSub(p), top = p.subTop ? sb : pm, bot = p.subTop ? pm : sb;
   let LP = SUBLOOP; if (!LP && SPLIT_T >= 0 && p.split && story() && pages[0] && pages[0].sub && isVid(pages[0].sub.img)){ const key = pages[0].sub, L = subLen(key), c = Math.floor(SPLIT_T / L); LP = { key, c, u:SPLIT_T - c * L }; }
   SPLIT_D = p.media === 'video' ? (p.vDur || 0) : 0; SPLIT_KB = p.spKB !== false; SPLIT_TR = p.spTr || 'fondu';
   const trame = p.spJoin === 'trame', fondu = p.spJoin === 'fondu' || !p.spJoin; /* version 11.06 : fondu léger par défaut */
@@ -7012,8 +7012,18 @@ function lecWant(c, s){
 function lecDrop(c){ const x = LEC.get(c); if (!x) return; x.dead = true; LEC.delete(c); XFRAME.delete(c); try { if (x.rd) x.rd.close(); } catch(e){} }
 function lecSweep(){ const n = performance.now(); LEC.forEach((x, c) => { if (n - x.use > 1500) lecDrop(c); }); } /* un plan terminé libère sa mémoire */
 function lecEnd(){ [...LEC.keys()].forEach(lecDrop); }
+/* version 11.44 : dans un plan en écran partagé, la vidéo principale (celle qui porte le son) est lue elle aussi directement dans le fichier : le son vient déjà de la bande son préparée.
+   Quel que soit le côté où elle est posée, aucune des deux moitiés ne dépend plus du lecteur vidéo de l’iPhone. */
+function lecMain(sl, slides){ return !!(sl && sl.vid && sl.p.psp && slides && slides.mont && (slides.mixOn || sl.p.vSound === false) && sl.p.blob && sl.p.blob.size < 160e6 && lecOk(sl.p)); }
+/* si une moitié n’avance plus, l’application le dit elle-même, avec son état */
+let LECW = null;
+function lecWatch(slides, t){ const now = performance.now(); if (!LECW || LECW.s !== slides) LECW = { s:slides, m:new Map(), said:false }; if (LECW.said) return;
+  for (const sl of slides){ if (!sl.p || !sl.p.psp || t < sl.start + 0.5 || t > sl.start + sl.dur - 0.3) continue;
+    const L = []; if (sl.vid) L.push(['principale', sl.p, sl.p.subTop ? 'bas' : 'haut']); if (sl.vid2) L.push(['seconde', sl.p.sub, sl.p.subTop ? 'haut' : 'bas']);
+    for (const [nm, c, wh] of L){ const x = LEC.get(c), g = x ? 'd' + (x.n || 0) : 'v' + c.img.currentTime.toFixed(2); let q = LECW.m.get(c); if (!q || q.g !== g || now - q.l > 1000){ LECW.m.set(c, { g, t:now, l:now }); continue; } q.l = now;
+      if (now - q.t > 3000){ LECW.said = true; const i = `${wh}, ${nm}, ${x ? `directe n${x.n || 0} ${x.busy ? 'occupée' : 'libre'} ${x.rd ? 'ouverte' : 'fermée'}` : `lecteur ${c.img.paused ? 'arrêté' : 'lancé'} état ${c.img.readyState}${c.img.seeking ? ' cherche' : ''}`}, ${c.blob ? (LECBAD.has(c.blob) ? 'refusée' : 'fichier ok') : 'sans fichier'}, son ${slides.mixOn ? 'mixé' : 'direct'}`; logErr('vidéo figée : ' + i, true); toast('Vidéo figée (' + i + ')'); clearTimeout(toastT); toastT = setTimeout(() => { const e = document.querySelector('.toast'); if (e) e.remove(); }, 15000); return; } } } }
 function lecSub(sb){ const x = sb && LEC.get(sb); return x && x.f ? Object.assign({}, sb, { img:x.f, extra:[] }) : sb; }
-function vbFilmSync(slides, t){ lecSweep(); /* aperçu : la vidéo de la page affichée joue, les autres sont en pause */
+function vbFilmSync(slides, t){ lecSweep(); lecWatch(slides, t); /* aperçu : la vidéo de la page affichée joue, les autres sont en pause */
   seqSync(slides, t); /* version 11.06 */ pdcSync(slides, t); /* version 11.19 */
   slides.forEach(sl => { if (!sl.vid2) return; const s = sl.p.sub, v = s.img, on = t >= sl.start && t < sl.start + sl.dur, want = (s.vStart || 0) + subLoopOf(s, t - sl.start).u; /* seconde vidéo d’un plan partagé, toujours muette ; version 10.86 : en boucle */
     if (lecOk(s)){ if (t >= sl.start - 2.5 && t < sl.start + sl.dur) lecWant(s, on ? want : (s.vStart || 0)); else if (!v.paused){ try { v.pause(); } catch(e){} } return; }
@@ -7023,6 +7033,7 @@ function vbFilmSync(slides, t){ lecSweep(); /* aperçu : la vidéo de la page af
     if (!on && t < sl.start && sl.start - t < 1.5 && !v.seeking && Math.abs(v.currentTime - (s.vStart || 0)) > 0.05){ try { v.currentTime = s.vStart || 0; } catch(e){} } if (!on) v._cy = 0; }); /* préparée un peu avant son arrivée */
   slides.forEach(sl => {
     if (!sl.vid) return; const v = sl.p.img, on = t >= sl.start && t < sl.start + sl.dur;
+    if (lecMain(sl, slides)){ if (t >= sl.start - 2.5 && t < sl.start + sl.dur) lecWant(sl.p, (sl.p.vStart || 0) + Math.max(0, t - sl.start)); else if (!v.paused){ try { v.pause(); } catch(e){} } return; }
     if (on && v.paused){ try { v.currentTime = (sl.p.vStart || 0) + Math.max(0, t - sl.start); v.muted = sl.p.vSound === false || (slides.mont && (!previewSound || !!slides.mixOn)); try { v.volume = sl.gain == null ? 1 : sl.gain; } catch(_){} const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); } catch(e){} }
     else if (on && slides.mont && !v.seeking && performance.now() - (v._skT || 0) > 2500 && Math.abs(v.currentTime - ((sl.p.vStart || 0) + (t - sl.start))) > 0.5){ try { v._skT = performance.now(); v.currentTime = (sl.p.vStart || 0) + Math.max(0, t - sl.start); } catch(e){} } /* montage : image recalée si elle prend du retard */
     else if (!on && !v.paused){ try { v.pause(); } catch(e){} }
@@ -7159,6 +7170,7 @@ async function filmResume(){
 function filmSeek(t){
   const sl = filmSlidesLive; if (!sl) return; t = Math.max(0, Math.min(sl.total - 0.05, t)); FILMT = t;
   sl.forEach(x => { if (!x.vid) return; const v = x.p.img, on = t >= x.start - 0.01 && t < x.start + x.dur; if (!v.paused){ try { v.pause(); } catch(e){} }
+    if (on && lecMain(x, sl)){ lecWant(x.p, (x.p.vStart || 0) + Math.max(0, t - x.start)); return; }
     if (on){ const want = (x.p.vStart || 0) + Math.max(0, t - x.start); if (!v.seeking && Math.abs(v.currentTime - want) > 0.03){ try { v.currentTime = want; } catch(e){} } } });
   sl.forEach(x => { if (!x.vid2) return; const s = x.p.sub, v = s.img, on = t >= x.start - 0.01 && t < x.start + x.dur; if (!v.paused){ try { v.pause(); } catch(e){} }
     if (on && lecOk(s)){ lecWant(s, (s.vStart || 0) + subLoopOf(s, t - x.start).u); return; }
