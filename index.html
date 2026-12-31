@@ -1618,7 +1618,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 362</p>
+      <p class="ver">Atelier Instantané · version 363</p>
     </div>
   </div>
 </div>
@@ -14631,8 +14631,8 @@ function liDraw(ctx, ex, ph){
 function liDraw0(ctx, G, ph){
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; const A = ctx.globalAlpha, sh = (i, w) => { if (!ph) return true; const a = ph.at(i); if (a >= 1) return false; ctx.translate(a * (W - LI.X + 20) * RSX, 0); return true; };
   /* dégradé long et progressif : naît sur la dernière bande du titre, se renforce jusqu'en bas */
-  if (liRS()){ /* version 338 : voile adouci derrière le texte seulement ; il s’éteint avant la mention « Image réseaux sociaux » et la source, qui restent nettes */
-    const y = G.yR - LI.GH, z = G.y1 + 110, X = LI.X - 8 * RSX, w = (RS_X1 - RS_X0) * RSX, g = ctx.createLinearGradient(0, y, 0, z), N = 24, s3 = u => u * u * (3 - 2 * u), T = (G.y1 - y) / (z - y); for (let i = 0; i <= N; i++){ const t = i / N, e = t < T ? s3(Math.min(1, t / (T * .55))) : 1 - s3((t - T) / (1 - T)); g.addColorStop(t, `rgba(8,10,12,${(.6 * liGa() / LI.GA * e).toFixed(4)})`); } ctx.fillStyle = g; if (ph) ctx.globalAlpha = A * ph.g; ctx.fillRect(X, y, w, z - y); ctx.globalAlpha = A;
+  if (liRS() || G.dy < -40){ /* version 338 : voile adouci derrière le texte seulement ; il s’éteint avant la mention « Image réseaux sociaux » et la source, qui restent nettes */
+    const y = G.yR - LI.GH, z = G.y1 + 110, X = liRS() ? LI.X - 8 * RSX : 0, w = liRS() ? (RS_X1 - RS_X0) * RSX : W, g = ctx.createLinearGradient(0, y, 0, z), N = 24, s3 = u => u * u * (3 - 2 * u), T = (G.y1 - y) / (z - y); for (let i = 0; i <= N; i++){ const t = i / N, e = t < T ? s3(Math.min(1, t / (T * .55))) : 1 - s3((t - T) / (1 - T)); g.addColorStop(t, `rgba(8,10,12,${(.6 * liGa() / LI.GA * e).toFixed(4)})`); } ctx.fillStyle = g; if (ph) ctx.globalAlpha = A * ph.g; ctx.fillRect(X, y, w, z - y); ctx.globalAlpha = A;
   } else { const y = G.yR - LI.GH, g = ctx.createLinearGradient(0, y, 0, H), N = 24; for (let i = 0; i <= N; i++){ const t = i / N, e = (1 - Math.pow(1 - t, LI.GP)) * Math.min(1, t / .12) ** .5; g.addColorStop(t, `rgba(8,10,12,${(liGa() * e).toFixed(4)})`); } ctx.fillStyle = g; if (ph) ctx.globalAlpha = A * ph.g; ctx.fillRect(0, y, W, H - y); ctx.globalAlpha = A; }
   /* étiquette : couleur du cartouche du lieu */
   ctx.font = `italic 700 ${LI.LS}px ${LI_FAM}`; const lw = G.lw, lc = capH(ctx, LI.LS);
@@ -14932,6 +14932,13 @@ function lxDraw0(ctx, G, ph){
   ctx.restore();
 }
 { const a = liLayout; liLayout = function(ctx, ex){ return lxK() ? lxLayout(ctx, ex) : a.apply(this, arguments); }; }
+/* version 363 : Carte et L’Instant se déplacent aussi de haut en bas (au doigt ou avec « Hauteur du bloc »), comme Fil et Points ; chaque habillage garde sa hauteur */
+const liKy = () => lxK() || (liMag() ? 'mag' : 'ins');
+let LI_RAW = false; function liBase(ctx, ex){ LI_RAW = true; try { return liLayout(ctx, ex); } finally { LI_RAW = false; } }
+function liRngOf(G){ return [Math.min(0, lxTop() - G.Y), Math.max(0, lxBot() - (lxPm() ? LX.PI + 2 : 0) - G.y1)]; }
+function liDyOf(){ const l = pages[0] && pages[0].li, v = l && l.dy; return (v && +v[liKy()]) || 0; }
+function liMove(v){ if (lxK()){ lxMove(v); return; } const l = pages[0] && pages[0].li; if (!l) return; const K = liKy(), R = liRngOf(liBase(mx, true)), q = Math.round(Math.max(R[0], Math.min(R[1], v))); l.dy = Object.assign({}, l.dy); if (q) l.dy[K] = q; else delete l.dy[K]; layersDirty = true; redraw(); scheduleSave(); }
+{ const a = liLayout; liLayout = function(ctx, ex){ const G = a.apply(this, arguments); if (LI_RAW || !G || lxK()) return G; const v = liDyOf(); if (!v) return G; const R = liRngOf(G), d = Math.max(R[0], Math.min(R[1], v)); if (!d) return G; const o = Object.assign({}, G, { dy:d }); ['Y', 'yC', 'yT', 'yR', 'y1'].forEach(k => { if (typeof o[k] === 'number') o[k] += d; }); return o; }; }
 { const a = liDraw; liDraw = function(ctx, ex, ph){ if (!lxK()) return a.apply(this, arguments); const G = lxLayout(ctx, ex); if (!G.empty) lxDraw(ctx, G, ph); }; }
 { const a = liTM; liTM = function(){ return lxK() ? 2 : a(); }; }
 { const a = liHold; liHold = function(){ return lxK() && !(pages[0].li.d) ? LX.HOLD : a(); }; }
@@ -14961,12 +14968,14 @@ function lxBuild(){
   const upd = () => { stopPlay(); layersDirty = true; redraw(); scheduleChecks(); scheduleSave(); }, st = (i, j, v) => { const l = pages[0] && pages[0].li, K = lxK(); if (!l || !K) return; if (K === 'fil'){ const a = l.fe = [0, 1, 2].map(k => ((l.fe || [])[k] || ['', '']).slice()); a[i][j] = v; } else { const a = l.fp = [0, 1, 2].map(k => (l.fp || [])[k] || ''); a[i] = v; } upd(); };
   [0, 1, 2].forEach(i => { $('lxD' + i).addEventListener('input', e => st(i, 0, e.target.value)); $('lxX' + i).addEventListener('input', e => st(i, 1, e.target.value)); });
   $('lxY').addEventListener('input', e => { stopPlay(); lxMove(-e.target.value); });
+  { const q = document.createElement('div'); q.className = 'fd'; q.id = 'liYF'; q.innerHTML = '<div class="t"><label for="liY">Hauteur du bloc</label><output id="liYo"></output></div><input id="liY" type="range" step="10" style="padding:0;border:0;background:none;min-height:36px;accent-color:var(--liT)"><p class="m">Vous pouvez aussi faire glisser le bloc au doigt sur l’image.</p>'; $('liR').closest('.fd').after(q); q.querySelector('input').addEventListener('input', e => { stopPlay(); liMove(-e.target.value); }); }
   $('lxPi').onclick = () => { const l = pages[0] && pages[0].li; if (!l) return; if (l.pi === false) delete l.pi; else l.pi = false; upd(); }; return true;
 }
 { const a = liUI; liUI = function(){ a.apply(this, arguments); if (!lxBuild()) return; const on = liOn(), K = on ? lxK() : '', at = (e, k, v) => { if (e && e.getAttribute(k) !== v) e.setAttribute(k, v); }, txt = (e, v) => { if (e.textContent !== v) e.textContent = v; };
   if (!LXP) $('liPick').style.setProperty('--liB', ACC2()); at($('liP3'), 'aria-checked', String(K === 'fil')); at($('liP4'), 'aria-checked', String(K === 'pts')); if (K){ at($('liP2'), 'aria-checked', 'false'); if ($('liP1')) at($('liP1'), 'aria-checked', 'false'); }
   if (!LXP){ const e = $('liGa'), v = Math.round(liGa() * 100), sh = on && !K && !liMag(); $('liGaR').style.display = sh ? 'flex' : 'none'; if (+e.value !== v) e.value = v; txt($('liGaO'), v + ' %'); }
   at($('lxPi'), 'aria-pressed', String(lxPi())); $('lxPiF').style.display = on && (K || LXP || liMag()) ? '' : 'none';
+  { const q = $('liYF'), sh = on && !K; q.style.display = sh ? '' : 'none'; if (sh){ const R = liRngOf(liBase(mx, true)), e = $('liY'), v = Math.max(R[0], Math.min(R[1], liDyOf())); at(e, 'min', String(-R[1])); at(e, 'max', String(-R[0])); if (document.activeElement !== e && +e.value !== -v) e.value = -v; txt($('liYo'), v ? (v < 0 ? 'Plus haut' : 'Plus bas') : 'Place d’origine'); } }
   $('lxF').style.display = K ? 'grid' : 'none'; $('liR').closest('.fd').style.display = K ? 'none' : ''; if (!K) return; if (!LXP){ $('liBgF').hidden = false; lmUI(); }
   const l = pages[0].li, G = lxLayout(mx), put = (id, v) => { const e = $(id); if (document.activeElement !== e && e.value !== v) e.value = v; }, bad = [];
   [0, 1, 2].forEach(i => { const f0 = K === 'fil', x = f0 ? ((l.fe || [])[i] || ['', ''])[1] : (l.fp || [])[i] || '', n = lxS(x).length; txt($('lxL' + i), f0 ? `Étape ${i + 1}${i === 2 ? ', le fait nouveau' : ''}` : `Point ${i + 1}`); $('lxD' + i).style.display = f0 ? '' : 'none'; if (f0) put('lxD' + i, ((l.fe || [])[i] || ['', ''])[0] || ''); put('lxX' + i, x || ''); $('lxD' + i).placeholder = ['Mardi 29, vers 19 h 30', 'Mercredi 30', 'Jeudi 31'][i]; $('lxX' + i).placeholder = i === 2 ? 'Facultatif' : 'Un fait, en deux lignes au plus'; txt($('lxO' + i), `${n} / ${LX.XMAX}`); $('lxO' + i).classList.toggle('w', n > LX.XMAX); });
@@ -14974,8 +14983,8 @@ function lxBuild(){
 }; }
 /* glisser le bloc au doigt, de haut en bas seulement ; à deux doigts, la photo se règle comme avant */
 { let g = null; const end = e => { if (g && e.pointerId === g.id){ const mv = g.mv; g = null; if (mv){ e.stopImmediatePropagation(); stage._stampMoved = true; setTimeout(() => { stage._stampMoved = false; }, 400); stage.dispatchEvent(new PointerEvent('pointercancel', { pointerId:e.pointerId, bubbles:true })); } } };
-  window.addEventListener('pointerdown', e => { if (e.target !== stage) return; if (g){ g = null; return; } if (!liOn() || !lxK() || playing || filmRun || recording || blurMode) return; const c = toCanvas(e), G = lxLayout(mx, true); if (c.x < LM.X0 || c.x > LX.X1 || c.y < G.Y || c.y > G.y1) return; g = { id:e.pointerId, y:c.y, x:c.x, d:G.y1 - LX.YB, mv:false }; }, true);
-  window.addEventListener('pointermove', e => { if (!g || e.pointerId !== g.id) return; const c = toCanvas(e); if (!g.mv && Math.abs(c.y - g.y) < 14 && Math.abs(c.x - g.x) < 14) { e.stopImmediatePropagation(); return; } if (!g.mv && Math.abs(c.x - g.x) > Math.abs(c.y - g.y)){ g = null; return; } g.mv = true; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); lxMove(g.d + c.y - g.y); }, true);
+  window.addEventListener('pointerdown', e => { if (e.target !== stage) return; if (g){ g = null; return; } if (!liOn() || playing || filmRun || recording || blurMode) return; const c = toCanvas(e), K = lxK(), G = K ? lxLayout(mx, true) : liLayout(mx, true); if (c.x < LM.X0 || c.x > LX.X1 || c.y < G.Y || c.y > G.y1) return; g = { id:e.pointerId, y:c.y, x:c.x, d:K ? G.y1 - LX.YB : G.dy || 0, mv:false }; }, true);
+  window.addEventListener('pointermove', e => { if (!g || e.pointerId !== g.id) return; const c = toCanvas(e); if (!g.mv && Math.abs(c.y - g.y) < 14 && Math.abs(c.x - g.x) < 14) { e.stopImmediatePropagation(); return; } if (!g.mv && Math.abs(c.x - g.x) > Math.abs(c.y - g.y)){ g = null; return; } g.mv = true; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); liMove(g.d + c.y - g.y); }, true);
   window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true); }
 /* ===== version 311 : modèles de titrage « Escalier » et « Étoile », pour Story et Film seulement =====
    Données à part (pages[0].ttm) : le titre, les bandes libres et les anciens brouillons ne changent pas.
