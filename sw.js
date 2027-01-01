@@ -1,5 +1,5 @@
-/* Instantané To Go 365 : fonctionnement sans réseau, version af93ac31f342 */
-const V = 'instantane-af93ac31f342';
+/* Instantané To Go 366 : fonctionnement sans réseau, version b3bd113486de */
+const V = 'instantane-b3bd113486de';
 const LOCAL = ["./", "index.html", "manifest.webmanifest", "icone-180.png", "icone-192.png", "icone-512.png", "logo.png", "accueil/a-fleuve.webp", "accueil/a-jeux.webp", "accueil/a-portrait.webp", "accueil/a-sport.webp", "accueil/logo-brun.png", "signature/case-1.jpg", "signature/case-2.jpg", "signature/case-3.jpg", "signature/case-4.jpg", "signature/case-5.jpg", "signature/case-6.jpg", "signature/case-7.jpg", "signature/case-8.jpg", "signature/portrait.jpg", "signature/q.wav"];
 const EXT = ["https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"];
 const FONTS = ["https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600;1,800&display=swap", "https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,400;0,500;0,700;0,800;0,900;1,700&family=Inter+Tight:wght@600;700&display=swap", "https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Kaushan+Script&display=swap", "https://fonts.googleapis.com/css2?family=Roboto:wght@700&display=swap"];
