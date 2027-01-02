@@ -82,6 +82,7 @@
 #mod357 .mNr.m2{flex-wrap:wrap}#mod357 .mNr.m2 .mNx{order:-1;flex:1 0 100%;min-height:0}#mod357 .mCo{flex:1;height:44px;border-radius:22px;background:#fff;color:#0B596F;font-weight:700;font-size:16px}#mod357 .mNr.m2 .mOr{height:44px;border-radius:22px}
 #mod357 .mTa{display:block;flex:none;padding:0 18px 10px;cursor:auto}#mod357 .mTa>span{display:flex;justify-content:space-between;font-weight:700;font-size:16px;margin-bottom:5px}#mod357 .mTa small{font-size:15px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}#mod357 .mTa small.bad{color:#B3261E;background:#fff;border-radius:6px;padding:0 6px}#mod357 textarea{display:block;width:100%;border:0;border-radius:12px;background:#fff;color:#1B2430;font:400 17px/1.35 -apple-system,"Roboto",Arial,sans-serif;padding:10px 12px;resize:none;margin:0;-webkit-user-select:text;user-select:text}
 /* Déclaration express */
+#mod357 .mPk button.mSwi{display:flex;align-items:center;gap:12px}#mod357 .mSwi span{flex:1}#mod357 .mSwi i{flex:none;width:50px;height:30px;border-radius:15px;background:rgba(255,255,255,.25);position:relative;transition:background .15s}#mod357 .mSwi i::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}#mod357 .mSwi[aria-checked=true] i{background:var(--sel)}#mod357 .mSwi[aria-checked=true] i::after{transform:translateX(20px)}#mod357 .mSwi:disabled{opacity:.55}
 #mod357 .mBig{position:relative;flex:1 1 0;min-height:190px;width:calc(100% - 36px);margin:0 18px 11px;border-radius:18px;overflow:hidden;background:var(--tile);border:3px dashed var(--sel);display:grid;place-items:center}#mod357 .mBig.f{border:0}#mod357 .mBig canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#mod357 .mBig em{position:absolute;right:9px;bottom:9px;font:700 16px/1.2 Arial,sans-serif;background:#1B2430;color:#FFD75E;border-radius:8px;padding:5px 9px}#mod357 .mBc{position:relative;display:flex;flex-direction:column;align-items:center;font-size:17px;font-weight:400;color:var(--ink)}#mod357 .mBc u{width:78px;height:78px;border-radius:50%;background:var(--sel);color:var(--selInk);font:700 52px/74px Arial,sans-serif;text-decoration:none;margin-bottom:10px}#mod357 .mBc b{font:800 25px/1.2 "Roboto Condensed","Arial Narrow",Arial,sans-serif;margin-bottom:3px}
 #mod357 button.mLn{flex:none;display:flex;align-items:center;gap:11px;width:calc(100% - 36px);margin:0 18px 8px;min-height:57px;background:var(--tile);border:1.5px solid var(--line);border-radius:14px;padding:7px 11px 7px 14px;text-align:left}#mod357 button.mLn.op{border-style:dashed}#mod357 button.mLn:disabled{opacity:.55}#mod357 .mLt{flex:1;min-width:0;display:block}#mod357 .mLt small{display:block;font-size:14px;line-height:1.25;color:var(--sub);font-weight:400}#mod357 .mLt b{display:block;font-size:17px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mod357 .mLn i{flex:none;font:700 15px/1.2 Arial,sans-serif;background:#fff;color:#0B596F;border-radius:20px;padding:9px 13px}#mod357 .mLn i.ok{background:var(--sel);color:var(--selInk)}
 #mod357 .mFh{display:flex;justify-content:space-between}#mod357 .mFh small{font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}#mod357 .mFh small.bad{color:#B3261E;background:#fff;border-radius:6px;padding:0 6px}#mod357 .mFd textarea{margin-top:5px;font-size:18px}#mod357 .mNo2{color:var(--sub);margin-top:-6px!important}#mod357 .mIl{max-height:46vh;overflow-y:auto;display:grid;gap:9px}#mod357 .mIr{display:flex;gap:13px;align-items:center;background:var(--tile);border-radius:14px;padding:9px}#mod357 .mIr canvas{width:60px;height:80px;border-radius:9px;background:#063F4F;flex:none}#mod357 .mIr b{font-size:17px}#mod357 .mIb{display:flex;gap:8px;margin-top:8px}#mod357 .mPk .mIb button{width:auto;min-width:52px;min-height:42px;padding:0 14px;text-align:center;font-weight:700;font-size:15px;background:#fff;color:#0B596F;border:0;border-radius:12px}#mod357 .mRe p.lg b{flex:0 0 52px}#mod357 .mRe p.lg span{white-space:normal}
@@ -1676,7 +1677,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 370</p>
+      <p class="ver">Atelier Instantané · version 371</p>
     </div>
   </div>
 </div>
@@ -7844,7 +7845,7 @@ window.__modTag = i => { const M = modOf(), p = pages[i]; return M && p && p.msl
   let FIi = 0, FIh = ''; FI.onchange = async () => { const F = [...(FI.files || [])], i0 = FIi, h = FIh; if (F.length > 1 && mt()){ let i = i0, n = 0; for (const x of F){ if (i < 0 || R.hidden || !mt()) break; const e = at(i) >= 0; if (!e) { await put(i, x, h); if (at(i) >= 0) n++; } i = mtR().find(j => at(j) < 0); if (i == null) i = mtFree(); } if (!R.hidden && mt()){ vue = 'cases'; fill(); say(n < F.length ? `${n} vidéos ajoutées sur ${F.length}.` : `${n} vidéos ajoutées : touchez chacune pour choisir son passage.`); } return; } if (F[0]) put(i0, F[0], h); };
   const ask = (i, h) => { if (busy >= 0) return; if (!h && isI(i)) h = P(i) && P(i).mtype !== 'itv' ? 'libre' : 'itv'; FIi = i; FIh = h || ''; FI.accept = h === 'itv' || h === 'split' ? 'video/*' : 'video/*,image/*'; FI.multiple = mt() && !de() && i > 0 && i < MT_F && at(i) < 0; FI.value = ''; FI.click(); };
   /* ordre des cases : celui du modèle, ou celui choisi avec « Changer l’ordre » ; le plan de fin reste à la fin */
-  const ord = () => { const n = S().length, o = pages[0].mord; if (de()) return [1, MT_F]; if (mt()) return Array.isArray(o) && o.length > 2 && o[0] === 0 && o[o.length - 1] === MT_F ? o : [0, 1, MT_F]; return Array.isArray(o) && o.length === n ? o : S().map((_, i) => i); }, pos = i => ord().indexOf(i), num = i => pos(i) + 1;
+  const ord = () => { const n = S().length, o = pages[0].mord; if (de()) return [0, 1, MT_F]; if (mt()) return Array.isArray(o) && o.length > 2 && o[0] === 0 && o[o.length - 1] === MT_F ? o : [0, 1, MT_F]; return Array.isArray(o) && o.length === n ? o : S().map((_, i) => i); }, pos = i => ord().indexOf(i), num = i => pos(i) + 1;
   /* écran partagé : une vidéo verticale est cadrée plus haut, pour garder le visage entier */
   const face = p => { const v = p.img; if (p.psp && isVid(v) && v.videoHeight > v.videoWidth && p.cy === .5) p.cy = .36; };
   const oPos = (e, m, cy, r) => { const w = m.videoWidth || m.naturalWidth || 1, h = m.videoHeight || m.naturalHeight || 1, f = (w / r) / h; e.style.objectPosition = '50% ' + (f < 1 ? Math.max(0, Math.min(100, (cy - f / 2) / (1 - f) * 100)) : 50) + '%'; };
@@ -8082,7 +8083,7 @@ window.__modTag = i => { const M = modOf(), p = pages[i]; return M && p && p.msl
   function de(){ return pages[0].mod === 'de'; }
   function mtR(){ return ord().filter(i => i > 0 && i < MT_F); }
   function mtL(){ return mtR().filter(i => at(i) >= 0); }
-  function mtName(i){ if (de()) return i === MT_F ? 'Plan de fin' : 'La déclaration'; return i === 0 ? 'Ouverture' : i === MT_F ? 'Plan de fin' : `Réaction ${pos(i)}`; }
+  function mtName(i){ if (de()) return i === MT_F ? 'Plan de fin' : i === 0 ? 'Image d’ouverture' : 'La déclaration'; return i === 0 ? 'Ouverture' : i === MT_F ? 'Plan de fin' : `Réaction ${pos(i)}`; }
   function mtFree(){ if (de()) return -1; const o = ord(); for (let i = 1; i <= MT_N; i++) if (!o.includes(i)) return i; return -1; }
   function mtPut(i){ const o = ord().slice(); if (!o.includes(i)) o.splice(o.length - 1, 0, i); pages[0].mord = o; }
   function mtAdd(){ const e = mtR().find(i => at(i) < 0), i = e == null ? mtFree() : e; if (i < 0){ say(`${MT_N} réactions au maximum.`); return; } ask(i, 'itv'); }
@@ -8220,23 +8221,43 @@ window.__modTag = i => { const M = modOf(), p = pages[i]; return M && p && p.msl
   const FP = el('input'); FP.type = 'file'; FP.multiple = true; FP.accept = 'image/*,video/*'; FP.id = 'deFi'; FP.tabIndex = -1; FP.setAttribute('aria-hidden', 'true'); FP.style.cssText = FI.style.cssText; document.body.append(FP);
   FP.onchange = async () => {
     const F = [...(FP.files || [])], p = P(1); FP.value = ''; if (!F.length || !p || busy >= 0) return; const k = at(1), v0 = p.vStart || 0; busy = 1; fill(); say('Chargement des images…');
-    const neuf = !(p.pdc && p.pdc.length); let T = null; try { if (neuf) delete p.pdcSyn; T = montTimes(); pdcEd = null; await pdcAdd(p, k, F); if (neuf) deSpread(p, k, T); } catch(e){}
-    pdcEd = null; busy = -1; save(); if (R.hidden || !de()) return; vue = 'cases'; fill(); if (p.pdc && p.pdc.length) dePdc();
+    const neuf = !deCut(p).length; let T = null; try { if (neuf) delete p.pdcSyn; T = montTimes(); pdcEd = null; await pdcAdd(p, k, F); if (neuf) deSpread(p, k, T); } catch(e){}
+    pdcEd = null; busy = -1; save(); if (R.hidden || !de()) return; vue = 'cases'; fill(); if (deCut(p).length) dePdc();
   };
   /* premier placement : jamais sous le titre ; après le nom si la place suffit, sinon après 4 s de nom lisible, et les images se partagent le temps qui reste */
   function deSpread(p, k, T){
-    const L = (p.pdc || []).filter(c => c && c.img), n = L.length, D = p.vDur, v0 = p.vStart || 0, y = T && T.syn.find(q => q.k === k), e = D - .3; if (!n) return; let s = Math.max(3, T ? T.tEnd + .3 : 3), to = 0;
+    const L = (p.pdc || []).filter(c => c && c.img && !c.jo).sort((x, z) => (x.a || 0) - (z.a || 0)), n = L.length, D = p.vDur, v0 = p.vStart || 0, s0 = T && T.st[k] ? T.st[k].start : 0, y0 = T && T.syn.find(q => q.k === k), y = y0 && { a:y0.a - s0, b:y0.b - s0 }, e = D - Math.max(.3, Math.min(3, D * .2)); /* version 371 : on revient sur le visage pour finir */ if (!n) return; let s = Math.max(s0 ? 2 : 3, T ? T.tEnd - s0 + .3 : 3), to = 0;
     if (y && e - y.b - .2 >= n * 2.5) s = y.b + .2; else if (y){ s = y.a + 4; to = y.b + .05; p.pdcSyn = false; }
     if (e - s < n * 1.2) s = Math.max(.5, e - n * 1.5); let d = Math.min(4, (e - s) / n); if (to > s + n * d) d = (Math.min(e, to) - s) / n;
     L.forEach(c => { const z = Math.min(d, pdcAvail(c)); c.a = s + v0; c.b = s + z + v0; s += z; });
   }
+  const deCut = p => (p && p.pdc || []).filter(c => c && !c.jo);
+  /* version 371 : image d’ouverture (case 0), avant la voix ; « La voix commence sous l’image » prolonge cette vidéo sur la première seconde de la déclaration (plan de coupe marqué jo, recalé à chaque passage) */
+  const JO = 1, deJoOf = () => { const p = P(1); return p && (p.pdc || []).find(c => c.jo); };
+  function deJoSync(){
+    const p = P(1), q = P(0), j = deJoOf(); if (!j) return; if (j.qi && q && q.img !== j.qi && isVid(q.img)){ j.qi = q.img; deJoSet(true).then(() => { if (!R.hidden && vue === 'cases') fill(); }).catch(() => {}); return; } if (q) j.qi = q.img; if (!q || !isVid(q.img)){ p.pdc = p.pdc.filter(c => c !== j); if (!p.pdc.length) delete p.pdc; return; }
+    const L = vidLen(q) || q.vDur; if ((q.vStart || 0) + q.vDur > L - JO){ q.vStart = Math.max(0, L - JO - q.vDur); if (q.vStart + q.vDur > L - JO) q.vDur = Math.max(1, L - JO); }
+    j.vStart = Math.min(q.vStart + q.vDur, Math.max(0, L - JO)); j.cx = q.cx; j.cy = q.cy; j.zoom = q.zoom; j.a = p.vStart || 0; j.b = j.a + JO;
+  }
+  async function deJoSet(on){
+    const p = P(1), q = P(0); if (!p) return; p.pdc = (p.pdc || []).filter(c => !c.jo);
+    if (on && q && isVid(q.img) && q.blob){ const m = await loadMedia(q.blob instanceof File ? q.blob : new File([q.blob], 'ouverture.mp4', { type:q.blob.type || 'video/mp4' })), c = Object.assign(blankClip(), m, { cx:.5, cy:.5, zoom:1, blurs:[], lock:false, vSound:false, jo:1, qi:q.img }); try { c.img.muted = true; } catch(e){} p.pdc.push(c); deJoSync(); }
+    if (!p.pdc.length) delete p.pdc; save();
+  }
+  function deOuv(){
+    const q = P(0); if (!q) return ask(0); const o = el('div', 'mPk'), b = el('div'), v = isVid(q.img), L = v ? vidLen(q) || q.vDur : 0, can = v && L >= 2, on = !!deJoOf(); o.append(b); o.onclick = e => { if (e.target === o){ o.remove(); fill(); } };
+    b.append(el('h2', '', 'Image d’ouverture'), el('p', 'mNo2', 'Elle passe avant la déclaration, avec son ambiance. Le titre s’affiche dessus.'));
+    const c = btn('', '', () => { o.remove(); cur = 0; vue = 'plan'; fill(); }); c.append(el('b', '', 'Couper, cadrer ou remplacer'), el('small', '', `${n1(shown(q, 0))} s gardées`)); b.append(c);
+    const t = btn('mSwi', '', async () => { t.disabled = true; try { await deJoSet(!on); } catch(e){} o.remove(); deOuv(); }); t.setAttribute('role', 'switch'); t.setAttribute('aria-checked', on); const d = el('span'); d.append(el('b', '', 'La voix commence sous l’image'), el('small', '', can ? 'On l’entend une seconde avant de voir la personne' : v ? 'Vidéo trop courte : 2 secondes au moins' : 'Avec une vidéo seulement')); t.append(d, el('i')); t.disabled = !can && !on; b.append(t);
+    b.append(btn('mNo', 'Retirer l’image d’ouverture', async () => { o.remove(); await deJoSet(false); drop(0); }), btn('mGo3', 'C’est bon', () => { o.remove(); fill(); })); R.append(o);
+  }
   const dePos = () => { const p = P(1); return p && p.pdc ? pdcSegs(p, at(1)) || [] : []; };
   function dePdc(){
-    const old = R.querySelector('.mPk'); if (old) old.remove(); const p = P(1); if (!p || !p.pdc || !p.pdc.length) return fill();
-    const o = el('div', 'mPk'), b = el('div'), S = dePos(); o.append(b); o.onclick = e => { if (e.target === o){ o.remove(); fill(); } }; b.append(el('h2', '', 'Plans d’illustration'), el('p', 'mNo2', 'La voix continue pendant l’image.'));
-    const li = el('div', 'mIl'); p.pdc.map((c, j) => [c, j]).sort((x, y) => x[0].a - y[0].a).forEach(([c, j]) => { const w = el('div', 'mIr'), cv = el('canvas'), g = S.find(x => x.j === j), t = el('span'), mv = d => { pdcSetEdge(p, at(1), j, 'move', g.a + d); save(); dePdc(); }; cv.width = 108; cv.height = 144; let n = 0; const dr = () => { const s = isVid(c.img) ? vidSrc(c.img) : c.img; try { const W0 = s.videoWidth || s.naturalWidth || s.width, H0 = s.videoHeight || s.naturalHeight || s.height, q = Math.max(108 / W0, 144 / H0); cv.getContext('2d').drawImage(s, (108 - W0 * q) / 2, (144 - H0 * q) / 2, W0 * q, H0 * q); } catch(e){ if (n++ < 10 && o.isConnected !== false) setTimeout(dr, 250); } }; dr();
+    const old = R.querySelector('.mPk'); if (old) old.remove(); const p = P(1); if (!p || !deCut(p).length) return fill();
+    const o = el('div', 'mPk'), b = el('div'), S = dePos(); o.append(b); o.onclick = e => { if (e.target === o){ o.remove(); fill(); } }; b.append(el('h2', '', 'Plans d’illustration'), el('p', 'mNo2', 'La voix continue pendant l’image. Ajoutez-en plusieurs : à la fin, on revient sur le visage.'));
+    const li = el('div', 'mIl'); p.pdc.map((c, j) => [c, j]).filter(x => !x[0].jo).sort((x, y) => x[0].a - y[0].a).forEach(([c, j]) => { const w = el('div', 'mIr'), cv = el('canvas'), g = S.find(x => x.j === j), t = el('span'), mv = d => { pdcSetEdge(p, at(1), j, 'move', g.a + d); save(); dePdc(); }; cv.width = 108; cv.height = 144; let n = 0; const dr = () => { const s = isVid(c.img) ? vidSrc(c.img) : c.img; try { const W0 = s.videoWidth || s.naturalWidth || s.width, H0 = s.videoHeight || s.naturalHeight || s.height, q = Math.max(108 / W0, 144 / H0); cv.getContext('2d').drawImage(s, (108 - W0 * q) / 2, (144 - H0 * q) / 2, W0 * q, H0 * q); } catch(e){ if (n++ < 10 && o.isConnected !== false) setTimeout(dr, 250); } }; dr();
       t.append(el('b', '', g ? `De ${tc(g.a)} à ${tc(g.b)}` : 'Hors du passage gardé')); const m = el('span', 'mIb'); if (g){ const x = btn('', '◀', () => mv(-.5)), y = btn('', '▶', () => mv(.5)); x.setAttribute('aria-label', 'Plus tôt'); y.setAttribute('aria-label', 'Plus tard'); m.append(x, y); } m.append(btn('', 'Retirer', () => { pdcRemove(p, j); save(); dePdc(); })); t.append(m); w.append(cv, t); li.append(w); });
-    b.append(li, btn('mNo', '+ Ajouter des images', () => { o.remove(); FP.click(); }), btn('mGo3', 'C’est bon', () => { o.remove(); fill(); })); R.append(o);
+    b.append(li, btn('mNo', '+ Ajouter des images', () => { o.remove(); FP.click(); }), btn('mNo', 'Répartir, et finir sur le visage', () => { try { deSpread(p, at(1), montTimes()); } catch(e){} save(); dePdc(); }), btn('mGo3', 'C’est bon', () => { o.remove(); fill(); })); R.append(o);
   }
   function deTitle(){
     const o = el('div', 'mPk mUp'), b = el('div'), p = pages[0], v = String(p.text || '').trim(), f = (t, x, n, max, val, on) => { const l = el('label', 'mFd'), h = el('span', 'mFh', t), c = el('small'), cn = () => { const k = [...x.value.trim()].length; c.textContent = `${k} / ${n}`; c.classList.toggle('bad', k > n); }; x.maxLength = max; x.value = val; x.oninput = () => { on(x.value.replace(/\s*\n\s*/g, ' ')); cn(); late(); }; x.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); x.blur(); } }; h.append(c); l.append(h, x); b.append(l); cn(); return x; }; o.append(b); b.append(el('h2', '', 'Titre et accroche'));
@@ -8245,7 +8266,7 @@ window.__modTag = i => { const M = modOf(), p = pages[i]; return M && p && p.msl
     b.append(btn('mNo', 'Coller depuis votre IA ⚡', () => { o.remove(); save(); fill(); if (window.qtOpen) window.qtOpen(); }), btn('mGo3', 'C’est bon', () => { save(); o.remove(); fill(); })); R.append(o);
   }
   function deView(sy, ov){
-    const p = P(1), big = el('button', 'mBig' + (p ? ' f' : '')); big.type = 'button'; cur = 1;
+    const p = P(1), big = el('button', 'mBig' + (p ? ' f' : '')); big.type = 'button'; cur = 1; try { deJoSync(); } catch(e){}
     if (busy >= 0) big.append(el('span', 'mBc', 'Chargement…'));
     else if (p){ const cv = el('canvas'); cv.width = 808; cv.height = 700; big.append(cv, el('span', 'mTag', '✂ Touchez pour recouper'), el('em', '', n1(shown(p, 1)) + ' s')); big.setAttribute('aria-label', 'Déclaration : choisir le passage'); let n = 0; const go = () => { const r = big.getBoundingClientRect(); if (r.height > 50){ cv.width = Math.round(r.width * 2); cv.height = Math.round(r.height * 2); } if (!thumb(p, cv) && n++ < 14 && cv.isConnected) setTimeout(go, 250); }; setTimeout(go, 0); big.onclick = () => { cur = 1; vue = 'plan'; fill(); }; }
     else { big.innerHTML = sil('I'); const c = el('span', 'mBc'); c.append(el('u', '', '+'), el('b', '', 'La déclaration'), el('span', '', 'Filmer, ou choisir une vidéo')); big.append(c); big.onclick = () => ask(1, 'itv'); }
@@ -8253,7 +8274,8 @@ window.__modTag = i => { const M = modOf(), p = pages[i]; return M && p && p.msl
     const x = pages[0], tx = String(x.text || '').trim(), T = x.noTit || HINT_TXT.has(tx) ? '' : tx, ac = String(x.ovAcc || '').trim(); line('Titre et accroche', T ? (ac ? ac + ' · ' : '') + T : ac || 'À écrire ou à coller', T ? 'Fait ✓' : 'Écrire', deTitle);
     const who = p ? [p.msn, p.msf].map(q => String(q || '').trim()).filter(Boolean).join(', ') : '', off = !p || busy >= 0; line('Nom et fonction', who || 'Facultatif', who ? 'Fait ✓' : 'Écrire', () => mtWho(p, 1)).disabled = off;
     const q = p ? itvList(p).filter(s => s.b > (p.vStart || 0) && s.a < (p.vStart || 0) + p.vDur).length : 0, z = p ? mtState(p) : ''; line('Sous-titres', z === 'part' ? mtMissTxt(p) : z ? `${q} sous-titre${q > 1 ? 's' : ''} en place` : p ? 'Calés sur la parole' : 'Après la vidéo', z === 'ok' ? 'Fait ✓' : z ? 'Partiel' : 'Ajouter', () => { vue = 'st'; mtSubs(); }).disabled = off;
-    const m = p && p.pdc ? p.pdc.length : 0, h = m - (m ? dePos().length : 0); line('Plans d’illustration, la voix continue', m ? `${m} image${m > 1 ? 's' : ''}${h ? `, dont ${h} hors du passage` : ''}` : 'Facultatif', m ? 'Régler' : '+ Image', () => { if (m) dePdc(); else FP.click(); }, ' op').disabled = off;
+    const u = P(0); line('Image d’ouverture, avant la voix', u ? `${n1(shown(u, 0))} s, puis ${deJoOf() ? 'la voix dessous' : 'la voix'}` : 'Facultatif', u ? 'Régler' : '+ Image', () => { if (u) deOuv(); else ask(0); }, ' op').disabled = off;
+    const m = p ? deCut(p).length : 0, h = m - (m ? dePos().filter(x => !x.c.jo).length : 0); line('Plans d’illustration, la voix continue', m ? `${m} image${m > 1 ? 's' : ''}${h ? `, dont ${h} hors du passage` : ''}` : 'Facultatif', m ? 'Régler' : '+ Image', () => { if (m) dePdc(); else FP.click(); }, ' op').disabled = off;
     R.append(sy, ov); recB(); R.append(btn('mGo', '', done)); sums();
   }
   window.__modOpen = () => !R.hidden;
@@ -11118,7 +11140,7 @@ function snapshot(id, name){
   return { id, name, updated:Date.now(), mode, synSt:SYN_ST, format:settings.format, caption, article:$('article').value,
     pages: pages.map(p => { const q = {}; FIELDS.forEach(k => { if (p[k] !== undefined) q[k] = p[k]; }); delete q.mid; Object.assign(q, p.img ? mediaRef(p) : { blob:null });
       if (p.sub){ const sb = p.sub, o = {}; SUBK.forEach(k => { if (sb[k] !== undefined) o[k] = sb[k]; }); delete o.mid; Object.assign(o, sb.img ? mediaRef(sb) : { blob:null }); const ex = exSnap(sb); if (ex) o.extra = ex; q.sub = o; }
-      if (p.spA && p.spA.length) q.spA = p.spA.map(clipSnap); if (p.spB && p.spB.length) q.spB = p.spB.map(clipSnap); /* version 288 */ if (p.pdc && p.pdc.length) q.pdc = p.pdc.map(c => Object.assign(clipSnap(c), { a:c.a, b:c.b })); /* version 306 () */
+      if (p.spA && p.spA.length) q.spA = p.spA.map(clipSnap); if (p.spB && p.spB.length) q.spB = p.spB.map(clipSnap); /* version 288 */ if (p.pdc && p.pdc.length) q.pdc = p.pdc.map(c => Object.assign(clipSnap(c), { a:c.a, b:c.b }, c.jo ? { jo:1 } : {})); /* version 306 () */
       const ex0 = exSnap(p); if (ex0) q.extra = ex0;
       return q; }) };
 }
