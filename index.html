@@ -1677,7 +1677,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 371</p>
+      <p class="ver">Atelier Instantané · version 372</p>
     </div>
   </div>
 </div>
@@ -4375,6 +4375,9 @@ function audSlides(slides){
     const S = sl.seq; if (!S || !S.seqA) return;
     S.A.forEach((e, j) => { if (isVid(e.c.img) && e.c.blob) out.push({ p:e.c, start:sl.start + e.a, dur:e.d, gain:sl.gain, itv:sl.itv, fdIn:j > 0 ? SPQ_CUT : null, fdOut:j < S.A.length - 1 ? SPQ_CUT : null, of:sl }); });
   });
+  /* version 372 : comme à la télé, une ambiance qui laisse la place à une voix baisse en 1,5 s (coupe franche à l’image) ; « La voix commence sous l’image » : la baisse se termine quand le visage apparaît, une seconde après le début de la voix */
+  try { if (montCut()) for (let i = 0; i < out.length; i++){ const a = out[i], k = slides.indexOf(a), b = slides[k + 1], z = slides[k - 1], V = x => !!(x && x.p && x.p.mtype === 'itv' && x.p.vSound !== false); if (k < 0 || V(a)) continue;
+    const j = V(b) && (b.p.pdc || []).find(c => c && c.jo), m = { p:a.p, start:a.start, dur:a.dur + (k === 0 && j ? 1 : 0), gain:a.gain, itv:a.itv, fdIn:a.fdIn, fdOut:a.fdOut, of:a }; if (V(b)){ m.fdOut = Math.min(1.5, m.dur / 2); m.sq = 1; } if (V(z)) m.fdIn = Math.min(.5, m.dur / 3); if (V(b) || V(z)) out[i] = m; } } catch(e){}
   return out;
 }
 /* export : une lecture image par image pour chaque plan, ouverte à son arrivée et refermée après */
@@ -8273,7 +8276,7 @@ window.__modTag = i => { const M = modOf(), p = pages[i]; return M && p && p.msl
     R.append(big); const line = (t, v, bt, fn, k) => { const w = btn('mLn' + (k || ''), '', fn), d = el('span', 'mLt'); d.append(el('small', '', t), el('b', '', v)); w.append(d, el('i', /✓/.test(bt) ? 'ok' : '', bt)); R.append(w); return w; };
     const x = pages[0], tx = String(x.text || '').trim(), T = x.noTit || HINT_TXT.has(tx) ? '' : tx, ac = String(x.ovAcc || '').trim(); line('Titre et accroche', T ? (ac ? ac + ' · ' : '') + T : ac || 'À écrire ou à coller', T ? 'Fait ✓' : 'Écrire', deTitle);
     const who = p ? [p.msn, p.msf].map(q => String(q || '').trim()).filter(Boolean).join(', ') : '', off = !p || busy >= 0; line('Nom et fonction', who || 'Facultatif', who ? 'Fait ✓' : 'Écrire', () => mtWho(p, 1)).disabled = off;
-    const q = p ? itvList(p).filter(s => s.b > (p.vStart || 0) && s.a < (p.vStart || 0) + p.vDur).length : 0, z = p ? mtState(p) : ''; line('Sous-titres', z === 'part' ? mtMissTxt(p) : z ? `${q} sous-titre${q > 1 ? 's' : ''} en place` : p ? 'Calés sur la parole' : 'Après la vidéo', z === 'ok' ? 'Fait ✓' : z ? 'Partiel' : 'Ajouter', () => { vue = 'st'; mtSubs(); }).disabled = off;
+    const q = p ? itvList(p).filter(s => s.b > (p.vStart || 0) && s.a < (p.vStart || 0) + p.vDur).length : 0, z = p ? mtState(p) : ''; line('Sous-titres, transcription de la voix', z === 'part' ? mtMissTxt(p) : z ? `${q} sous-titre${q > 1 ? 's' : ''} en place` : p ? 'Avec votre IA, 3 étapes' : 'Après la vidéo', z === 'ok' ? 'Fait ✓' : z ? 'Partiel' : 'Transcrire', () => { vue = 'st'; mtSubs(); }).disabled = off;
     const u = P(0); line('Image d’ouverture, avant la voix', u ? `${n1(shown(u, 0))} s, puis ${deJoOf() ? 'la voix dessous' : 'la voix'}` : 'Facultatif', u ? 'Régler' : '+ Image', () => { if (u) deOuv(); else ask(0); }, ' op').disabled = off;
     const m = p ? deCut(p).length : 0, h = m - (m ? dePos().filter(x => !x.c.jo).length : 0); line('Plans d’illustration, la voix continue', m ? `${m} image${m > 1 ? 's' : ''}${h ? `, dont ${h} hors du passage` : ''}` : 'Facultatif', m ? 'Régler' : '+ Image', () => { if (m) dePdc(); else FP.click(); }, ' op').disabled = off;
     R.append(sy, ov); recB(); R.append(btn('mGo', '', done)); sums();
@@ -11918,7 +11921,7 @@ async function vbFilmAudio(vids, total, opt){
     if ((sl.itv || sl.p.mtype === 'itv') && !endT){ fd = Math.round(0.04 * SR); fe = fd; } /* version 306 ( 7) : la voix de l'interview reste pleine jusqu'au bout, sans fondu */
     const c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0, G = sl.gain == null ? 1 : sl.gain, eq = !!(opt && opt.eq);
     /* version 72 (montage) : fondus croisés à puissance constante sur la durée du fondu d’image, son d’ambiance des illustrations à 30 % */
-    for (let i = 0; i < n && o + i < len; i++){ const x = Math.min(1, i / fd, (n - i) / fe), g = (eq ? Math.sin(x * Math.PI / 2) : x) * G * (DK && sl.p.mtype !== 'itv' && !sl.itv ? DK[o + i] : 1); L[o + i] += c0[a0 + i] * g; R[o + i] += c1[a0 + i] * g; }
+    for (let i = 0; i < n && o + i < len; i++){ const x = Math.min(1, i / fd, (n - i) / fe), g = (sl.sq && n - i < fe ? x * x : eq ? Math.sin(x * Math.PI / 2) : x) * G * (DK && sl.p.mtype !== 'itv' && !sl.itv ? DK[o + i] : 1); L[o + i] += c0[a0 + i] * g; R[o + i] += c1[a0 + i] * g; }
     any = true;
   }
   try { if (vxMixIn(L, R, SR, opt)) any = true; } catch(e){} /* version 295 : voix off mélangée au son du montage */
@@ -19860,6 +19863,10 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
   #sh #row301 .rd{width:42px;height:42px;padding:0;border-radius:50%;background:#fff!important;color:#0A5F74!important}
   #sh #row301 .rd svg{width:21px;height:21px;fill:none!important;stroke:#0A5F74!important;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
   #sh #row301 #rPlay301{height:42px;padding:0 26px;border-radius:21px;background:#FFC83D!important;color:#2A2100!important;font-size:17px;font-weight:800;white-space:nowrap}
+  #sh #row301 #rDl301{height:42px;padding:0 17px 0 12px;gap:6px;border-radius:21px;background:#fff!important;color:#0A5F74!important;font-size:16px;font-weight:700;white-space:nowrap}
+  #sh #row301 #rDl301 span{color:#0A5F74!important;font:inherit}
+  #sh #row301 #rDl301 svg{width:21px;height:21px;fill:none!important;stroke:#0A5F74!important;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  @media(max-width:430px){#sh.side #row301.on{gap:12px}#sh #row301 #rPlay301{padding:0 20px}}
   #row301 button:disabled{opacity:.4;box-shadow:none}
   body.ui301 #sh.side #shGrip{height:46px!important}
   #sh.side #grL301,#sh.side #grR301{display:flex;position:absolute;top:6px;gap:5px;align-items:center}
@@ -19907,7 +19914,7 @@ div:has(> #narrBgSeg){display:none!important} /* version 262 : sous-titres toujo
   const SC = '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg>';
   const DL = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>';
   const row = document.createElement('div'); row.id = 'row301';
-  row.innerHTML = `<button type="button" class="rd" id="rCut301" aria-label="Découper le plan choisi">${SC}</button><button type="button" id="rPlay301">▶ Lire</button><button type="button" class="rd" id="rDl301" aria-label="Télécharger">${DL}</button>`;
+  row.innerHTML = `<button type="button" class="rd" id="rCut301" aria-label="Découper le plan choisi">${SC}</button><button type="button" id="rPlay301">▶ Lire</button><button type="button" id="rDl301">${DL}<span>Enregistrer</span></button>`;
   drawer.prepend(row);
   const rCut = $('rCut301'), rPlay = $('rPlay301'), rDl = $('rDl301');
   ['pointerdown', 'mousedown'].forEach(k => [rCut, rPlay, rDl].forEach(b => b.addEventListener(k, e => e.preventDefault()))); /* la saisie en cours garde le clavier */
