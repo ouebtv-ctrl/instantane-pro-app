@@ -1677,7 +1677,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 372</p>
+      <p class="ver">Atelier Instantané · version 373</p>
     </div>
   </div>
 </div>
@@ -4376,8 +4376,10 @@ function audSlides(slides){
     S.A.forEach((e, j) => { if (isVid(e.c.img) && e.c.blob) out.push({ p:e.c, start:sl.start + e.a, dur:e.d, gain:sl.gain, itv:sl.itv, fdIn:j > 0 ? SPQ_CUT : null, fdOut:j < S.A.length - 1 ? SPQ_CUT : null, of:sl }); });
   });
   /* version 372 : comme à la télé, une ambiance qui laisse la place à une voix baisse en 1,5 s (coupe franche à l’image) ; « La voix commence sous l’image » : la baisse se termine quand le visage apparaît, une seconde après le début de la voix */
-  try { if (montCut()) for (let i = 0; i < out.length; i++){ const a = out[i], k = slides.indexOf(a), b = slides[k + 1], z = slides[k - 1], V = x => !!(x && x.p && x.p.mtype === 'itv' && x.p.vSound !== false); if (k < 0 || V(a)) continue;
-    const j = V(b) && (b.p.pdc || []).find(c => c && c.jo), m = { p:a.p, start:a.start, dur:a.dur + (k === 0 && j ? 1 : 0), gain:a.gain, itv:a.itv, fdIn:a.fdIn, fdOut:a.fdOut, of:a }; if (V(b)){ m.fdOut = Math.min(1.5, m.dur / 2); m.sq = 1; } if (V(z)) m.fdIn = Math.min(.5, m.dur / 3); if (V(b) || V(z)) out[i] = m; } } catch(e){}
+  try { if (montCut()) for (let i = 0; i < out.length; i++){ const a = out[i], k = slides.indexOf(a.of || a), b = slides[k + 1], z = slides[k - 1], V = x => !!(x && x.p && x.p.mtype === 'itv' && x.p.vSound !== false); if (k < 0 || V(a)) continue;
+    const j = V(b) && (b.p.pdc || []).find(c => c && c.jo), m = { p:a.p, start:a.start, dur:a.dur + (k === 0 && j ? 1 : 0), gain:a.gain, itv:a.itv, fdIn:a.fdIn, fdOut:a.fdOut, of:a }; if (V(b)){ m.fdOut = Math.min(1.5, m.dur / 2); m.sq = 1; } let E = null; /* version 373 : le son du plan qui suit une voix entre en fondu sous les deux dernières secondes de cette voix */
+    if (V(z) && a.p.vSound !== false){ const l = Math.min(2, z.dur / 2), v = a.p.vStart || 0; if (v >= l){ m.p = Object.create(a.p); m.p.vStart = v - l; m.start = a.start - l; m.dur += l; m.fdIn = l; m.si = 1; } else { E = { p:a.p, start:a.start - l, dur:l + .2, gain:a.gain, itv:a.itv, fdIn:l, fdOut:.2, si:1, of:a }; m.fdIn = .2; } }
+    if (V(b) || V(z)) out[i] = m; if (E){ out.splice(i, 0, E); i++; } } } catch(e){}
   return out;
 }
 /* export : une lecture image par image pour chaque plan, ouverte à son arrivée et refermée après */
@@ -7831,7 +7833,7 @@ const MODS = {
   /* Micro-trottoir : ouverture, jusqu’à 12 réactions, plan de fin facultatif */
   mt:{ n:'Micro-trottoir', max:89, s:[['L', 4, 'La rue, le marché, la foule'], ...Array.from({ length:12 }, () => ['I', 8, 'La personne, à la poitrine']), ['F', 6, 'Un plan calme : le logo s’affiche dessus']] },
   /* Déclaration express : une seule prise de parole (case 1), plan de fin automatique */
-  de:{ n:'Déclaration express', max:89, s:[['L', 4, ''], ...Array.from({ length:12 }, () => ['I', 20, 'La personne, à la poitrine']), ['F', 6, 'Un plan calme : le logo s’affiche dessus']] },
+  de:{ n:'Déclaration express', max:89, s:[['L', 4, ''], ...Array.from({ length:11 }, () => ['I', 20, 'La personne, à la poitrine']), ['F', 4, 'Un plan calme'], ['F', 6, 'Un plan calme : le logo s’affiche dessus']] },
   itv:{ n:'Avec interviews', max:89, s:[['L', 5, 'Le lieu, en entier'], ['M', 4, 'La personne ou le sujet, à la taille'], ['G', 4, 'Les mains, le geste'], ['I', 15, 'La personne, à la poitrine'], ['T', 3, 'Un détail, très près'], ['M', 5, 'L’action, en situation'], ['I', 15, 'La personne, à la poitrine'], ['G', 4, 'Un objet ou un geste'], ['M', 5, 'L’action, sous un autre angle'], ['I', 15, 'La personne, à la poitrine'], ['G', 4, 'Un regard ou un détail'], ['F', 10, 'Un plan large et calme : le logo s’affiche dessus']] }
 };
 function modOf(){ return story() && pages[0] && MODS[pages[0].mod] || null; }
@@ -7848,7 +7850,7 @@ window.__modTag = i => { const M = modOf(), p = pages[i]; return M && p && p.msl
   let FIi = 0, FIh = ''; FI.onchange = async () => { const F = [...(FI.files || [])], i0 = FIi, h = FIh; if (F.length > 1 && mt()){ let i = i0, n = 0; for (const x of F){ if (i < 0 || R.hidden || !mt()) break; const e = at(i) >= 0; if (!e) { await put(i, x, h); if (at(i) >= 0) n++; } i = mtR().find(j => at(j) < 0); if (i == null) i = mtFree(); } if (!R.hidden && mt()){ vue = 'cases'; fill(); say(n < F.length ? `${n} vidéos ajoutées sur ${F.length}.` : `${n} vidéos ajoutées : touchez chacune pour choisir son passage.`); } return; } if (F[0]) put(i0, F[0], h); };
   const ask = (i, h) => { if (busy >= 0) return; if (!h && isI(i)) h = P(i) && P(i).mtype !== 'itv' ? 'libre' : 'itv'; FIi = i; FIh = h || ''; FI.accept = h === 'itv' || h === 'split' ? 'video/*' : 'video/*,image/*'; FI.multiple = mt() && !de() && i > 0 && i < MT_F && at(i) < 0; FI.value = ''; FI.click(); };
   /* ordre des cases : celui du modèle, ou celui choisi avec « Changer l’ordre » ; le plan de fin reste à la fin */
-  const ord = () => { const n = S().length, o = pages[0].mord; if (de()) return [0, 1, MT_F]; if (mt()) return Array.isArray(o) && o.length > 2 && o[0] === 0 && o[o.length - 1] === MT_F ? o : [0, 1, MT_F]; return Array.isArray(o) && o.length === n ? o : S().map((_, i) => i); }, pos = i => ord().indexOf(i), num = i => pos(i) + 1;
+  const ord = () => { const n = S().length, o = pages[0].mord; if (de()) return at(12) >= 0 ? [0, 1, 12, MT_F] : [0, 1, MT_F]; /* version 373 : un premier plan de fin facultatif, case 12 */ if (mt()) return Array.isArray(o) && o.length > 2 && o[0] === 0 && o[o.length - 1] === MT_F ? o : [0, 1, MT_F]; return Array.isArray(o) && o.length === n ? o : S().map((_, i) => i); }, pos = i => ord().indexOf(i), num = i => pos(i) + 1;
   /* écran partagé : une vidéo verticale est cadrée plus haut, pour garder le visage entier */
   const face = p => { const v = p.img; if (p.psp && isVid(v) && v.videoHeight > v.videoWidth && p.cy === .5) p.cy = .36; };
   const oPos = (e, m, cy, r) => { const w = m.videoWidth || m.naturalWidth || 1, h = m.videoHeight || m.naturalHeight || 1, f = (w / r) / h; e.style.objectPosition = '50% ' + (f < 1 ? Math.max(0, Math.min(100, (cy - f / 2) / (1 - f) * 100)) : 50) + '%'; };
@@ -7860,7 +7862,7 @@ window.__modTag = i => { const M = modOf(), p = pages[i]; return M && p && p.msl
   const fx = i => S()[i][0] === 'F' ? 0 : montF(), shown = (p, i) => Math.max(0.1, durOf(p) - fx(i));
   const filled = () => S().filter((_, i) => at(i) >= 0).length;
   const tot = () => { const L = pages.filter(p => p && p.img); return Math.max(0, L.reduce((a, p) => a + durOf(p), 0) - Math.max(0, L.length - 1) * montF()) + (mt() && L.length && at(MT_F) < 0 ? mtAutoDur() : 0); };
-  const lim = i => { const t = S()[i][0], d = dd(i), f = fx(i); if (mt() && t !== 'L') return t === 'I' ? [1 + f, 80 + f] : [mtMinF(), 20]; return t === 'I' ? [2 + f, 80 + f] : t === 'F' ? [6, 20] : [Math.max(1.5, d - 2) + f, 80 + f]; };
+  const lim = i => { const t = S()[i][0], d = dd(i), f = fx(i); if (mt() && t !== 'L') return t === 'I' ? [1 + f, 80 + f] : [de() && i === 12 ? 1.5 : mtMinF(), 20]; return t === 'I' ? [2 + f, 80 + f] : t === 'F' ? [6, 20] : [Math.max(1.5, d - 2) + f, 80 + f]; };
   const say = t => { const e = R.querySelector('.mSay'); if (!e) return; e.textContent = t; e.hidden = !t; clearTimeout(noteT); if (t) noteT = setTimeout(() => { e.hidden = true; }, 5000); };
   const save = () => { work[mode].pages = pages; layersDirty = true; clearTimeout(saveT); saveT = 0; saveCurrent().catch(() => {}); };
   const sil = t => { const [z, y] = { L:[.34, 48], M:[.8, 30], G:[1.9, 14], T:[4.4, -6], E:[1.1, 30], I:[1.25, 26], F:[.34, 48] }[t];
@@ -8084,11 +8086,11 @@ window.__modTag = i => { const M = modOf(), p = pages[i]; return M && p && p.msl
   const MT_F = 13, MT_N = 12, MT_SIL = 1;
   function mt(){ return pages[0].mod === 'mt' || de(); } /* les deux modèles à cases variables partagent tout ce qui suit */
   function de(){ return pages[0].mod === 'de'; }
-  function mtR(){ return ord().filter(i => i > 0 && i < MT_F); }
+  function mtR(){ return de() ? [1] : ord().filter(i => i > 0 && i < MT_F); }
   function mtL(){ return mtR().filter(i => at(i) >= 0); }
-  function mtName(i){ if (de()) return i === MT_F ? 'Plan de fin' : i === 0 ? 'Image d’ouverture' : 'La déclaration'; return i === 0 ? 'Ouverture' : i === MT_F ? 'Plan de fin' : `Réaction ${pos(i)}`; }
+  function mtName(i){ if (de()) return i >= 12 ? 'Plan de fin' : i === 0 ? 'Image d’ouverture' : 'La déclaration'; return i === 0 ? 'Ouverture' : i === MT_F ? 'Plan de fin' : `Réaction ${pos(i)}`; }
   function mtFree(){ if (de()) return -1; const o = ord(); for (let i = 1; i <= MT_N; i++) if (!o.includes(i)) return i; return -1; }
-  function mtPut(i){ const o = ord().slice(); if (!o.includes(i)) o.splice(o.length - 1, 0, i); pages[0].mord = o; }
+  function mtPut(i){ if (de()) return; const o = ord().slice(); if (!o.includes(i)) o.splice(o.length - 1, 0, i); pages[0].mord = o; }
   function mtAdd(){ const e = mtR().find(i => at(i) < 0), i = e == null ? mtFree() : e; if (i < 0){ say(`${MT_N} réactions au maximum.`); return; } ask(i, 'itv'); }
 
   /* sans plan de fin, la signature se poserait sur la dernière réponse : un fond flou est ajouté après elle, et retiré dès que l’on revient aux cases */
@@ -8254,6 +8256,15 @@ window.__modTag = i => { const M = modOf(), p = pages[i]; return M && p && p.msl
     const t = btn('mSwi', '', async () => { t.disabled = true; try { await deJoSet(!on); } catch(e){} o.remove(); deOuv(); }); t.setAttribute('role', 'switch'); t.setAttribute('aria-checked', on); const d = el('span'); d.append(el('b', '', 'La voix commence sous l’image'), el('small', '', can ? 'On l’entend une seconde avant de voir la personne' : v ? 'Vidéo trop courte : 2 secondes au moins' : 'Avec une vidéo seulement')); t.append(d, el('i')); t.disabled = !can && !on; b.append(t);
     b.append(btn('mNo', 'Retirer l’image d’ouverture', async () => { o.remove(); await deJoSet(false); drop(0); }), btn('mGo3', 'C’est bon', () => { o.remove(); fill(); })); R.append(o);
   }
+  /* version 373 : plans de fin, après la voix ; un ou deux, que l’on inverse entre eux ou avec l’image d’ouverture */
+  function deFin(){
+    const old = R.querySelector('.mPk'); if (old) old.remove(); if (!P(MT_F)) return ask(MT_F); const two = !!P(12), o = el('div', 'mPk'), b = el('div'), sw = async (i, j) => { const jo = !!deJoOf(), t = caseTo(i, j); if (t){ o.remove(); fill(); say(t); return; } if (jo && (i === 0 || j === 0)) try { await deJoSet(true); } catch(e){} if (!R.hidden && vue === 'cases') deFin(); }; o.append(b); o.onclick = e => { if (e.target === o){ o.remove(); fill(); } };
+    b.append(el('h2', '', two ? 'Plans de fin' : 'Plan de fin'), el('p', 'mNo2', 'Son ambiance monte sous les 2 dernières secondes de la voix. Le logo animé s’affiche sur ' + (two ? 'le dernier plan.' : 'ce plan.')));
+    const li = el('div', 'mIl'); (two ? [12, MT_F] : [MT_F]).forEach(i => { const p = P(i), w = el('div', 'mIr'), cv = el('canvas'), t = el('span'), m = el('span', 'mIb'); cv.width = 108; cv.height = 144; let n = 0; const dr = () => { if (!thumb(p, cv) && n++ < 14) setTimeout(dr, 250); }; dr();
+      t.append(el('b', '', `${two ? (i === 12 ? 'D’abord' : 'Puis, avec le logo') : 'Avec le logo'} · ${n1(shown(p, i))} s`)); m.append(btn('', 'Régler', () => { o.remove(); cur = i; vue = 'plan'; fill(); }), btn('', 'Retirer', () => { o.remove(); drop(i); const q = P(12); if (i === MT_F && q){ caseTo(12, MT_F); } fill(); if (P(MT_F)) deFin(); })); t.append(m); w.append(cv, t); li.append(w); });
+    b.append(li); if (two) b.append(btn('mNo', '⇅ Inverser les deux plans', () => sw(12, MT_F))); else b.append(btn('mNo', '+ Ajouter un second plan', () => { o.remove(); ask(12); }));
+    if (P(0)) b.append(btn('mNo', '⇄ Échanger avec l’image d’ouverture', () => sw(0, MT_F))); b.append(btn('mGo3', 'C’est bon', () => { o.remove(); fill(); })); R.append(o);
+  }
   const dePos = () => { const p = P(1); return p && p.pdc ? pdcSegs(p, at(1)) || [] : []; };
   function dePdc(){
     const old = R.querySelector('.mPk'); if (old) old.remove(); const p = P(1); if (!p || !deCut(p).length) return fill();
@@ -8279,6 +8290,7 @@ window.__modTag = i => { const M = modOf(), p = pages[i]; return M && p && p.msl
     const q = p ? itvList(p).filter(s => s.b > (p.vStart || 0) && s.a < (p.vStart || 0) + p.vDur).length : 0, z = p ? mtState(p) : ''; line('Sous-titres, transcription de la voix', z === 'part' ? mtMissTxt(p) : z ? `${q} sous-titre${q > 1 ? 's' : ''} en place` : p ? 'Avec votre IA, 3 étapes' : 'Après la vidéo', z === 'ok' ? 'Fait ✓' : z ? 'Partiel' : 'Transcrire', () => { vue = 'st'; mtSubs(); }).disabled = off;
     const u = P(0); line('Image d’ouverture, avant la voix', u ? `${n1(shown(u, 0))} s, puis ${deJoOf() ? 'la voix dessous' : 'la voix'}` : 'Facultatif', u ? 'Régler' : '+ Image', () => { if (u) deOuv(); else ask(0); }, ' op').disabled = off;
     const m = p ? deCut(p).length : 0, h = m - (m ? dePos().filter(x => !x.c.jo).length : 0); line('Plans d’illustration, la voix continue', m ? `${m} image${m > 1 ? 's' : ''}${h ? `, dont ${h} hors du passage` : ''}` : 'Facultatif', m ? 'Régler' : '+ Image', () => { if (m) dePdc(); else FP.click(); }, ' op').disabled = off;
+    const f1 = P(MT_F), f2 = P(12); line('Plan de fin, avec le logo', f1 ? (f2 ? '2 plans, ' : '') + `${n1(shown(f1, MT_F) + (f2 ? shown(f2, 12) : 0))} s après la voix` : 'Automatique : fond flou', f1 ? 'Régler' : '+ Image', () => { if (f1) deFin(); else ask(MT_F); }, ' op').disabled = off;
     R.append(sy, ov); recB(); R.append(btn('mGo', '', done)); sums();
   }
   window.__modOpen = () => !R.hidden;
@@ -11921,7 +11933,7 @@ async function vbFilmAudio(vids, total, opt){
     if ((sl.itv || sl.p.mtype === 'itv') && !endT){ fd = Math.round(0.04 * SR); fe = fd; } /* version 306 ( 7) : la voix de l'interview reste pleine jusqu'au bout, sans fondu */
     const c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0, G = sl.gain == null ? 1 : sl.gain, eq = !!(opt && opt.eq);
     /* version 72 (montage) : fondus croisés à puissance constante sur la durée du fondu d’image, son d’ambiance des illustrations à 30 % */
-    for (let i = 0; i < n && o + i < len; i++){ const x = Math.min(1, i / fd, (n - i) / fe), g = (sl.sq && n - i < fe ? x * x : eq ? Math.sin(x * Math.PI / 2) : x) * G * (DK && sl.p.mtype !== 'itv' && !sl.itv ? DK[o + i] : 1); L[o + i] += c0[a0 + i] * g; R[o + i] += c1[a0 + i] * g; }
+    for (let i = 0; i < n && o + i < len; i++){ const x = Math.min(1, i / fd, (n - i) / fe), g = ((sl.sq && n - i < fe) || (sl.si && i < fd) ? x * x : eq ? Math.sin(x * Math.PI / 2) : x) * G * (DK && sl.p.mtype !== 'itv' && !sl.itv ? DK[o + i] : 1); L[o + i] += c0[a0 + i] * g; R[o + i] += c1[a0 + i] * g; }
     any = true;
   }
   try { if (vxMixIn(L, R, SR, opt)) any = true; } catch(e){} /* version 295 : voix off mélangée au son du montage */
