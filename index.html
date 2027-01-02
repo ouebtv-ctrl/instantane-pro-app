@@ -1625,7 +1625,7 @@ button.primary,.btn.primary,#shDrawer button.primary,#shDrawer #importBtn,#shDra
           </div>
         </details>
       </section>
-      <p class="ver">Atelier Instantané · version 367</p>
+      <p class="ver">Atelier Instantané · version 368</p>
     </div>
   </div>
 </div>
@@ -16261,7 +16261,7 @@ const TTS = {
   mix:{ n:'Mélange', f:'rond', F:OVF, w:700, s:104, tr:-.025, lp:1.1, aw:700, as:50, atr:-.01, pad:0, gap:26, dg:true,
     c:[['ab', 'Étiquette', '@'], ['at', 'Accroche', ''], ['tt', 'Titre', '#FFFFFF']], p:[['Ma charte', {}], ['Jaune', { ab:'#F4D568' }], ['Turquoise', { ab:'#08788F' }], ['Corail', { ab:'#FF9A7B' }], ['Étiquette blanche', { ab:'#FFFFFF' }]] } };
 /* deux étiquettes blanches sur le titre blanc : accroche à la couleur de la charte, ou en noir (choix d’Eric, 2 janvier 2027) */
-TTS.bch = Object.assign({}, TTS.mix, { n:'Blanc et charte', f:'carre', c:[['ab', 'Étiquette', '#FFFFFF'], ['at', 'Accroche', '@'], ['tt', 'Titre', '#FFFFFF']], p:[['Ma charte', {}], ['Turquoise', { at:'#08788F' }], ['Nuit', { at:'#17304F' }], ['Brique', { at:'#A33B20' }], ['Forêt', { at:'#1F5A43' }]] });
+TTS.bch = Object.assign({}, TTS.mix, { n:'Blanc et charte', lp:1.02, op:true, f:'carre', c:[['ab', 'Étiquette', '#FFFFFF'], ['at', 'Accroche', '@'], ['tt', 'Titre', '#FFFFFF']], p:[['Ma charte', {}], ['Turquoise', { at:'#08788F' }], ['Nuit', { at:'#17304F' }], ['Brique', { at:'#A33B20' }], ['Forêt', { at:'#1F5A43' }]] });
 TTS.bno = Object.assign({}, TTS.mix, { n:'Blanc et noir', f:'carre', c:[['ab', 'Étiquette', '#FFFFFF'], ['at', 'Accroche', '#000000'], ['tt', 'Titre', '#FFFFFF']], p:[['Noir sur blanc', {}], ['Noir sur jaune', { ab:'#F4D568' }], ['Noir sur turquoise', { ab:'#7FE0DA' }], ['Noir sur corail', { ab:'#FF9A7B' }], ['Noir sur vert', { ab:'#BFE36B' }]] });
 TTS.bloc.c = TTS.gras.c; TTS.bloc.p = TTS.gras.p;
 const TTS_SG = { none:'Rien', trait:'Trait', fl:'Flèche', carre:'Carré', rond:'Rond' }, TTS_DK = '#000000', TTS_G = 45;
@@ -16274,12 +16274,14 @@ function ttsSg(q){ return TTS_SG[q.f] ? q.f : TTS[q.st].f; }
 function ttsTw(ctx, t, s, tr){ return ctx.measureText(t).width + tr * s * Math.max(0, [...t].length - 1); }
 function ttsTx(ctx, t, x, y, s, tr){ let a = ''; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; [...t].forEach((c, k) => { ctx.fillText(c, x + ctx.measureText(a).width + tr * s * k, y); a += c; }); }
 function ttsWrap(ctx, text, s, tr, max){ /* lignes équilibrées, comme le titre actuel */ const w = String(text || '').trim().split(/\s+/).filter(Boolean); if (!w.length) return []; const fit = M => { const L = []; let c = ''; for (const x of w){ const n = c ? c + ' ' + x : x; if (c && ttsTw(ctx, n, s, tr) > M){ L.push(c); c = x; } else c = n; } L.push(c); return L; }; let L = fit(max); const n = L.length; for (let M = max - 10; M > max * .4 && n > 1; M -= 10){ const q = fit(M); if (q.length > n || q.some(x => ttsTw(ctx, x, s, tr) > M)) break; L = q; } return L; }
+/* interligne resserré (2 janvier 2027) : il s’ouvre juste ce qu’il faut quand un jambage (p, g, q…) tomberait sur un accent de la ligne du dessous */
+function ttsOpen(ctx, L, s, tr, lp){ const ink = t => { let a = ''; return [...t].map((c, k) => { const m = ctx.measureText(c), x = ctx.measureText(a).width + tr * s * k; a += c; return { l:x - m.actualBoundingBoxLeft, r:x + m.actualBoundingBoxRight, u:m.actualBoundingBoxAscent, d:m.actualBoundingBoxDescent }; }); }, I = L.map(ink), e = s * .03; let o = lp; for (let i = 1; i < I.length; i++) I[i - 1].forEach(A => { if (A.d > s * .1) I[i].forEach(B => { if (B.r > A.l - e && B.l < A.r + e) o = Math.max(o, Math.ceil(A.d + B.u + e)); }); }); return o; }
 function ttsLay(ctx, p, q){
   const S = TTS[q.st], Z = zoneX(), l = Math.max(REC_L, Z.l + 4), r = Math.min(REC_R, Z.r - 4), w = r - l, lk = (+settings.ovLhSt || .93) / .93, sg = ttsSg(q), want = Math.round(S.s * ovK(settings.ovTitSz)); let s = want, L, at = ovAccTxt(p);
   const mw = w - 2 * S.pad - (q.st === 'bloc' ? 6 : 0), cu = p && p.tbr ? String(p.text || '').split('\n').map(x => x.trim()).filter(Boolean) : [];
   for (;; s -= 2){ ctx.font = `${S.w} ${s}px ${S.F}`; L = cu.length > 1 && cu.length < 4 ? cu.flatMap(x => ttsWrap(ctx, x, s, S.tr, mw)) : ttsWrap(ctx, p && p.text, s, S.tr, mw); if (s <= 44 || (L.length <= 3 && !L.some(x => ttsTw(ctx, x, s, S.tr) > mw))) break; }
   if (p === pages[0]) ovGot = Math.round(OV_BASE * s / S.s);
-  const tw = L.map(x => ttsTw(ctx, x, s, S.tr)), lp = Math.round(s * S.lp * lk), lab = !!S.c.find(c => c[0] === 'ab'); let as = Math.round(S.as * ovK(settings.ovAccSz)), aw = 0, ic = 0, ig = 0;
+  const tw = L.map(x => ttsTw(ctx, x, s, S.tr)), lp = S.op ? ttsOpen(ctx, L, s, S.tr, Math.round(s * S.lp * lk)) : Math.round(s * S.lp * lk), lab = !!S.c.find(c => c[0] === 'ab'); let as = Math.round(S.as * ovK(settings.ovAccSz)), aw = 0, ic = 0, ig = 0;
   if (at) for (;; as -= 2){ ctx.font = `${S.aw} ${as}px ${S.F}`; aw = ttsTw(ctx, at, as, S.atr); ic = sg === 'none' ? 0 : Math.round(as * (sg === 'fl' || sg === 'trait' ? 1.14 : lab ? .94 : 1.04)); ig = ic ? Math.round(as * (sg === 'fl' ? .44 : .32)) : 0; if (as <= 26 || aw + ic + ig + (lab ? 2 * 26 : 0) <= w) break; }
   const ah = !at ? 0 : lab ? Math.round(as * 1.56) : Math.round(as * 1.04), gap = at ? S.gap + ovGapOf(p) : 0, bl = q.st === 'bloc', bd = q.st === 'gras', top = bl ? 24 : 0, bot = bl ? 30 : bd ? Math.round(s * .136) : 0, th = top + lp * L.length + bot;
   return { q, S, s, L, tw, lp, at, as, aw, ic, ig, ah, gap, lab, l, r, w, sg, top, bot, th, h:ah + gap + th, want, ph:ovPh(p), wide:tw.some(x => x > mw + 1) || L.length > 3 || (lab ? 52 : 0) + aw + ic + ig > w + 1 };
